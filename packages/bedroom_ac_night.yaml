@@ -4,6 +4,12 @@
 # night temperature. Morning window -> undo (sound on, fan and temperature back to what they were).
 # The AC display follows the bedroom lights at any time (WO-0307): lights off -> display off,
 # lights on -> display on. Only bedroom_ac_display_follows_lights switches the display.
+#
+# Beep (WO-0399): the beep of a command from HA is the midea_ac_lan attribute prompt_tone. It is
+# a flag in HA, not a setting in the AC: each command to the AC carries it. It is on after each
+# HA start or integration reload. Each automation here sets it off as its first step, so no
+# command from HA beeps. switch.151732607639365_sound is a different thing: the buzzer setting
+# in the AC, sent with its own command. It does not stop the beep of a display command.
 
 input_boolean:
   bedroom_ac_night_enabled:
@@ -75,6 +81,12 @@ automation:
             entity_id: climate.151732607639365_climate
             state: ["off", "unavailable", "unknown"]
     actions:
+      - action: midea_ac_lan.set_attribute
+        data:
+          device_id: 151732607639365
+          attribute: prompt_tone
+          value: false
+        continue_on_error: true
       - variables:
           ac: climate.151732607639365_climate
           set_temp: >-
@@ -87,7 +99,6 @@ automation:
           value: >-
             {{ {'fan': state_attr(ac, 'fan_mode'),
                 'temp': state_attr(ac, 'temperature') if set_temp else none} | to_json }}
-      # Sound first, so the commands below do not beep.
       - action: switch.turn_off
         target:
           entity_id: switch.151732607639365_sound
@@ -123,6 +134,12 @@ automation:
         entity_id: input_boolean.bedroom_ac_night_active
         state: "on"
     actions:
+      - action: midea_ac_lan.set_attribute
+        data:
+          device_id: 151732607639365
+          attribute: prompt_tone
+          value: false
+        continue_on_error: true
       - variables:
           ac: climate.151732607639365_climate
           saved: "{{ states('input_text.bedroom_ac_night_saved') | from_json(default={}) }}"
@@ -152,8 +169,8 @@ automation:
     alias: "Bedroom AC: display follows the bedroom lights"
     description: >-
       WO-0307. Bedroom lights off -> AC display off; lights on -> display on. Any time of day and
-      any source of the change. Also when the AC turns on and at HA start. With the sound on, the
-      sound goes off around the display command, so it does not beep.
+      any source of the change. Also when the AC turns on and at HA start. The beep flag
+      (prompt_tone) goes off before the display command, so it does not beep (WO-0399).
     mode: queued
     triggers:
       - trigger: state
@@ -175,22 +192,13 @@ automation:
           {{ states('light.bedroom') in ['on', 'off']
              and states('switch.151732607639365_screen_display') != states('light.bedroom') }}
     actions:
-      - variables:
-          want: "{{ states('light.bedroom') }}"
-          sound_on: "{{ is_state('switch.151732607639365_sound', 'on') }}"
-      - if: "{{ sound_on }}"
-        then:
-          - action: switch.turn_off
-            target:
-              entity_id: switch.151732607639365_sound
-            continue_on_error: true
-      - action: "switch.turn_{{ want }}"
+      - action: midea_ac_lan.set_attribute
+        data:
+          device_id: 151732607639365
+          attribute: prompt_tone
+          value: false
+        continue_on_error: true
+      - action: "switch.turn_{{ states('light.bedroom') }}"
         target:
           entity_id: switch.151732607639365_screen_display
         continue_on_error: true
-      - if: "{{ sound_on }}"
-        then:
-          - action: switch.turn_on
-            target:
-              entity_id: switch.151732607639365_sound
-            continue_on_error: true
