@@ -35,7 +35,7 @@ template:
             {% set d = trigger.event.data %}
             {% set all = this.attributes.get('switches', {}) if this.attributes is defined else {} %}
             {% set all = all if all is mapping else {} %}
-            {% set keys = ['room_group', 'brightness_step_pct', 'min_brightness_pct', 'multi_room_groups', 'button_delay',
+            {% set keys = ['room_group', 'brightness_step_pct', 'min_brightness_pct', 'multi_room_groups', 'button_delay', 'smart_bulb_mode',
                            'up_single', 'up_double', 'up_triple', 'up_held',
                            'down_single', 'down_double', 'down_triple', 'down_held',
                            'config_single', 'config_double', 'config_triple', 'config_held'] %}
@@ -71,7 +71,7 @@ template:
             {% set sel = sel if sel in ieees else (ieees[0] if ieees else 'none') %}
             {% set stored = (state_attr('sensor.sl_inovelli_config', 'switches') or {}).get(sel, {}) %}
             {{ dict({'room_group': '', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [],
-                     'button_delay': '500ms'}, **stored) }}
+                     'button_delay': '500ms', 'smart_bulb_mode': true}, **stored) }}
 
   - number:
       - name: "SL: Inovelli Brightness Step"
@@ -318,3 +318,25 @@ template:
         state: *sl_inovelli_multi_state
         turn_on: *sl_inovelli_multi_on
         turn_off: *sl_inovelli_multi_off
+
+  # Smart Bulb Mode of the selected switch (WO-0407). Off = this switch works as
+  # a normal wall switch (the relay switches the power) and its room acts as
+  # Dumb; the house-wide Lighting mode still applies to all switches.
+  - switch:
+      - name: "SL: Inovelli Smart Bulb Mode"
+        unique_id: sl_inovelli_smart_bulb_mode
+        default_entity_id: switch.sl_inovelli_smart_bulb_mode
+        icon: mdi:lightbulb-auto
+        state: "{{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('smart_bulb_mode', true) }}"
+        turn_on:
+          - event: sl_inovelli_set
+            event_data:
+              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
+              key: smart_bulb_mode
+              value: true
+        turn_off:
+          - event: sl_inovelli_set
+            event_data:
+              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
+              key: smart_bulb_mode
+              value: false
