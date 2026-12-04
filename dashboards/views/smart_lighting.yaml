@@ -1544,6 +1544,48 @@ views:
                 text: Send the lighting config and the Inovelli settings to Z2M again?
 
   # ════════════════════════════════════════════════════════════
+  # Power status Tab (WO-0403): does each bulb have power (is it on
+  # the Zigbee network)? Not on/off. Z2M availability sets light.<bulb>
+  # to unavailable when the bulb stops to answer.
+  # ════════════════════════════════════════════════════════════
+  - title: Power status
+    path: power
+    icon: mdi:power-plug
+    type: sections
+    max_columns: 2
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Power status
+            icon: mdi:power-plug
+          - type: markdown
+            content: |
+              {% if not is_state('binary_sensor.zigbee2mqtt_bridge_connection_state', 'on') %}
+              ### ⚠️ Z2M is offline: power status is unknown
+              {% else %}
+              {% set rooms = {'Living Room': ['living_room_1'], 'Bedroom': ['bedroom_1', 'bedroom_2', 'lamp_1'], 'Bathroom': ['bathroom_1'], 'Kitchen': ['kitchen_1', 'kitchen_2'], 'Hallway': ['hallway_1']} %}
+              {% for room, bulbs in rooms.items() %}
+              ### {{ room }}
+              {% for b in bulbs %}
+              {% set e = expand('light.' ~ b) %}
+              {% set s = e[0] if e else none %}
+              {% if s is none or s.state == 'unknown' %}
+              - ⚪ **Unknown**: {{ b }}
+              {% elif s.state == 'unavailable' %}
+              - 🔴 **No power**: {{ b }} (for {{ relative_time(s.last_changed) }})
+              {% else %}
+              - 🟢 **Powered**: {{ b }}
+              {% endif %}
+              {% endfor %}
+              {% endfor %}
+              {% endif %}
+          - type: markdown
+            content: |
+              **Powered** = the bulb answers on the Zigbee network, so it has power. It does not say if the light is on or off.
+              **No power** shows only after Z2M marks the bulb offline. With the Z2M default settings this can take up to about 10 minutes.
+
+  # ════════════════════════════════════════════════════════════
   # Z2M Sync Tab
   # ════════════════════════════════════════════════════════════
   - title: Z2M Sync
