@@ -1,0 +1,320 @@
+# Inovelli Blue VZM31-SN switches (WO-0400).
+# - sensor.sl_inovelli_switches: the switches that the Z2M extension finds
+#   (zigbee2mqtt/sl/switches, list of {ieee, name}).
+# - sensor.sl_inovelli_config: the store. Attribute "switches" maps the IEEE
+#   address of each switch to its config. HA restores it at each restart. Only
+#   the event sl_inovelli_set {ieee, key, value} changes it.
+# - sensor.sl_inovelli_selected: the switch selected on the Button Config tab
+#   (state = IEEE), with its config and the defaults (attribute "config").
+# - The selects, numbers and switches below edit the selected switch.
+# script.sl_push_config sends the store in zigbee2mqtt/sl/config
+# (switches.<ieee>, type inovelli). The number of switches does not change
+# this file. Do not use YAML merge keys (<<:).
+mqtt:
+  sensor:
+    - name: "SL: Inovelli Switches"
+      unique_id: sl_inovelli_switches
+      state_topic: "zigbee2mqtt/sl/switches"
+      value_template: "{{ value_json.switches | count }}"
+      json_attributes_topic: "zigbee2mqtt/sl/switches"
+      json_attributes_template: "{{ value_json | tojson }}"
+      icon: mdi:light-switch
+
+template:
+  - trigger:
+      - trigger: event
+        event_type: sl_inovelli_set
+    sensor:
+      - name: "SL: Inovelli Config"
+        unique_id: sl_inovelli_config
+        default_entity_id: sensor.sl_inovelli_config
+        icon: mdi:database-cog
+        state: "{{ now().isoformat() }}"
+        attributes:
+          switches: >-
+            {% set d = trigger.event.data %}
+            {% set all = this.attributes.get('switches', {}) if this.attributes is defined else {} %}
+            {% set all = all if all is mapping else {} %}
+            {% set keys = ['room_group', 'brightness_step_pct', 'min_brightness_pct', 'multi_room_groups', 'button_delay',
+                           'up_single', 'up_double', 'up_triple', 'up_held',
+                           'down_single', 'down_double', 'down_triple', 'down_held',
+                           'config_single', 'config_double', 'config_triple', 'config_held'] %}
+            {% if d.ieee is string and d.ieee is match('^0x[0-9a-f]{16}$') and d.key in keys %}
+            {{ dict(all, **{d.ieee: dict(all.get(d.ieee, {}), **{d.key: d.value})}) }}
+            {% else %}
+            {{ all }}
+            {% endif %}
+
+  - sensor:
+      - name: "SL: Inovelli Selected"
+        unique_id: sl_inovelli_selected
+        default_entity_id: sensor.sl_inovelli_selected
+        icon: mdi:light-switch
+        # The stored IEEE if that switch exists, else the first switch, else none.
+        state: >-
+          {% set ieees = (state_attr('sensor.sl_inovelli_switches', 'switches') or []) | map(attribute='ieee') | list %}
+          {% set sel = states('input_text.sl_inovelli_selected') %}
+          {{ sel if sel in ieees else (ieees[0] if ieees else 'none') }}
+        # The attributes repeat the state logic: "this.state" is the old state.
+        attributes:
+          name: >-
+            {% set sw = state_attr('sensor.sl_inovelli_switches', 'switches') or [] %}
+            {% set sel = states('input_text.sl_inovelli_selected') %}
+            {% set m = sw | selectattr('ieee', 'eq', sel) | list %}
+            {% set m = m if m else sw[:1] %}
+            {{ m[0].name if m else 'none' }}
+          # Defaults: the Hue dimmer defaults (step 5 %, minimum 20 %) and the
+          # Inovelli default button delay. Slots: no value = Default.
+          config: >-
+            {% set ieees = (state_attr('sensor.sl_inovelli_switches', 'switches') or []) | map(attribute='ieee') | list %}
+            {% set sel = states('input_text.sl_inovelli_selected') %}
+            {% set sel = sel if sel in ieees else (ieees[0] if ieees else 'none') %}
+            {% set stored = (state_attr('sensor.sl_inovelli_config', 'switches') or {}).get(sel, {}) %}
+            {{ dict({'room_group': '', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [],
+                     'button_delay': '500ms'}, **stored) }}
+
+  - number:
+      - name: "SL: Inovelli Brightness Step"
+        unique_id: sl_inovelli_brightness_step
+        default_entity_id: number.sl_inovelli_brightness_step
+        icon: mdi:brightness-6
+        unit_of_measurement: "%"
+        min: 1
+        max: 50
+        step: 1
+        state: "{{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('brightness_step_pct', 5) }}"
+        set_value:
+          - event: sl_inovelli_set
+            event_data:
+              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
+              key: brightness_step_pct
+              value: "{{ value | int }}"
+      - name: "SL: Inovelli Min Brightness"
+        unique_id: sl_inovelli_min_brightness
+        default_entity_id: number.sl_inovelli_min_brightness
+        icon: mdi:brightness-4
+        unit_of_measurement: "%"
+        min: 1
+        max: 100
+        step: 1
+        state: "{{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('min_brightness_pct', 20) }}"
+        set_value:
+          - event: sl_inovelli_set
+            event_data:
+              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
+              key: min_brightness_pct
+              value: "{{ value | int }}"
+
+  - select:
+      - name: "SL: Inovelli Switch"
+        unique_id: sl_inovelli_switch_select
+        default_entity_id: select.sl_inovelli_switch
+        icon: mdi:light-switch
+        state: "{{ state_attr('sensor.sl_inovelli_selected', 'name') or 'none' }}"
+        options: >-
+          {% set names = (state_attr('sensor.sl_inovelli_switches', 'switches') or []) | map(attribute='name') | list %}
+          {{ names if names else ['none'] }}
+        select_option:
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.sl_inovelli_selected
+            data:
+              value: >-
+                {% set m = (state_attr('sensor.sl_inovelli_switches', 'switches') or []) | selectattr('name', 'eq', option) | list %}
+                {{ m[0].ieee if m else '' }}
+      - name: "SL: Inovelli Room"
+        unique_id: sl_inovelli_room_select
+        default_entity_id: select.sl_inovelli_room
+        icon: mdi:floor-plan
+        state: >-
+          {% set r = (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('room_group', '') %}
+          {{ r if r else 'None' }}
+        options: "{{ ['None', 'Living Room', 'Bedroom', 'Bathroom', 'Kitchen', 'Hallway'] }}"
+        select_option:
+          - event: sl_inovelli_set
+            event_data:
+              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
+              key: room_group
+              value: "{{ '' if option == 'None' else option }}"
+      - name: "SL: Inovelli Button Delay"
+        unique_id: sl_inovelli_button_delay_select
+        default_entity_id: select.sl_inovelli_button_delay
+        icon: mdi:timer-outline
+        state: "{{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('button_delay', '500ms') }}"
+        options: "{{ ['100ms', '200ms', '300ms', '400ms', '500ms', '600ms', '700ms', '800ms', '900ms'] }}"
+        select_option:
+          - event: sl_inovelli_set
+            event_data:
+              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
+              key: button_delay
+              value: "{{ option }}"
+
+      # Slots. The key is the end of the entity id (select.sl_inovelli_<key>).
+      # "Default" shows its action (INOVELLI_DEFAULTS in smart-lighting.js);
+      # the stored value stays "Default". Scenes: the scenes with the room of
+      # the switch as home room, no window scenes. A stored value that is not
+      # in the list stays in it.
+      - name: "SL: Inovelli Up 1x"
+        unique_id: sl_inovelli_up_single_select
+        default_entity_id: select.sl_inovelli_up_single
+        icon: mdi:gesture-tap-button
+        state: &sl_inovelli_btn_state >-
+          {% set key = this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') %}
+          {% set defaults = {'up_single': 'Room On', 'up_double': 'Brightness Max', 'up_triple': 'Do Nothing', 'up_held': 'Dim Up (hold)', 'down_single': 'Power Off Room', 'down_double': 'Brightness Min', 'down_triple': 'Power Off All', 'down_held': 'Dim Down (hold)', 'config_single': 'Cycle Scenes', 'config_double': 'Do Nothing', 'config_triple': 'Do Nothing', 'config_held': 'Room On'} %}
+          {% set v = (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get(key, '') %}
+          {{ v if v not in ['', 'Default'] else 'Default (' ~ defaults.get(key, 'none') ~ ')' }}
+        options: &sl_inovelli_btn_options >-
+          {% set key = this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') %}
+          {% set defaults = {'up_single': 'Room On', 'up_double': 'Brightness Max', 'up_triple': 'Do Nothing', 'up_held': 'Dim Up (hold)', 'down_single': 'Power Off Room', 'down_double': 'Brightness Min', 'down_triple': 'Power Off All', 'down_held': 'Dim Down (hold)', 'config_single': 'Cycle Scenes', 'config_double': 'Do Nothing', 'config_triple': 'Do Nothing', 'config_held': 'Room On'} %}
+          {% set cfg = state_attr('sensor.sl_inovelli_selected', 'config') or {} %}
+          {% set room = cfg.get('room_group', '') %}
+          {% set ns = namespace(o=['Default (' ~ defaults.get(key, 'none') ~ ')', 'Room On', 'Toggle Room', 'Power Off Room', 'Power Off All', 'Brightness Up', 'Brightness Down', 'Brightness Max', 'Brightness Min', 'Dim Up (hold)', 'Dim Down (hold)', 'Cycle Scenes', 'Toggle All Rooms', 'Toggle Multi-Room', 'Do Nothing']) %}
+          {% for s in state_attr('sensor.sl_scenes', 'scenes') or [] %}
+          {% if room and s.room == room and s.window is not defined %}
+          {% set ns.o = ns.o + ['Scene: ' ~ s.name] %}
+          {% endif %}
+          {% endfor %}
+          {% set v = cfg.get(key, '') %}
+          {% if v not in ['', 'Default'] and v not in ns.o %}
+          {% set ns.o = ns.o + [v] %}
+          {% endif %}
+          {{ ns.o }}
+        select_option: &sl_inovelli_btn_select
+          - event: sl_inovelli_set
+            event_data:
+              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
+              key: "{{ this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') }}"
+              value: "{{ 'Default' if option.startswith('Default') else option }}"
+      - name: "SL: Inovelli Up 2x"
+        unique_id: sl_inovelli_up_double_select
+        default_entity_id: select.sl_inovelli_up_double
+        icon: mdi:gesture-tap-button
+        state: *sl_inovelli_btn_state
+        options: *sl_inovelli_btn_options
+        select_option: *sl_inovelli_btn_select
+      - name: "SL: Inovelli Up 3x"
+        unique_id: sl_inovelli_up_triple_select
+        default_entity_id: select.sl_inovelli_up_triple
+        icon: mdi:gesture-tap-button
+        state: *sl_inovelli_btn_state
+        options: *sl_inovelli_btn_options
+        select_option: *sl_inovelli_btn_select
+      - name: "SL: Inovelli Up Hold"
+        unique_id: sl_inovelli_up_held_select
+        default_entity_id: select.sl_inovelli_up_held
+        icon: mdi:gesture-tap-hold
+        state: *sl_inovelli_btn_state
+        options: *sl_inovelli_btn_options
+        select_option: *sl_inovelli_btn_select
+      - name: "SL: Inovelli Down 1x"
+        unique_id: sl_inovelli_down_single_select
+        default_entity_id: select.sl_inovelli_down_single
+        icon: mdi:gesture-tap-button
+        state: *sl_inovelli_btn_state
+        options: *sl_inovelli_btn_options
+        select_option: *sl_inovelli_btn_select
+      - name: "SL: Inovelli Down 2x"
+        unique_id: sl_inovelli_down_double_select
+        default_entity_id: select.sl_inovelli_down_double
+        icon: mdi:gesture-tap-button
+        state: *sl_inovelli_btn_state
+        options: *sl_inovelli_btn_options
+        select_option: *sl_inovelli_btn_select
+      - name: "SL: Inovelli Down 3x"
+        unique_id: sl_inovelli_down_triple_select
+        default_entity_id: select.sl_inovelli_down_triple
+        icon: mdi:gesture-tap-button
+        state: *sl_inovelli_btn_state
+        options: *sl_inovelli_btn_options
+        select_option: *sl_inovelli_btn_select
+      - name: "SL: Inovelli Down Hold"
+        unique_id: sl_inovelli_down_held_select
+        default_entity_id: select.sl_inovelli_down_held
+        icon: mdi:gesture-tap-hold
+        state: *sl_inovelli_btn_state
+        options: *sl_inovelli_btn_options
+        select_option: *sl_inovelli_btn_select
+      - name: "SL: Inovelli Config 1x"
+        unique_id: sl_inovelli_config_single_select
+        default_entity_id: select.sl_inovelli_config_single
+        icon: mdi:gesture-tap-button
+        state: *sl_inovelli_btn_state
+        options: *sl_inovelli_btn_options
+        select_option: *sl_inovelli_btn_select
+      - name: "SL: Inovelli Config 2x"
+        unique_id: sl_inovelli_config_double_select
+        default_entity_id: select.sl_inovelli_config_double
+        icon: mdi:gesture-tap-button
+        state: *sl_inovelli_btn_state
+        options: *sl_inovelli_btn_options
+        select_option: *sl_inovelli_btn_select
+      - name: "SL: Inovelli Config 3x"
+        unique_id: sl_inovelli_config_triple_select
+        default_entity_id: select.sl_inovelli_config_triple
+        icon: mdi:gesture-tap-button
+        state: *sl_inovelli_btn_state
+        options: *sl_inovelli_btn_options
+        select_option: *sl_inovelli_btn_select
+      - name: "SL: Inovelli Config Hold"
+        unique_id: sl_inovelli_config_held_select
+        default_entity_id: select.sl_inovelli_config_held
+        icon: mdi:gesture-tap-hold
+        state: *sl_inovelli_btn_state
+        options: *sl_inovelli_btn_options
+        select_option: *sl_inovelli_btn_select
+
+  # Multi-Room rooms of the selected switch (the rooms of Toggle Multi-Room).
+  # The room name is the end of the entity id: switch.sl_inovelli_multi_<room key>.
+  - switch:
+      - name: "SL: Inovelli Multi Living Room"
+        unique_id: sl_inovelli_multi_living_room
+        default_entity_id: switch.sl_inovelli_multi_living_room
+        icon: mdi:sofa
+        state: &sl_inovelli_multi_state >-
+          {% set room = this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_multi_', '') | replace('_', ' ') | title %}
+          {{ room in (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('multi_room_groups', []) }}
+        turn_on: &sl_inovelli_multi_on
+          - event: sl_inovelli_set
+            event_data:
+              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
+              key: multi_room_groups
+              value: >-
+                {% set room = this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_multi_', '') | replace('_', ' ') | title %}
+                {% set cur = (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('multi_room_groups', []) | list %}
+                {{ cur if room in cur else cur + [room] }}
+        turn_off: &sl_inovelli_multi_off
+          - event: sl_inovelli_set
+            event_data:
+              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
+              key: multi_room_groups
+              value: >-
+                {% set room = this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_multi_', '') | replace('_', ' ') | title %}
+                {{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('multi_room_groups', []) | reject('eq', room) | list }}
+      - name: "SL: Inovelli Multi Bedroom"
+        unique_id: sl_inovelli_multi_bedroom
+        default_entity_id: switch.sl_inovelli_multi_bedroom
+        icon: mdi:bed
+        state: *sl_inovelli_multi_state
+        turn_on: *sl_inovelli_multi_on
+        turn_off: *sl_inovelli_multi_off
+      - name: "SL: Inovelli Multi Bathroom"
+        unique_id: sl_inovelli_multi_bathroom
+        default_entity_id: switch.sl_inovelli_multi_bathroom
+        icon: mdi:shower
+        state: *sl_inovelli_multi_state
+        turn_on: *sl_inovelli_multi_on
+        turn_off: *sl_inovelli_multi_off
+      - name: "SL: Inovelli Multi Kitchen"
+        unique_id: sl_inovelli_multi_kitchen
+        default_entity_id: switch.sl_inovelli_multi_kitchen
+        icon: mdi:silverware-fork-knife
+        state: *sl_inovelli_multi_state
+        turn_on: *sl_inovelli_multi_on
+        turn_off: *sl_inovelli_multi_off
+      - name: "SL: Inovelli Multi Hallway"
+        unique_id: sl_inovelli_multi_hallway
+        default_entity_id: switch.sl_inovelli_multi_hallway
+        icon: mdi:door
+        state: *sl_inovelli_multi_state
+        turn_on: *sl_inovelli_multi_on
+        turn_off: *sl_inovelli_multi_off

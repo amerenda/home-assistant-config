@@ -1,0 +1,5 @@
+# Inovelli switches (WO-0400). The IEEE address of the switch selected on the
+# Button Config tab (select.sl_inovelli_switch). No "initial": HA keeps it.
+sl_inovelli_selected:
+  name: "SL: Inovelli Selected Switch (stored)"
+  max: 32

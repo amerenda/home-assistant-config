@@ -1,0 +1,10 @@
+# Lighting mode (WO-0400). Bright white of Simple and Dumb mode, set through
+# number.sl_simple_brightness and number.sl_simple_color_temp
+# (packages/sl_lighting_mode.yaml). Empty = the default (100 %, 4000 K).
+# No "initial": HA keeps the value at a restart.
+sl_simple_brightness:
+  name: "SL: Simple White Brightness (stored)"
+  max: 3
+sl_simple_color_temp:
+  name: "SL: Simple White Color Temperature (stored)"
+  max: 4

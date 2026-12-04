@@ -1,0 +1,6 @@
+# Lighting mode (WO-0400), Home & Away > Lighting. Simple (Smart mode only):
+# no window changes, no transitions, no window scenes, no scheduled auto-on;
+# "on" is bright white. It does not change the Smart Lighting dashboard settings.
+sl_simple_mode:
+  name: "SL: Simple Lighting"
+  icon: mdi:lightbulb-on-outline
