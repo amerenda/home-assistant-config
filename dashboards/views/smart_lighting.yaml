@@ -1464,6 +1464,85 @@ views:
                       - entity: select.sl_hallway_s2_b4_long
                         name: Long Press
 
+      # ── Inovelli Blue switches (WO-0400) ──────────────────────
+      - type: grid
+        cards:
+          - type: heading
+            heading: Inovelli switches
+            icon: mdi:light-switch-off
+          - type: markdown
+            content: |
+              Paired Inovelli Blue switches show here by themselves. Select a switch, then set its room and its buttons. A switch with no room does only the actions for all rooms, Multi-Room and scenes.
+              **Defaults:** up 1x = room on (window scene), 2x = brightness max, hold = dim up. Down 1x = room off, 2x = brightness min, 3x = all rooms off, hold = dim down. Config 1x = cycle scenes, hold = room on (window scene).
+              **Button delay:** the switch waits this long for a second or third tap before it sends a single tap. Shorter = faster single tap, but harder double and triple taps.
+          - type: entities
+            show_header_toggle: false
+            entities:
+              - entity: select.sl_inovelli_switch
+                name: Switch
+              - entity: select.sl_inovelli_room
+                name: Room
+              - entity: number.sl_inovelli_brightness_step
+                name: Brightness Step (per press)
+              - entity: number.sl_inovelli_min_brightness
+                name: Minimum Brightness
+              - entity: select.sl_inovelli_button_delay
+                name: Button Delay
+              - type: section
+                label: Multi-Room (the rooms of the Toggle Multi-Room action)
+              - entity: switch.sl_inovelli_multi_living_room
+                name: Living Room
+              - entity: switch.sl_inovelli_multi_bedroom
+                name: Bedroom
+              - entity: switch.sl_inovelli_multi_bathroom
+                name: Bathroom
+              - entity: switch.sl_inovelli_multi_kitchen
+                name: Kitchen
+              - entity: switch.sl_inovelli_multi_hallway
+                name: Hallway
+          - type: entities
+            title: Buttons
+            show_header_toggle: false
+            entities:
+              - type: section
+                label: "Up (top of the paddle)"
+              - entity: select.sl_inovelli_up_single
+                name: 1x
+              - entity: select.sl_inovelli_up_double
+                name: 2x
+              - entity: select.sl_inovelli_up_triple
+                name: 3x
+              - entity: select.sl_inovelli_up_held
+                name: Hold
+              - type: section
+                label: "Down (bottom of the paddle)"
+              - entity: select.sl_inovelli_down_single
+                name: 1x
+              - entity: select.sl_inovelli_down_double
+                name: 2x
+              - entity: select.sl_inovelli_down_triple
+                name: 3x
+              - entity: select.sl_inovelli_down_held
+                name: Hold
+              - type: section
+                label: "Config (small button)"
+              - entity: select.sl_inovelli_config_single
+                name: 1x
+              - entity: select.sl_inovelli_config_double
+                name: 2x
+              - entity: select.sl_inovelli_config_triple
+                name: 3x
+              - entity: select.sl_inovelli_config_held
+                name: Hold
+          - type: button
+            name: Push switch config
+            icon: mdi:upload
+            tap_action:
+              action: perform-action
+              perform_action: script.sl_push_config
+              confirmation:
+                text: Send the lighting config and the Inovelli settings to Z2M again?
+
   # ════════════════════════════════════════════════════════════
   # Z2M Sync Tab
   # ════════════════════════════════════════════════════════════

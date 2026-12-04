@@ -1,0 +1,9 @@
+# Lighting mode (WO-0400), Home & Away > Lighting. Smart: as configured on the
+# Smart Lighting dashboard. Dumb: the Inovelli switches switch the bulb power
+# like normal wall switches. No "initial": HA keeps the value at a restart.
+sl_lighting_mode:
+  name: "SL: Lighting Mode"
+  options:
+    - Smart
+    - Dumb
+  icon: mdi:lightbulb-auto-outline

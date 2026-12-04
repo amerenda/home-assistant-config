@@ -1,6 +1,6 @@
 sl_push_config:
   alias: "SL: Push Config to Z2M"
-  description: "Reads schedule + scene helpers + switch maps, publishes to zigbee2mqtt/sl/config (retained)"
+  description: "Reads schedule + scene helpers + switch maps + Inovelli store + lighting mode, publishes to zigbee2mqtt/sl/config (retained)"
   mode: single
   sequence:
     - variables:
@@ -198,14 +198,28 @@ sl_push_config:
               'b4_long': btn('sl_hallway_s2_b4_long')
             }
           } %}
+          {# Inovelli switches (WO-0400): the store sensor.sl_inovelli_config,
+             keyed by IEEE address, with the defaults of the Button Config tab.
+             A slot with no value is Default in the extension. #}
+          {% set ns_sw = namespace(s=switches) %}
+          {% for ieee, c in (state_attr('sensor.sl_inovelli_config', 'switches') or {}).items() %}
+          {% set full = dict({'room_group': '', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [], 'button_delay': '500ms'}, **c) %}
+          {% set ns_sw.s = dict(ns_sw.s, **{ieee: dict(full, type='inovelli')}) %}
+          {% endfor %}
+          {# Lighting mode (WO-0400). Simple white: input_text, empty = 100 % and 4000 K. #}
+          {% set wb = [[states('input_text.sl_simple_brightness') | int(100), 1] | max, 100] | min %}
+          {% set wk = [[states('input_text.sl_simple_color_temp') | int(4000), 2200] | max, 6500] | min %}
           {{ {
             'profiles': profiles,
             'day_assignments': day_assignments,
             'house_mode': house_mode,
             'sl_enabled': is_state('input_boolean.sl_enabled', 'on'),
             'off_window': states('input_select.sl_off_window') | lower,
+            'lighting_mode': 'dumb' if is_state('input_select.sl_lighting_mode', 'Dumb') else 'smart',
+            'simple': is_state('input_boolean.sl_simple_mode', 'on'),
+            'simple_white': {'brightness': (wb * 254 / 100) | round(0) | int, 'color_temp': (1000000 / wk) | round(0) | int},
             'rooms': rooms,
-            'switches': switches
+            'switches': ns_sw.s
           } | tojson }}
     - service: mqtt.publish
       data:

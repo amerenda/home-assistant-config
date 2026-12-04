@@ -1,0 +1,35 @@
+# Lighting mode (WO-0400). The bright white of Simple and Dumb mode. The value
+# is stored in input_text.<same id> (empty = default); script.sl_push_config
+# sends it as simple_white {brightness 1-254, color_temp in mired}.
+template:
+  - number:
+      - name: "SL: Simple White Brightness"
+        unique_id: sl_simple_brightness
+        default_entity_id: number.sl_simple_brightness
+        icon: mdi:brightness-7
+        unit_of_measurement: "%"
+        min: 1
+        max: 100
+        step: 1
+        state: "{{ states('input_text.sl_simple_brightness') | int(100) }}"
+        set_value:
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.sl_simple_brightness
+            data:
+              value: "{{ value | int }}"
+      - name: "SL: Simple White Color Temperature"
+        unique_id: sl_simple_color_temp
+        default_entity_id: number.sl_simple_color_temp
+        icon: mdi:thermometer
+        unit_of_measurement: "K"
+        min: 2200
+        max: 6500
+        step: 100
+        state: "{{ states('input_text.sl_simple_color_temp') | int(4000) }}"
+        set_value:
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.sl_simple_color_temp
+            data:
+              value: "{{ value | int }}"
