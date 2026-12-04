@@ -168,7 +168,7 @@ template:
           {% set defaults = {'up_single': 'Room On', 'up_double': 'Brightness Max', 'up_triple': 'Do Nothing', 'up_held': 'Dim Up (hold)', 'down_single': 'Power Off Room', 'down_double': 'Brightness Min', 'down_triple': 'Power Off All', 'down_held': 'Dim Down (hold)', 'config_single': 'Cycle Scenes', 'config_double': 'Do Nothing', 'config_triple': 'Do Nothing', 'config_held': 'Room On'} %}
           {% set cfg = state_attr('sensor.sl_inovelli_selected', 'config') or {} %}
           {% set room = cfg.get('room_group', '') %}
-          {% set ns = namespace(o=['Default (' ~ defaults.get(key, 'none') ~ ')', 'Room On', 'Toggle Room', 'Power Off Room', 'Power Off All', 'Brightness Up', 'Brightness Down', 'Brightness Max', 'Brightness Min', 'Dim Up (hold)', 'Dim Down (hold)', 'Cycle Scenes', 'Toggle All Rooms', 'Toggle Multi-Room', 'Do Nothing']) %}
+          {% set ns = namespace(o=['Default (' ~ defaults.get(key, 'none') ~ ')', 'Room On', 'Toggle Room', 'Power Off Room', 'Power Off All', 'Brightness Up', 'Brightness Down', 'Brightness Max', 'Brightness Min', 'Dim Up (hold)', 'Dim Down (hold)', 'Cycle Scenes', 'Toggle All Rooms', 'Toggle Multi-Room', 'Multi-Room On', 'Multi-Room Off', 'Do Nothing']) %}
           {% for s in state_attr('sensor.sl_scenes', 'scenes') or [] %}
           {% if room and s.room == room and s.window is not defined %}
           {% set ns.o = ns.o + ['Scene: ' ~ s.name] %}
