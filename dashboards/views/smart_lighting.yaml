@@ -1477,6 +1477,7 @@ views:
               **Button delay:** the switch waits this long for a second or third tap before it sends a single tap. Shorter = faster single tap, but harder double and triple taps.
               **Smart Bulb Mode off:** this switch works as a normal wall switch: the paddle switches the power, the bulbs come on bright white, and its buttons send no actions. The Hue dimmer of that room acts as Simple. Use it where the switch loses power when the bulbs are off.
               **Lock paddle:** the paddle no longer switches the power by itself; its presses run the buttons below (with Smart Bulb Mode off: up 1x = relay on, set down 1x to Do Nothing to keep the light on).
+              **Disable buttons:** the switch does nothing when pressed and its LED bar turns red. Home Assistant and the Hue dimmer still switch the light.
           - type: entities
             show_header_toggle: false
             entities:
@@ -1494,6 +1495,8 @@ views:
                 name: Smart Bulb Mode
               - entity: switch.sl_inovelli_local_protection
                 name: Lock paddle
+              - entity: switch.sl_inovelli_buttons_disabled
+                name: Disable buttons
               - type: section
                 label: Multi-Room (the rooms of the Toggle Multi-Room action)
               - entity: switch.sl_inovelli_multi_living_room
