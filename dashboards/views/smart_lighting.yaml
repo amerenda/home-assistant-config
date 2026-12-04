@@ -1475,6 +1475,7 @@ views:
               Paired Inovelli Blue switches show here by themselves. Select a switch, then set its room and its buttons. A switch with no room does only the actions for all rooms, Multi-Room and scenes.
               **Defaults:** up 1x = room on (window scene), 2x = brightness max, hold = dim up. Down 1x = room off, 2x = brightness min, 3x = all rooms off, hold = dim down. Config 1x = cycle scenes, hold = room on (window scene).
               **Button delay:** the switch waits this long for a second or third tap before it sends a single tap. Shorter = faster single tap, but harder double and triple taps.
+              **Smart Bulb Mode off:** this switch works as a normal wall switch: the paddle switches the power, the bulbs come on bright white, and its buttons send no actions. The Hue dimmer of that room acts as Simple. Use it where the switch loses power when the bulbs are off.
           - type: entities
             show_header_toggle: false
             entities:
@@ -1488,6 +1489,8 @@ views:
                 name: Minimum Brightness
               - entity: select.sl_inovelli_button_delay
                 name: Button Delay
+              - entity: switch.sl_inovelli_smart_bulb_mode
+                name: Smart Bulb Mode
               - type: section
                 label: Multi-Room (the rooms of the Toggle Multi-Room action)
               - entity: switch.sl_inovelli_multi_living_room
