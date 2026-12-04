@@ -35,7 +35,7 @@ template:
             {% set d = trigger.event.data %}
             {% set all = this.attributes.get('switches', {}) if this.attributes is defined else {} %}
             {% set all = all if all is mapping else {} %}
-            {% set keys = ['room_group', 'brightness_step_pct', 'min_brightness_pct', 'multi_room_groups', 'button_delay', 'smart_bulb_mode', 'local_protection',
+            {% set keys = ['room_group', 'brightness_step_pct', 'min_brightness_pct', 'multi_room_groups', 'button_delay', 'smart_bulb_mode', 'local_protection', 'buttons_disabled',
                            'up_single', 'up_double', 'up_triple', 'up_held',
                            'down_single', 'down_double', 'down_triple', 'down_held',
                            'config_single', 'config_double', 'config_triple', 'config_held'] %}
@@ -71,7 +71,7 @@ template:
             {% set sel = sel if sel in ieees else (ieees[0] if ieees else 'none') %}
             {% set stored = (state_attr('sensor.sl_inovelli_config', 'switches') or {}).get(sel, {}) %}
             {{ dict({'room_group': '', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [],
-                     'button_delay': '500ms', 'smart_bulb_mode': true, 'local_protection': false}, **stored) }}
+                     'button_delay': '500ms', 'smart_bulb_mode': true, 'local_protection': false, 'buttons_disabled': false}, **stored) }}
 
   - number:
       - name: "SL: Inovelli Brightness Step"
@@ -358,4 +358,23 @@ template:
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: local_protection
+              value: false
+      # Disable buttons of the selected switch (WO-0416): presses ignored,
+      # paddle locked, LED bar red. HA and the Hue dimmer still switch the light.
+      - name: "SL: Inovelli Disable Buttons"
+        unique_id: sl_inovelli_buttons_disabled
+        default_entity_id: switch.sl_inovelli_buttons_disabled
+        icon: mdi:gesture-tap-button
+        state: "{{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('buttons_disabled', false) }}"
+        turn_on:
+          - event: sl_inovelli_set
+            event_data:
+              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
+              key: buttons_disabled
+              value: true
+        turn_off:
+          - event: sl_inovelli_set
+            event_data:
+              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
+              key: buttons_disabled
               value: false
