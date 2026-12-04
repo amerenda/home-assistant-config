@@ -17,6 +17,19 @@ strategy:
         hidden: true
       light.hallway_1:
         hidden: true
+      # Effect color wheels (packages/sl_effects.yaml): template lights that are
+      # always "on" so the color wheel shows. They are not bulbs, so keep them out
+      # of this dashboard and the lights-on chip (they stay on Smart Lighting).
+      light.sl_fx_color_living_room_1:
+        hidden: true
+      light.sl_fx_color_bedroom_1:
+        hidden: true
+      light.sl_fx_color_bedroom_2:
+        hidden: true
+      light.sl_fx_color_lamp_1:
+        hidden: true
+      light.sl_fx_color_bathroom_1:
+        hidden: true
       # AC units do not report indoor humidity (always unknown)
       sensor.151732605151026_indoor_humidity:
         hidden: true
