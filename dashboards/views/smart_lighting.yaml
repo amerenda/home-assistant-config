@@ -1544,46 +1544,80 @@ views:
                 text: Send the lighting config and the Inovelli settings to Z2M again?
 
   # ════════════════════════════════════════════════════════════
-  # Power status Tab (WO-0403): does each bulb have power (is it on
-  # the Zigbee network)? Not on/off. Z2M availability sets light.<bulb>
-  # to unavailable when the bulb stops to answer.
+  # Status Tab (WO-0406): is each Inovelli switch online and does each
+  # bulb have power (on the Zigbee network)? Not on/off. Source:
+  # binary_sensor.sl_power_<device> (packages/sl_power_status.yaml).
   # ════════════════════════════════════════════════════════════
-  - title: Power status
-    path: power
-    icon: mdi:power-plug
+  - title: Status
+    path: status
+    icon: mdi:lan-connect
     type: sections
-    max_columns: 2
+    max_columns: 1
     sections:
       - type: grid
         cards:
           - type: heading
-            heading: Power status
-            icon: mdi:power-plug
+            heading: Status
+            icon: mdi:lan-connect
           - type: markdown
             content: |
               {% if not is_state('binary_sensor.zigbee2mqtt_bridge_connection_state', 'on') %}
-              ### ⚠️ Z2M is offline: power status is unknown
+              ### ⚠️ Z2M is offline: status is unknown
               {% else %}
-              {% set rooms = {'Living Room': ['living_room_1'], 'Bedroom': ['bedroom_1', 'bedroom_2', 'lamp_1'], 'Bathroom': ['bathroom_1'], 'Kitchen': ['kitchen_1', 'kitchen_2'], 'Hallway': ['hallway_1']} %}
-              {% for room, bulbs in rooms.items() %}
-              ### {{ room }}
-              {% for b in bulbs %}
-              {% set e = expand('light.' ~ b) %}
-              {% set s = e[0] if e else none %}
-              {% if s is none or s.state == 'unknown' %}
-              - ⚪ **Unknown**: {{ b }}
-              {% elif s.state == 'unavailable' %}
-              - 🔴 **No power**: {{ b }} (for {{ relative_time(s.last_changed) }})
-              {% else %}
-              - 🟢 **Powered**: {{ b }}
-              {% endif %}
-              {% endfor %}
+              {% set rooms = [('Living Room', 'living_room_inv_s_1', ['living_room_1']), ('Bedroom', 'bedroom_inv_s_1', ['bedroom_1', 'bedroom_2', 'lamp_1']), ('Bathroom', 'bathroom_inv_s_1', ['bathroom_1']), ('Kitchen', 'kitchen_inv_s_1', ['kitchen_1', 'kitchen_2']), ('Hallway', 'hallway_inv_s_1', ['hallway_1'])] %}
+              {% macro cell(d) -%}
+              {%- set e = expand('binary_sensor.sl_power_' ~ d) -%}
+              {%- set s = e[0] if e else none -%}
+              {%- if s is none or s.state not in ['on', 'off'] -%}⚪ {{ d }}
+              {%- elif s.state == 'on' -%}🟢 {{ d }} (for {{ relative_time(s.last_changed) }})
+              {%- else -%}🔴 **{{ d }}** (for {{ relative_time(s.last_changed) }})
+              {%- endif -%}
+              {%- endmacro %}
+              | Room | Switch (online) | Bulbs (power) |
+              |---|---|---|
+              {% for room, sw, bulbs in rooms -%}
+              | **{{ room }}** | {{ cell(sw) }} | {% for b in bulbs %}{{ cell(b) }}{% if not loop.last %}<br>{% endif %}{% endfor %} |
               {% endfor %}
               {% endif %}
           - type: markdown
             content: |
-              **Powered** = the bulb answers on the Zigbee network, so it has power. It does not say if the light is on or off.
-              **No power** shows only after Z2M marks the bulb offline. With the Z2M default settings this can take up to about 10 minutes.
+              🟢 = online / has power, 🔴 = offline / no power. It does not say if a light is on or off. "for" is the time in this status (since the last HA restart at most). A device shows offline only after Z2M marks it offline; with the Z2M default settings this can take up to about 10 minutes.
+      - type: grid
+        cards:
+          - type: history-graph
+            title: Switches online (24 h)
+            hours_to_show: 24
+            entities:
+              - entity: binary_sensor.sl_power_living_room_inv_s_1
+                name: Living Room switch
+              - entity: binary_sensor.sl_power_bedroom_inv_s_1
+                name: Bedroom switch
+              - entity: binary_sensor.sl_power_bathroom_inv_s_1
+                name: Bathroom switch
+              - entity: binary_sensor.sl_power_kitchen_inv_s_1
+                name: Kitchen switch
+              - entity: binary_sensor.sl_power_hallway_inv_s_1
+                name: Hallway switch
+          - type: history-graph
+            title: Bulbs powered (24 h)
+            hours_to_show: 24
+            entities:
+              - entity: binary_sensor.sl_power_living_room_1
+                name: living_room_1
+              - entity: binary_sensor.sl_power_bedroom_1
+                name: bedroom_1
+              - entity: binary_sensor.sl_power_bedroom_2
+                name: bedroom_2
+              - entity: binary_sensor.sl_power_lamp_1
+                name: lamp_1
+              - entity: binary_sensor.sl_power_bathroom_1
+                name: bathroom_1
+              - entity: binary_sensor.sl_power_kitchen_1
+                name: kitchen_1
+              - entity: binary_sensor.sl_power_kitchen_2
+                name: kitchen_2
+              - entity: binary_sensor.sl_power_hallway_1
+                name: hallway_1
 
   # ════════════════════════════════════════════════════════════
   # Z2M Sync Tab

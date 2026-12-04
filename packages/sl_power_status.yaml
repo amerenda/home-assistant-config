@@ -1,0 +1,73 @@
+# Power status of the Inovelli switches and the bulbs (WO-0406), for the
+# Smart Lighting Status tab. on = the device answers on the Zigbee network
+# (Z2M availability: light.<device> has a value, not unavailable/unknown).
+# Only this changes last_changed, so the time in status and the history
+# show power, not on/off. binary_sensor.sl_power_<device> reads light.<device>.
+# A new switch or bulb: add one entry with the same state. Do not use YAML merge keys.
+template:
+  - binary_sensor:
+      - name: "SL Power: living_room_inv_s_1"
+        unique_id: sl_power_living_room_inv_s_1
+        default_entity_id: binary_sensor.sl_power_living_room_inv_s_1
+        device_class: connectivity
+        state: &sl_power_state "{{ has_value('light.' ~ (this.entity_id.split('.')[1] | regex_replace('^sl_power_', ''))) }}"
+      - name: "SL Power: bedroom_inv_s_1"
+        unique_id: sl_power_bedroom_inv_s_1
+        default_entity_id: binary_sensor.sl_power_bedroom_inv_s_1
+        device_class: connectivity
+        state: *sl_power_state
+      - name: "SL Power: bathroom_inv_s_1"
+        unique_id: sl_power_bathroom_inv_s_1
+        default_entity_id: binary_sensor.sl_power_bathroom_inv_s_1
+        device_class: connectivity
+        state: *sl_power_state
+      - name: "SL Power: kitchen_inv_s_1"
+        unique_id: sl_power_kitchen_inv_s_1
+        default_entity_id: binary_sensor.sl_power_kitchen_inv_s_1
+        device_class: connectivity
+        state: *sl_power_state
+      - name: "SL Power: hallway_inv_s_1"
+        unique_id: sl_power_hallway_inv_s_1
+        default_entity_id: binary_sensor.sl_power_hallway_inv_s_1
+        device_class: connectivity
+        state: *sl_power_state
+      - name: "SL Power: living_room_1"
+        unique_id: sl_power_living_room_1
+        default_entity_id: binary_sensor.sl_power_living_room_1
+        device_class: connectivity
+        state: *sl_power_state
+      - name: "SL Power: bedroom_1"
+        unique_id: sl_power_bedroom_1
+        default_entity_id: binary_sensor.sl_power_bedroom_1
+        device_class: connectivity
+        state: *sl_power_state
+      - name: "SL Power: bedroom_2"
+        unique_id: sl_power_bedroom_2
+        default_entity_id: binary_sensor.sl_power_bedroom_2
+        device_class: connectivity
+        state: *sl_power_state
+      - name: "SL Power: lamp_1"
+        unique_id: sl_power_lamp_1
+        default_entity_id: binary_sensor.sl_power_lamp_1
+        device_class: connectivity
+        state: *sl_power_state
+      - name: "SL Power: bathroom_1"
+        unique_id: sl_power_bathroom_1
+        default_entity_id: binary_sensor.sl_power_bathroom_1
+        device_class: connectivity
+        state: *sl_power_state
+      - name: "SL Power: kitchen_1"
+        unique_id: sl_power_kitchen_1
+        default_entity_id: binary_sensor.sl_power_kitchen_1
+        device_class: connectivity
+        state: *sl_power_state
+      - name: "SL Power: kitchen_2"
+        unique_id: sl_power_kitchen_2
+        default_entity_id: binary_sensor.sl_power_kitchen_2
+        device_class: connectivity
+        state: *sl_power_state
+      - name: "SL Power: hallway_1"
+        unique_id: sl_power_hallway_1
+        default_entity_id: binary_sensor.sl_power_hallway_1
+        device_class: connectivity
+        state: *sl_power_state
