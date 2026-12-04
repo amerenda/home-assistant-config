@@ -129,3 +129,45 @@ views:
                 name: Home temp (approach / arrival)
               - entity: input_number.ha_ac_away_temp
                 name: Away temp (everyone leaves)
+
+  # Lighting mode (WO-0400). Never changes the Smart Lighting dashboard settings.
+  - title: Lighting
+    path: lighting
+    icon: mdi:lightbulb-group
+    type: sections
+    max_columns: 2
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Lighting mode
+            icon: mdi:lightbulb-auto-outline
+          - type: entities
+            show_header_toggle: false
+            entities:
+              - entity: input_select.sl_lighting_mode
+                name: Lighting mode
+          - type: conditional
+            conditions:
+              - entity: input_select.sl_lighting_mode
+                state: Smart
+            card:
+              type: entities
+              show_header_toggle: false
+              entities:
+                - entity: input_boolean.sl_simple_mode
+                  name: Simple lighting
+          - type: entities
+            title: Bright white (Simple and Dumb)
+            show_header_toggle: false
+            entities:
+              - entity: number.sl_simple_brightness
+                name: Brightness
+              - entity: number.sl_simple_color_temp
+                name: Color temperature
+          - type: markdown
+            content: |
+              **Smart:** the lights work as set on the Smart Lighting dashboard.
+              **Simple lighting** (Smart only): no time-window scenes, no fades and no scheduled light-on. A light comes on in bright white. The switch buttons and scenes still work.
+              **Dumb:** the Inovelli switches work like normal wall switches: up = power on, down = power off. The bulbs come on in bright white. The Hue dimmers work while the bulbs have power.
+              None of these modes change the settings on the Smart Lighting dashboard.
