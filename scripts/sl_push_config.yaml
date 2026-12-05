@@ -67,7 +67,10 @@ sl_push_config:
             {%- set v = states('input_text.sl_' ~ room_key ~ '_slot_' ~ window) -%}
             {{- v if v not in ['', 'unknown', 'unavailable'] else 'Default' -}}
           {%- endmacro -%}
-          {% macro room_config(room_key, room_name, lights) %}
+          {# relay_lights (WO-0424): the bulbs behind the room's Inovelli switch. When
+             that switch (Smart Bulb Mode off) opens its relay, the extension sets them
+             OFF in Z2M. #}
+          {% macro room_config(room_key, room_name, lights, relay_lights) %}
             {% set spo = false if is_guest else is_state('input_boolean.sl_' ~ room_key ~ '_smart_power_on', 'on') %}
             {% set auto_t = is_state('input_boolean.sl_' ~ room_key ~ '_auto_transition', 'on') %}
             {% set trans_min = states('input_number.sl_' ~ room_key ~ '_smooth_transition_duration') | float(60) %}
@@ -75,6 +78,7 @@ sl_push_config:
             {% set motion_night = is_state('input_boolean.sl_' ~ room_key ~ '_motion_night', 'on') %}
             {
               "lights": {{ lights | tojson }},
+              "relay_lights": {{ relay_lights | tojson }},
               "smart_power_on": {{ spo | tojson }},
               "auto_transition": {{ auto_t | tojson }},
               "transition_secs": {{ trans_secs }},
@@ -94,11 +98,11 @@ sl_push_config:
             }
           {% endmacro %}
           {% set rooms = {
-            'Living Room': room_config('living_room', 'Living Room', ['living_room_1']) | from_json,
-            'Bedroom': room_config('bedroom', 'Bedroom', ['bedroom_1', 'bedroom_2', 'lamp_1']) | from_json,
-            'Bathroom': room_config('bathroom', 'Bathroom', ['bathroom_1']) | from_json,
-            'Kitchen': room_config('kitchen', 'Kitchen', ['kitchen_1', 'kitchen_2']) | from_json,
-            'Hallway': room_config('hallway', 'Hallway', ['hallway_1']) | from_json
+            'Living Room': room_config('living_room', 'Living Room', ['living_room_1'], ['living_room_1']) | from_json,
+            'Bedroom': room_config('bedroom', 'Bedroom', ['bedroom_1', 'bedroom_2', 'lamp_1'], ['bedroom_1', 'bedroom_2']) | from_json,
+            'Bathroom': room_config('bathroom', 'Bathroom', ['bathroom_1'], ['bathroom_1']) | from_json,
+            'Kitchen': room_config('kitchen', 'Kitchen', ['kitchen_1', 'kitchen_2'], ['kitchen_1', 'kitchen_2']) | from_json,
+            'Hallway': room_config('hallway', 'Hallway', ['hallway_1'], ['hallway_1']) | from_json
           } %}
           {% set switches = {
             'living_room_s_1': {

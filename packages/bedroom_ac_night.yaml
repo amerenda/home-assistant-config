@@ -2,8 +2,10 @@
 # times, so it follows schedule edits and later sunset-based windows.
 # Night + bedroom lights off + AC on -> sound off, fan to the chosen level, optional
 # night temperature. Morning window -> undo (sound on, fan and temperature back to what they were).
-# The AC display follows the bedroom lights at any time (WO-0307): lights off -> display off,
-# lights on -> display on. Only bedroom_ac_display_follows_lights switches the display.
+# The AC display follows the bedroom ceiling lights (bedroom_1, bedroom_2) at any time (WO-0307,
+# WO-0424): ceiling off -> display off, ceiling on -> display on. The lamp (lamp_1) does not count,
+# so the display stays off when only the lamp is on. Only bedroom_ac_display_follows_lights
+# switches the display.
 #
 # Beep (WO-0399): the beep of a command from HA is the midea_ac_lan attribute prompt_tone. It is
 # a flag in HA, not a setting in the AC: each command to the AC carries it. It is on after each
@@ -166,16 +168,22 @@ automation:
           entity_id: input_boolean.bedroom_ac_night_active
 
   - id: bedroom_ac_display_follows_lights
-    alias: "Bedroom AC: display follows the bedroom lights"
+    alias: "Bedroom AC: display follows the bedroom ceiling lights"
     description: >-
-      WO-0307. Bedroom lights off -> AC display off; lights on -> display on. Any time of day and
-      any source of the change. Also when the AC turns on and at HA start. The beep flag
-      (prompt_tone) goes off before the display command, so it does not beep (WO-0399).
+      WO-0307, WO-0424. Ceiling lights (bedroom_1, bedroom_2) off -> AC display off; one on ->
+      display on. The lamp does not count. Any time of day and any source of the change. Also
+      when the AC turns on and at HA start. The beep flag (prompt_tone) goes off before the
+      display command, so it does not beep (WO-0399).
     mode: queued
+    variables:
+      ceiling: >-
+        {{ 'on' if is_state('light.bedroom_1', 'on') or is_state('light.bedroom_2', 'on') else 'off' }}
     triggers:
       - trigger: state
-        entity_id: light.bedroom
-        to: ["on", "off"]
+        entity_id:
+          - light.bedroom_1
+          - light.bedroom_2
+        to: null
       - trigger: state
         entity_id: climate.151732607639365_climate
         from: "off"
@@ -189,8 +197,7 @@ automation:
             state: ["off", "unavailable", "unknown"]
       - condition: template
         value_template: >-
-          {{ states('light.bedroom') in ['on', 'off']
-             and states('switch.151732607639365_screen_display') != states('light.bedroom') }}
+          {{ states('switch.151732607639365_screen_display') != ceiling }}
     actions:
       - action: midea_ac_lan.set_attribute
         data:
@@ -198,7 +205,7 @@ automation:
           attribute: prompt_tone
           value: false
         continue_on_error: true
-      - action: "switch.turn_{{ states('light.bedroom') }}"
+      - action: "switch.turn_{{ ceiling }}"
         target:
           entity_id: switch.151732607639365_screen_display
         continue_on_error: true
