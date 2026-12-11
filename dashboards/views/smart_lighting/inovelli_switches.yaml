@@ -23,7 +23,6 @@ sections:
       - {type: tile, entity: select.sl_inovelli_button_delay, name: "Button delay", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
       - {type: tile, entity: number.sl_inovelli_brightness_step, name: "Brightness step (per press)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v1 }
       - {type: tile, entity: number.sl_inovelli_min_brightness, name: "Minimum brightness", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v1 }
-      - {type: tile, entity: switch.sl_inovelli_smart_bulb_mode, name: "Smart Bulb Mode", tap_action: {action: toggle}, grid_options: {columns: 12}, visibility: *v1 }
       - type: markdown
         content: |
           **Switch** (locked)
@@ -32,14 +31,13 @@ sections:
           - Button delay: {{ states('select.sl_inovelli_button_delay') }}
           - Brightness step (per press): {{ states('number.sl_inovelli_brightness_step') }}
           - Minimum brightness: {{ states('number.sl_inovelli_min_brightness') }}
-          - Smart Bulb Mode: {{ states('switch.sl_inovelli_smart_bulb_mode') }}
         grid_options: {columns: 12}
         visibility: &v2 [{"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "on"}]
       - type: markdown
         content: |
           **Room** None: only the all-rooms, Multi-Room and scene actions work.
           **Button delay:** shorter = faster 1x, harder 2x and 3x.
-          **Smart Bulb Mode** off: the paddle switches the power. The buttons send no actions.
+          Each switch stays in Smart Bulb Mode: the paddle does not switch the bulb power.
           **Lock settings:** locks the Hue and Inovelli tabs. Scenes stay unlocked.
         grid_options:
           columns: 12
