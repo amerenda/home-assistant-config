@@ -412,3 +412,16 @@ template:
             data:
               variables:
                 scene_name: "{{ option }}"
+
+  - binary_sensor:
+      # WO-0450: on when the selected scene of the Scene Config tab is a window
+      # scene ('<Room> <Window>'). The Restore Default tile and the "Default
+      # scene" label show only then.
+      - name: "SL: Selected Scene Is Default Scene"
+        unique_id: sl_scene_selected_is_default
+        default_entity_id: binary_sensor.sl_scene_selected_is_default
+        icon: mdi:clock-time-four-outline
+        state: >-
+          {% set name = states('select.sl_scene_selected') %}
+          {{ (state_attr('sensor.sl_scenes', 'scenes') or [])
+             | selectattr('name', 'eq', name) | selectattr('window', 'defined') | list | count > 0 }}
