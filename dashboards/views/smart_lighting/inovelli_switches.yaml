@@ -17,54 +17,13 @@ sections:
         heading: "Switch"
         heading_style: title
         icon: mdi:light-switch
-      - type: tile
-        entity: select.sl_inovelli_switch
-        name: "Switch"
-        features_position: bottom
-        features: [{"type": "select-options"}]
-        grid_options: {columns: 12}
-      - type: tile
-        entity: input_boolean.sl_switch_settings_locked
-        name: "Lock settings"
-        icon: mdi:lock
-        tap_action: {action: toggle}
-        icon_tap_action: {action: toggle}
-        grid_options: {columns: 12}
-      - type: tile
-        entity: select.sl_inovelli_room
-        name: "Room"
-        features_position: bottom
-        features: [{"type": "select-options"}]
-        grid_options: {columns: 12}
-        visibility: &v1 [{"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}]
-      - type: tile
-        entity: select.sl_inovelli_button_delay
-        name: "Button delay"
-        features_position: bottom
-        features: [{"type": "select-options"}]
-        grid_options: {columns: 12}
-        visibility: *v1
-      - type: tile
-        entity: number.sl_inovelli_brightness_step
-        name: "Brightness step (per press)"
-        features_position: bottom
-        features: [{"type": "numeric-input", "style": "buttons"}]
-        grid_options: {columns: 6}
-        visibility: *v1
-      - type: tile
-        entity: number.sl_inovelli_min_brightness
-        name: "Minimum brightness"
-        features_position: bottom
-        features: [{"type": "numeric-input", "style": "buttons"}]
-        grid_options: {columns: 6}
-        visibility: *v1
-      - type: tile
-        entity: switch.sl_inovelli_smart_bulb_mode
-        name: "Smart Bulb Mode"
-        tap_action: {action: toggle}
-        icon_tap_action: {action: toggle}
-        grid_options: {columns: 12}
-        visibility: *v1
+      - {type: tile, entity: select.sl_inovelli_switch, name: "Switch", features: [{"type": "select-options"}], grid_options: {columns: 12}}
+      - {type: tile, entity: input_boolean.sl_switch_settings_locked, name: "Lock settings", icon: mdi:lock, tap_action: {action: toggle}, grid_options: {columns: 12}}
+      - {type: tile, entity: select.sl_inovelli_room, name: "Room", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &v1 [{"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
+      - {type: tile, entity: select.sl_inovelli_button_delay, name: "Button delay", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: number.sl_inovelli_brightness_step, name: "Brightness step (per press)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v1 }
+      - {type: tile, entity: number.sl_inovelli_min_brightness, name: "Minimum brightness", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v1 }
+      - {type: tile, entity: switch.sl_inovelli_smart_bulb_mode, name: "Smart Bulb Mode", tap_action: {action: toggle}, grid_options: {columns: 12}, visibility: *v1 }
       - type: markdown
         content: |
           **Switch** (locked)
@@ -108,41 +67,11 @@ sections:
         content: The rooms of the Toggle Multi-Room, Multi-Room On and Multi-Room Off actions of this switch.
         grid_options:
           columns: 12
-      - type: tile
-        entity: switch.sl_inovelli_multi_living_room
-        name: "Living Room"
-        tap_action: {action: toggle}
-        icon_tap_action: {action: toggle}
-        grid_options: {columns: 6}
-        visibility: *v1
-      - type: tile
-        entity: switch.sl_inovelli_multi_bedroom
-        name: "Bedroom"
-        tap_action: {action: toggle}
-        icon_tap_action: {action: toggle}
-        grid_options: {columns: 6}
-        visibility: *v1
-      - type: tile
-        entity: switch.sl_inovelli_multi_bathroom
-        name: "Bathroom"
-        tap_action: {action: toggle}
-        icon_tap_action: {action: toggle}
-        grid_options: {columns: 6}
-        visibility: *v1
-      - type: tile
-        entity: switch.sl_inovelli_multi_kitchen
-        name: "Kitchen"
-        tap_action: {action: toggle}
-        icon_tap_action: {action: toggle}
-        grid_options: {columns: 6}
-        visibility: *v1
-      - type: tile
-        entity: switch.sl_inovelli_multi_hallway
-        name: "Hallway"
-        tap_action: {action: toggle}
-        icon_tap_action: {action: toggle}
-        grid_options: {columns: 6}
-        visibility: *v1
+      - {type: tile, entity: switch.sl_inovelli_multi_living_room, name: "Living Room", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v1 }
+      - {type: tile, entity: switch.sl_inovelli_multi_bedroom, name: "Bedroom", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v1 }
+      - {type: tile, entity: switch.sl_inovelli_multi_bathroom, name: "Bathroom", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v1 }
+      - {type: tile, entity: switch.sl_inovelli_multi_kitchen, name: "Kitchen", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v1 }
+      - {type: tile, entity: switch.sl_inovelli_multi_hallway, name: "Hallway", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v1 }
       - type: markdown
         content: |
           **Multi-Room** (locked)
@@ -164,98 +93,26 @@ sections:
         heading: "Up (top of the paddle)"
         heading_style: subtitle
         icon: mdi:gesture-tap
-      - type: tile
-        entity: select.sl_inovelli_up_single
-        name: "1x"
-        features_position: bottom
-        features: [{"type": "select-options"}]
-        grid_options: {columns: 12}
-        visibility: *v1
-      - type: tile
-        entity: select.sl_inovelli_up_double
-        name: "2x"
-        features_position: bottom
-        features: [{"type": "select-options"}]
-        grid_options: {columns: 12}
-        visibility: *v1
-      - type: tile
-        entity: select.sl_inovelli_up_triple
-        name: "3x"
-        features_position: bottom
-        features: [{"type": "select-options"}]
-        grid_options: {columns: 12}
-        visibility: *v1
-      - type: tile
-        entity: select.sl_inovelli_up_held
-        name: "Hold"
-        features_position: bottom
-        features: [{"type": "select-options"}]
-        grid_options: {columns: 12}
-        visibility: *v1
+      - {type: tile, entity: select.sl_inovelli_up_single, name: "1x", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_inovelli_up_double, name: "2x", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_inovelli_up_triple, name: "3x", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_inovelli_up_held, name: "Hold", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
       - type: heading
         heading: "Down (bottom of the paddle)"
         heading_style: subtitle
         icon: mdi:gesture-tap
-      - type: tile
-        entity: select.sl_inovelli_down_single
-        name: "1x"
-        features_position: bottom
-        features: [{"type": "select-options"}]
-        grid_options: {columns: 12}
-        visibility: *v1
-      - type: tile
-        entity: select.sl_inovelli_down_double
-        name: "2x"
-        features_position: bottom
-        features: [{"type": "select-options"}]
-        grid_options: {columns: 12}
-        visibility: *v1
-      - type: tile
-        entity: select.sl_inovelli_down_triple
-        name: "3x"
-        features_position: bottom
-        features: [{"type": "select-options"}]
-        grid_options: {columns: 12}
-        visibility: *v1
-      - type: tile
-        entity: select.sl_inovelli_down_held
-        name: "Hold"
-        features_position: bottom
-        features: [{"type": "select-options"}]
-        grid_options: {columns: 12}
-        visibility: *v1
+      - {type: tile, entity: select.sl_inovelli_down_single, name: "1x", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_inovelli_down_double, name: "2x", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_inovelli_down_triple, name: "3x", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_inovelli_down_held, name: "Hold", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
       - type: heading
         heading: "Config (small button)"
         heading_style: subtitle
         icon: mdi:gesture-tap
-      - type: tile
-        entity: select.sl_inovelli_config_single
-        name: "1x"
-        features_position: bottom
-        features: [{"type": "select-options"}]
-        grid_options: {columns: 12}
-        visibility: *v1
-      - type: tile
-        entity: select.sl_inovelli_config_double
-        name: "2x"
-        features_position: bottom
-        features: [{"type": "select-options"}]
-        grid_options: {columns: 12}
-        visibility: *v1
-      - type: tile
-        entity: select.sl_inovelli_config_triple
-        name: "3x"
-        features_position: bottom
-        features: [{"type": "select-options"}]
-        grid_options: {columns: 12}
-        visibility: *v1
-      - type: tile
-        entity: select.sl_inovelli_config_held
-        name: "Hold"
-        features_position: bottom
-        features: [{"type": "select-options"}]
-        grid_options: {columns: 12}
-        visibility: *v1
+      - {type: tile, entity: select.sl_inovelli_config_single, name: "1x", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_inovelli_config_double, name: "2x", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_inovelli_config_triple, name: "3x", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_inovelli_config_held, name: "Hold", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
       - type: markdown
         content: |
           **Buttons** (locked)
@@ -284,28 +141,9 @@ sections:
         heading: "When the bulbs are on"
         heading_style: subtitle
         icon: mdi:lightbulb-on-outline
-      - type: tile
-        entity: switch.sl_inovelli_led_on_level
-        name: "Show brightness level"
-        icon: mdi:signal-cellular-3
-        tap_action: {action: toggle}
-        icon_tap_action: {action: toggle}
-        grid_options: {columns: 12}
-        visibility: *v1
-      - type: tile
-        entity: select.sl_inovelli_led_on_color
-        name: "LED color"
-        features_position: bottom
-        features: [{"type": "select-options"}]
-        grid_options: {columns: 12}
-        visibility: *v1
-      - type: tile
-        entity: number.sl_inovelli_led_on_brightness
-        name: "LED brightness"
-        features_position: bottom
-        features: [{"type": "numeric-input", "style": "buttons"}]
-        grid_options: {columns: 12}
-        visibility: *v1
+      - {type: tile, entity: switch.sl_inovelli_led_on_level, name: "Show brightness level", icon: mdi:signal-cellular-3, tap_action: {action: toggle}, grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_inovelli_led_on_color, name: "LED color", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: number.sl_inovelli_led_on_brightness, name: "LED brightness", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: *v1 }
       - type: markdown
         content: |
           **When the bulbs are on** (locked)
@@ -319,28 +157,9 @@ sections:
         heading: "When the bulbs are off"
         heading_style: subtitle
         icon: mdi:lightbulb-off-outline
-      - type: tile
-        entity: switch.sl_inovelli_led_off_level
-        name: "Show brightness level"
-        icon: mdi:signal-cellular-3
-        tap_action: {action: toggle}
-        icon_tap_action: {action: toggle}
-        grid_options: {columns: 12}
-        visibility: *v1
-      - type: tile
-        entity: select.sl_inovelli_led_off_color
-        name: "LED color"
-        features_position: bottom
-        features: [{"type": "select-options"}]
-        grid_options: {columns: 12}
-        visibility: *v1
-      - type: tile
-        entity: number.sl_inovelli_led_off_brightness
-        name: "LED brightness"
-        features_position: bottom
-        features: [{"type": "numeric-input", "style": "buttons"}]
-        grid_options: {columns: 12}
-        visibility: *v1
+      - {type: tile, entity: switch.sl_inovelli_led_off_level, name: "Show brightness level", icon: mdi:signal-cellular-3, tap_action: {action: toggle}, grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_inovelli_led_off_color, name: "LED color", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: number.sl_inovelli_led_off_brightness, name: "LED brightness", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: *v1 }
       - type: markdown
         content: |
           **When the bulbs are off** (locked)

@@ -1,0 +1,325 @@
+# Hue switches tab of the Smart Lighting dashboard (WO-0433).
+# Included by dashboards/views/smart_lighting.yaml. Layout rules: skill ha-dashboards.
+# Generated layout: one section for each topic, a heading card first, tile cards,
+# per-room cards shown with a visibility condition on input_select.sl_room_selector.
+# Settings of the Hue dimmers and the window scene of each room.
+title: Hue switches
+path: hue-switches
+icon: mdi:remote
+type: sections
+max_columns: 3
+theme: dean
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: "Room"
+        heading_style: title
+        icon: mdi:floor-plan
+      - {type: tile, entity: input_select.sl_room_selector, name: "Room", features: [{"type": "select-options"}], grid_options: {columns: 12}}
+      - {type: tile, entity: input_boolean.sl_switch_settings_locked, name: "Lock settings", icon: mdi:lock, tap_action: {action: toggle}, grid_options: {columns: 12}}
+      - type: markdown
+        content: |
+          **Button 1 (top):** Short = toggle on/off, Long = power off all
+          **Button 2:** Short = brightness up, Long = brightness max
+          **Button 3:** Short = brightness down, Long = brightness min
+          **Button 4 (bottom):** Short = cycle scenes (the 4 window scenes, then the scenes of this room with the cycle flag on; set them on the Scene Config tab), Long = toggles all lights on/off by default. Any button can be set below to a named scene ("Scene: <name>").
+          **Window scenes:** each window of a room uses its own window scene ('<Room> <Window>', Default), or the scene that you select here. Only the bulbs of the room are used, with no effect.
+        grid_options:
+          columns: 12
+  - type: grid
+    cards:
+      - type: heading
+        heading: "Window scenes"
+        heading_style: title
+        icon: mdi:weather-sunset
+      - {type: tile, entity: select.sl_living_room_slot_morning, name: "Morning scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &v1 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Living Room"}] }
+      - {type: tile, entity: select.sl_living_room_slot_day, name: "Day scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_living_room_slot_evening, name: "Evening scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_living_room_slot_night, name: "Night scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_bedroom_slot_morning, name: "Morning scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &v2 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Bedroom"}] }
+      - {type: tile, entity: select.sl_bedroom_slot_day, name: "Day scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v2 }
+      - {type: tile, entity: select.sl_bedroom_slot_evening, name: "Evening scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v2 }
+      - {type: tile, entity: select.sl_bedroom_slot_night, name: "Night scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v2 }
+      - {type: tile, entity: select.sl_bathroom_slot_morning, name: "Morning scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &v3 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Bathroom"}] }
+      - {type: tile, entity: select.sl_bathroom_slot_day, name: "Day scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v3 }
+      - {type: tile, entity: select.sl_bathroom_slot_evening, name: "Evening scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v3 }
+      - {type: tile, entity: select.sl_bathroom_slot_night, name: "Night scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v3 }
+      - {type: tile, entity: select.sl_kitchen_slot_morning, name: "Morning scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &v4 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Kitchen"}] }
+      - {type: tile, entity: select.sl_kitchen_slot_day, name: "Day scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v4 }
+      - {type: tile, entity: select.sl_kitchen_slot_evening, name: "Evening scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v4 }
+      - {type: tile, entity: select.sl_kitchen_slot_night, name: "Night scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v4 }
+      - {type: tile, entity: select.sl_hallway_slot_morning, name: "Morning scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &v5 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Hallway"}] }
+      - {type: tile, entity: select.sl_hallway_slot_day, name: "Day scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v5 }
+      - {type: tile, entity: select.sl_hallway_slot_evening, name: "Evening scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v5 }
+      - {type: tile, entity: select.sl_hallway_slot_night, name: "Night scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v5 }
+  - type: grid
+    cards:
+      - type: heading
+        heading: "Dimmer"
+        heading_style: title
+        icon: mdi:remote
+      - {type: tile, entity: input_select.sl_switch_selector, name: "Switch", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v5 }
+      - {type: tile, entity: input_number.sl_living_room_brightness_step, name: "Brightness step (per press)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: &v6 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Living Room"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
+      - {type: tile, entity: input_number.sl_living_room_min_brightness, name: "Minimum brightness (long dim)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v6 }
+      - {type: tile, entity: input_number.sl_bedroom_brightness_step, name: "Brightness step (per press)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: &v7 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Bedroom"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
+      - {type: tile, entity: input_number.sl_bedroom_min_brightness, name: "Minimum brightness (long dim)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v7 }
+      - {type: tile, entity: input_number.sl_bathroom_brightness_step, name: "Brightness step (per press)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: &v8 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Bathroom"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
+      - {type: tile, entity: input_number.sl_bathroom_min_brightness, name: "Minimum brightness (long dim)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v8 }
+      - {type: tile, entity: input_number.sl_kitchen_brightness_step, name: "Brightness step (per press)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: &v9 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Kitchen"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
+      - {type: tile, entity: input_number.sl_kitchen_min_brightness, name: "Minimum brightness (long dim)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v9 }
+      - {type: tile, entity: input_number.sl_hallway_brightness_step, name: "Brightness step (per press)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: &v10 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Hallway"}, {"condition": "state", "entity": "input_select.sl_switch_selector", "state": "hallway_s_1"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
+      - {type: tile, entity: input_number.sl_hallway_min_brightness, name: "Minimum brightness (long dim)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v10 }
+      - {type: tile, entity: input_number.sl_hallway_s2_brightness_step, name: "Brightness step (per press)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: &v11 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Hallway"}, {"condition": "state", "entity": "input_select.sl_switch_selector", "state": "hallway_s_2"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
+      - {type: tile, entity: input_number.sl_hallway_s2_min_brightness, name: "Minimum brightness (long dim)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v11 }
+      - type: heading
+        heading: "Multi-Room (the rooms of Toggle Multi-Room)"
+        heading_style: subtitle
+        icon: mdi:home-group
+      - {type: tile, entity: input_boolean.sl_living_room_multi_living_room, name: "Living Room", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v6 }
+      - {type: tile, entity: input_boolean.sl_living_room_multi_bedroom, name: "Bedroom", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v6 }
+      - {type: tile, entity: input_boolean.sl_living_room_multi_bathroom, name: "Bathroom", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v6 }
+      - {type: tile, entity: input_boolean.sl_living_room_multi_kitchen, name: "Kitchen", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v6 }
+      - {type: tile, entity: input_boolean.sl_living_room_multi_hallway, name: "Hallway", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v6 }
+      - {type: tile, entity: input_boolean.sl_bedroom_multi_living_room, name: "Living Room", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v7 }
+      - {type: tile, entity: input_boolean.sl_bedroom_multi_bedroom, name: "Bedroom", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v7 }
+      - {type: tile, entity: input_boolean.sl_bedroom_multi_bathroom, name: "Bathroom", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v7 }
+      - {type: tile, entity: input_boolean.sl_bedroom_multi_kitchen, name: "Kitchen", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v7 }
+      - {type: tile, entity: input_boolean.sl_bedroom_multi_hallway, name: "Hallway", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v7 }
+      - {type: tile, entity: input_boolean.sl_bathroom_multi_living_room, name: "Living Room", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v8 }
+      - {type: tile, entity: input_boolean.sl_bathroom_multi_bedroom, name: "Bedroom", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v8 }
+      - {type: tile, entity: input_boolean.sl_bathroom_multi_bathroom, name: "Bathroom", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v8 }
+      - {type: tile, entity: input_boolean.sl_bathroom_multi_kitchen, name: "Kitchen", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v8 }
+      - {type: tile, entity: input_boolean.sl_bathroom_multi_hallway, name: "Hallway", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v8 }
+      - {type: tile, entity: input_boolean.sl_kitchen_multi_living_room, name: "Living Room", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v9 }
+      - {type: tile, entity: input_boolean.sl_kitchen_multi_bedroom, name: "Bedroom", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v9 }
+      - {type: tile, entity: input_boolean.sl_kitchen_multi_bathroom, name: "Bathroom", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v9 }
+      - {type: tile, entity: input_boolean.sl_kitchen_multi_kitchen, name: "Kitchen", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v9 }
+      - {type: tile, entity: input_boolean.sl_kitchen_multi_hallway, name: "Hallway", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v9 }
+      - {type: tile, entity: input_boolean.sl_hallway_multi_living_room, name: "Living Room", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v10 }
+      - {type: tile, entity: input_boolean.sl_hallway_multi_bedroom, name: "Bedroom", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v10 }
+      - {type: tile, entity: input_boolean.sl_hallway_multi_bathroom, name: "Bathroom", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v10 }
+      - {type: tile, entity: input_boolean.sl_hallway_multi_kitchen, name: "Kitchen", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v10 }
+      - {type: tile, entity: input_boolean.sl_hallway_multi_hallway, name: "Hallway", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v10 }
+      - {type: tile, entity: input_boolean.sl_hallway_s2_multi_living_room, name: "Living Room", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v11 }
+      - {type: tile, entity: input_boolean.sl_hallway_s2_multi_bedroom, name: "Bedroom", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v11 }
+      - {type: tile, entity: input_boolean.sl_hallway_s2_multi_bathroom, name: "Bathroom", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v11 }
+      - {type: tile, entity: input_boolean.sl_hallway_s2_multi_kitchen, name: "Kitchen", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v11 }
+      - {type: tile, entity: input_boolean.sl_hallway_s2_multi_hallway, name: "Hallway", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v11 }
+      - type: markdown
+        content: |
+          **living_room_s_1** (locked)
+
+          - Brightness step (per press): {{ states('input_number.sl_living_room_brightness_step') }}
+          - Minimum brightness (long dim): {{ states('input_number.sl_living_room_min_brightness') }}
+          - Multi-Room Living Room: {{ states('input_boolean.sl_living_room_multi_living_room') }}
+          - Multi-Room Bedroom: {{ states('input_boolean.sl_living_room_multi_bedroom') }}
+          - Multi-Room Bathroom: {{ states('input_boolean.sl_living_room_multi_bathroom') }}
+          - Multi-Room Kitchen: {{ states('input_boolean.sl_living_room_multi_kitchen') }}
+          - Multi-Room Hallway: {{ states('input_boolean.sl_living_room_multi_hallway') }}
+        grid_options: {columns: 12}
+        visibility: &v12 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Living Room"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "on"}]
+      - type: markdown
+        content: |
+          **bedroom_s_1** (locked)
+
+          - Brightness step (per press): {{ states('input_number.sl_bedroom_brightness_step') }}
+          - Minimum brightness (long dim): {{ states('input_number.sl_bedroom_min_brightness') }}
+          - Multi-Room Living Room: {{ states('input_boolean.sl_bedroom_multi_living_room') }}
+          - Multi-Room Bedroom: {{ states('input_boolean.sl_bedroom_multi_bedroom') }}
+          - Multi-Room Bathroom: {{ states('input_boolean.sl_bedroom_multi_bathroom') }}
+          - Multi-Room Kitchen: {{ states('input_boolean.sl_bedroom_multi_kitchen') }}
+          - Multi-Room Hallway: {{ states('input_boolean.sl_bedroom_multi_hallway') }}
+        grid_options: {columns: 12}
+        visibility: &v13 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Bedroom"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "on"}]
+      - type: markdown
+        content: |
+          **bathroom_s_1** (locked)
+
+          - Brightness step (per press): {{ states('input_number.sl_bathroom_brightness_step') }}
+          - Minimum brightness (long dim): {{ states('input_number.sl_bathroom_min_brightness') }}
+          - Multi-Room Living Room: {{ states('input_boolean.sl_bathroom_multi_living_room') }}
+          - Multi-Room Bedroom: {{ states('input_boolean.sl_bathroom_multi_bedroom') }}
+          - Multi-Room Bathroom: {{ states('input_boolean.sl_bathroom_multi_bathroom') }}
+          - Multi-Room Kitchen: {{ states('input_boolean.sl_bathroom_multi_kitchen') }}
+          - Multi-Room Hallway: {{ states('input_boolean.sl_bathroom_multi_hallway') }}
+        grid_options: {columns: 12}
+        visibility: &v14 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Bathroom"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "on"}]
+      - type: markdown
+        content: |
+          **kitchen_s_1** (locked)
+
+          - Brightness step (per press): {{ states('input_number.sl_kitchen_brightness_step') }}
+          - Minimum brightness (long dim): {{ states('input_number.sl_kitchen_min_brightness') }}
+          - Multi-Room Living Room: {{ states('input_boolean.sl_kitchen_multi_living_room') }}
+          - Multi-Room Bedroom: {{ states('input_boolean.sl_kitchen_multi_bedroom') }}
+          - Multi-Room Bathroom: {{ states('input_boolean.sl_kitchen_multi_bathroom') }}
+          - Multi-Room Kitchen: {{ states('input_boolean.sl_kitchen_multi_kitchen') }}
+          - Multi-Room Hallway: {{ states('input_boolean.sl_kitchen_multi_hallway') }}
+        grid_options: {columns: 12}
+        visibility: &v15 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Kitchen"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "on"}]
+      - type: markdown
+        content: |
+          **hallway_s_1** (locked)
+
+          - Brightness step (per press): {{ states('input_number.sl_hallway_brightness_step') }}
+          - Minimum brightness (long dim): {{ states('input_number.sl_hallway_min_brightness') }}
+          - Multi-Room Living Room: {{ states('input_boolean.sl_hallway_multi_living_room') }}
+          - Multi-Room Bedroom: {{ states('input_boolean.sl_hallway_multi_bedroom') }}
+          - Multi-Room Bathroom: {{ states('input_boolean.sl_hallway_multi_bathroom') }}
+          - Multi-Room Kitchen: {{ states('input_boolean.sl_hallway_multi_kitchen') }}
+          - Multi-Room Hallway: {{ states('input_boolean.sl_hallway_multi_hallway') }}
+        grid_options: {columns: 12}
+        visibility: &v16 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Hallway"}, {"condition": "state", "entity": "input_select.sl_switch_selector", "state": "hallway_s_1"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "on"}]
+      - type: markdown
+        content: |
+          **hallway_s_2** (locked)
+
+          - Brightness step (per press): {{ states('input_number.sl_hallway_s2_brightness_step') }}
+          - Minimum brightness (long dim): {{ states('input_number.sl_hallway_s2_min_brightness') }}
+          - Multi-Room Living Room: {{ states('input_boolean.sl_hallway_s2_multi_living_room') }}
+          - Multi-Room Bedroom: {{ states('input_boolean.sl_hallway_s2_multi_bedroom') }}
+          - Multi-Room Bathroom: {{ states('input_boolean.sl_hallway_s2_multi_bathroom') }}
+          - Multi-Room Kitchen: {{ states('input_boolean.sl_hallway_s2_multi_kitchen') }}
+          - Multi-Room Hallway: {{ states('input_boolean.sl_hallway_s2_multi_hallway') }}
+        grid_options: {columns: 12}
+        visibility: &v17 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Hallway"}, {"condition": "state", "entity": "input_select.sl_switch_selector", "state": "hallway_s_2"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "on"}]
+  - type: grid
+    cards:
+      - type: heading
+        heading: "Button actions"
+        heading_style: title
+        icon: mdi:gesture-tap-button
+      - {type: tile, entity: input_boolean.sl_show_button_config, name: "Configure button actions", icon: mdi:gesture-tap-button, tap_action: {action: toggle}, grid_options: {columns: 12}}
+      - {type: tile, entity: select.sl_living_room_b1_short, name: "Button 1 (top): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &v18 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Living Room"}, {"condition": "state", "entity": "input_boolean.sl_show_button_config", "state": "on"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
+      - {type: tile, entity: select.sl_living_room_b1_long, name: "Button 1 (top): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v18 }
+      - {type: tile, entity: select.sl_living_room_b2_short, name: "Button 2 (up): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v18 }
+      - {type: tile, entity: select.sl_living_room_b2_long, name: "Button 2 (up): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v18 }
+      - {type: tile, entity: select.sl_living_room_b3_short, name: "Button 3 (down): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v18 }
+      - {type: tile, entity: select.sl_living_room_b3_long, name: "Button 3 (down): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v18 }
+      - {type: tile, entity: select.sl_living_room_b4_short, name: "Button 4 (bottom): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v18 }
+      - {type: tile, entity: select.sl_living_room_b4_long, name: "Button 4 (bottom): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v18 }
+      - type: markdown
+        content: |
+          **living_room_s_1 buttons** (locked)
+
+          - Button 1 (top): short press: {{ states('select.sl_living_room_b1_short') }}
+          - Button 1 (top): long press: {{ states('select.sl_living_room_b1_long') }}
+          - Button 2 (up): short press: {{ states('select.sl_living_room_b2_short') }}
+          - Button 2 (up): long press: {{ states('select.sl_living_room_b2_long') }}
+          - Button 3 (down): short press: {{ states('select.sl_living_room_b3_short') }}
+          - Button 3 (down): long press: {{ states('select.sl_living_room_b3_long') }}
+          - Button 4 (bottom): short press: {{ states('select.sl_living_room_b4_short') }}
+          - Button 4 (bottom): long press: {{ states('select.sl_living_room_b4_long') }}
+        grid_options: {columns: 12}
+        visibility: &v19 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Living Room"}, {"condition": "state", "entity": "input_boolean.sl_show_button_config", "state": "on"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "on"}]
+      - {type: tile, entity: select.sl_bedroom_b1_short, name: "Button 1 (top): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &v20 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Bedroom"}, {"condition": "state", "entity": "input_boolean.sl_show_button_config", "state": "on"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
+      - {type: tile, entity: select.sl_bedroom_b1_long, name: "Button 1 (top): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v20 }
+      - {type: tile, entity: select.sl_bedroom_b2_short, name: "Button 2 (up): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v20 }
+      - {type: tile, entity: select.sl_bedroom_b2_long, name: "Button 2 (up): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v20 }
+      - {type: tile, entity: select.sl_bedroom_b3_short, name: "Button 3 (down): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v20 }
+      - {type: tile, entity: select.sl_bedroom_b3_long, name: "Button 3 (down): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v20 }
+      - {type: tile, entity: select.sl_bedroom_b4_short, name: "Button 4 (bottom): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v20 }
+      - {type: tile, entity: select.sl_bedroom_b4_long, name: "Button 4 (bottom): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v20 }
+      - type: markdown
+        content: |
+          **bedroom_s_1 buttons** (locked)
+
+          - Button 1 (top): short press: {{ states('select.sl_bedroom_b1_short') }}
+          - Button 1 (top): long press: {{ states('select.sl_bedroom_b1_long') }}
+          - Button 2 (up): short press: {{ states('select.sl_bedroom_b2_short') }}
+          - Button 2 (up): long press: {{ states('select.sl_bedroom_b2_long') }}
+          - Button 3 (down): short press: {{ states('select.sl_bedroom_b3_short') }}
+          - Button 3 (down): long press: {{ states('select.sl_bedroom_b3_long') }}
+          - Button 4 (bottom): short press: {{ states('select.sl_bedroom_b4_short') }}
+          - Button 4 (bottom): long press: {{ states('select.sl_bedroom_b4_long') }}
+        grid_options: {columns: 12}
+        visibility: &v21 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Bedroom"}, {"condition": "state", "entity": "input_boolean.sl_show_button_config", "state": "on"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "on"}]
+      - {type: tile, entity: select.sl_bathroom_b1_short, name: "Button 1 (top): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &v22 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Bathroom"}, {"condition": "state", "entity": "input_boolean.sl_show_button_config", "state": "on"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
+      - {type: tile, entity: select.sl_bathroom_b1_long, name: "Button 1 (top): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v22 }
+      - {type: tile, entity: select.sl_bathroom_b2_short, name: "Button 2 (up): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v22 }
+      - {type: tile, entity: select.sl_bathroom_b2_long, name: "Button 2 (up): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v22 }
+      - {type: tile, entity: select.sl_bathroom_b3_short, name: "Button 3 (down): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v22 }
+      - {type: tile, entity: select.sl_bathroom_b3_long, name: "Button 3 (down): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v22 }
+      - {type: tile, entity: select.sl_bathroom_b4_short, name: "Button 4 (bottom): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v22 }
+      - {type: tile, entity: select.sl_bathroom_b4_long, name: "Button 4 (bottom): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v22 }
+      - type: markdown
+        content: |
+          **bathroom_s_1 buttons** (locked)
+
+          - Button 1 (top): short press: {{ states('select.sl_bathroom_b1_short') }}
+          - Button 1 (top): long press: {{ states('select.sl_bathroom_b1_long') }}
+          - Button 2 (up): short press: {{ states('select.sl_bathroom_b2_short') }}
+          - Button 2 (up): long press: {{ states('select.sl_bathroom_b2_long') }}
+          - Button 3 (down): short press: {{ states('select.sl_bathroom_b3_short') }}
+          - Button 3 (down): long press: {{ states('select.sl_bathroom_b3_long') }}
+          - Button 4 (bottom): short press: {{ states('select.sl_bathroom_b4_short') }}
+          - Button 4 (bottom): long press: {{ states('select.sl_bathroom_b4_long') }}
+        grid_options: {columns: 12}
+        visibility: &v23 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Bathroom"}, {"condition": "state", "entity": "input_boolean.sl_show_button_config", "state": "on"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "on"}]
+      - {type: tile, entity: select.sl_kitchen_b1_short, name: "Button 1 (top): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &v24 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Kitchen"}, {"condition": "state", "entity": "input_boolean.sl_show_button_config", "state": "on"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
+      - {type: tile, entity: select.sl_kitchen_b1_long, name: "Button 1 (top): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v24 }
+      - {type: tile, entity: select.sl_kitchen_b2_short, name: "Button 2 (up): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v24 }
+      - {type: tile, entity: select.sl_kitchen_b2_long, name: "Button 2 (up): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v24 }
+      - {type: tile, entity: select.sl_kitchen_b3_short, name: "Button 3 (down): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v24 }
+      - {type: tile, entity: select.sl_kitchen_b3_long, name: "Button 3 (down): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v24 }
+      - {type: tile, entity: select.sl_kitchen_b4_short, name: "Button 4 (bottom): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v24 }
+      - {type: tile, entity: select.sl_kitchen_b4_long, name: "Button 4 (bottom): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v24 }
+      - type: markdown
+        content: |
+          **kitchen_s_1 buttons** (locked)
+
+          - Button 1 (top): short press: {{ states('select.sl_kitchen_b1_short') }}
+          - Button 1 (top): long press: {{ states('select.sl_kitchen_b1_long') }}
+          - Button 2 (up): short press: {{ states('select.sl_kitchen_b2_short') }}
+          - Button 2 (up): long press: {{ states('select.sl_kitchen_b2_long') }}
+          - Button 3 (down): short press: {{ states('select.sl_kitchen_b3_short') }}
+          - Button 3 (down): long press: {{ states('select.sl_kitchen_b3_long') }}
+          - Button 4 (bottom): short press: {{ states('select.sl_kitchen_b4_short') }}
+          - Button 4 (bottom): long press: {{ states('select.sl_kitchen_b4_long') }}
+        grid_options: {columns: 12}
+        visibility: &v25 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Kitchen"}, {"condition": "state", "entity": "input_boolean.sl_show_button_config", "state": "on"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "on"}]
+      - {type: tile, entity: select.sl_hallway_b1_short, name: "Button 1 (top): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &v26 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Hallway"}, {"condition": "state", "entity": "input_select.sl_switch_selector", "state": "hallway_s_1"}, {"condition": "state", "entity": "input_boolean.sl_show_button_config", "state": "on"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
+      - {type: tile, entity: select.sl_hallway_b1_long, name: "Button 1 (top): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v26 }
+      - {type: tile, entity: select.sl_hallway_b2_short, name: "Button 2 (up): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v26 }
+      - {type: tile, entity: select.sl_hallway_b2_long, name: "Button 2 (up): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v26 }
+      - {type: tile, entity: select.sl_hallway_b3_short, name: "Button 3 (down): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v26 }
+      - {type: tile, entity: select.sl_hallway_b3_long, name: "Button 3 (down): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v26 }
+      - {type: tile, entity: select.sl_hallway_b4_short, name: "Button 4 (bottom): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v26 }
+      - {type: tile, entity: select.sl_hallway_b4_long, name: "Button 4 (bottom): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v26 }
+      - type: markdown
+        content: |
+          **hallway_s_1 buttons** (locked)
+
+          - Button 1 (top): short press: {{ states('select.sl_hallway_b1_short') }}
+          - Button 1 (top): long press: {{ states('select.sl_hallway_b1_long') }}
+          - Button 2 (up): short press: {{ states('select.sl_hallway_b2_short') }}
+          - Button 2 (up): long press: {{ states('select.sl_hallway_b2_long') }}
+          - Button 3 (down): short press: {{ states('select.sl_hallway_b3_short') }}
+          - Button 3 (down): long press: {{ states('select.sl_hallway_b3_long') }}
+          - Button 4 (bottom): short press: {{ states('select.sl_hallway_b4_short') }}
+          - Button 4 (bottom): long press: {{ states('select.sl_hallway_b4_long') }}
+        grid_options: {columns: 12}
+        visibility: &v27 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Hallway"}, {"condition": "state", "entity": "input_select.sl_switch_selector", "state": "hallway_s_1"}, {"condition": "state", "entity": "input_boolean.sl_show_button_config", "state": "on"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "on"}]
+      - {type: tile, entity: select.sl_hallway_s2_b1_short, name: "Button 1 (top): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &v28 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Hallway"}, {"condition": "state", "entity": "input_select.sl_switch_selector", "state": "hallway_s_2"}, {"condition": "state", "entity": "input_boolean.sl_show_button_config", "state": "on"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
+      - {type: tile, entity: select.sl_hallway_s2_b1_long, name: "Button 1 (top): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v28 }
+      - {type: tile, entity: select.sl_hallway_s2_b2_short, name: "Button 2 (up): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v28 }
+      - {type: tile, entity: select.sl_hallway_s2_b2_long, name: "Button 2 (up): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v28 }
+      - {type: tile, entity: select.sl_hallway_s2_b3_short, name: "Button 3 (down): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v28 }
+      - {type: tile, entity: select.sl_hallway_s2_b3_long, name: "Button 3 (down): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v28 }
+      - {type: tile, entity: select.sl_hallway_s2_b4_short, name: "Button 4 (bottom): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v28 }
+      - {type: tile, entity: select.sl_hallway_s2_b4_long, name: "Button 4 (bottom): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v28 }
+      - type: markdown
+        content: |
+          **hallway_s_2 buttons** (locked)
+
+          - Button 1 (top): short press: {{ states('select.sl_hallway_s2_b1_short') }}
+          - Button 1 (top): long press: {{ states('select.sl_hallway_s2_b1_long') }}
+          - Button 2 (up): short press: {{ states('select.sl_hallway_s2_b2_short') }}
+          - Button 2 (up): long press: {{ states('select.sl_hallway_s2_b2_long') }}
+          - Button 3 (down): short press: {{ states('select.sl_hallway_s2_b3_short') }}
+          - Button 3 (down): long press: {{ states('select.sl_hallway_s2_b3_long') }}
+          - Button 4 (bottom): short press: {{ states('select.sl_hallway_s2_b4_short') }}
+          - Button 4 (bottom): long press: {{ states('select.sl_hallway_s2_b4_long') }}
+        grid_options: {columns: 12}
+        visibility: &v29 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Hallway"}, {"condition": "state", "entity": "input_select.sl_switch_selector", "state": "hallway_s_2"}, {"condition": "state", "entity": "input_boolean.sl_show_button_config", "state": "on"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "on"}]
