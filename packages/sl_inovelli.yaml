@@ -37,6 +37,8 @@ template:
             {% set all = all if all is mapping else {} %}
             {% set keys = ['room_group', 'brightness_step_pct', 'min_brightness_pct', 'multi_room_groups', 'button_delay', 'smart_bulb_mode',
                            'led_on_level', 'led_on_color', 'led_on_brightness', 'led_off_level', 'led_off_color', 'led_off_brightness',
+                           'led_color_morning', 'led_color_day', 'led_color_evening', 'led_color_night',
+                           'led_hue_morning', 'led_hue_day', 'led_hue_evening', 'led_hue_night',
                            'up_single', 'up_double', 'up_triple', 'up_held',
                            'down_single', 'down_double', 'down_triple', 'down_held',
                            'config_single', 'config_double', 'config_triple', 'config_held'] %}
@@ -75,7 +77,9 @@ template:
             {{ dict({'room_group': '', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [],
                      'button_delay': '500ms', 'smart_bulb_mode': true,
                      'led_on_level': true, 'led_on_color': 'Time window', 'led_on_brightness': 50,
-                     'led_off_level': false, 'led_off_color': 'Blue', 'led_off_brightness': 15}, **stored) }}
+                     'led_off_level': false, 'led_off_color': 'Blue', 'led_off_brightness': 15,
+                     'led_color_morning': 'Yellow', 'led_color_day': 'Blue', 'led_color_evening': 'Orange', 'led_color_night': 'Red',
+                     'led_hue_morning': 42, 'led_hue_day': 170, 'led_hue_evening': 21, 'led_hue_night': 0}, **stored) }}
 
   - number:
       - name: "SL: Inovelli Brightness Step"
@@ -385,7 +389,9 @@ template:
         state: &sl_inovelli_led_color_state >-
           {% set key = this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') %}
           {{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get(key, 'Time window' if key == 'led_on_color' else 'Blue') }}
-        options: &sl_inovelli_led_color_options "{{ ['Time window', 'Red', 'Orange', 'Yellow', 'Green', 'Cyan', 'Blue', 'Purple', 'Pink', 'White'] }}"
+        # The named colors of the switch (Zigbee2MQTT VZM31-SN: Red 0, Orange 21,
+        # Yellow 42, Green 85, Cyan 127, Blue 170, Violet 212, Pink 234, White 255).
+        options: &sl_inovelli_led_color_options "{{ ['Time window', 'Red', 'Orange', 'Yellow', 'Green', 'Cyan', 'Blue', 'Violet', 'Pink', 'White'] }}"
         select_option: &sl_inovelli_led_color_select
           - event: sl_inovelli_set
             event_data:
@@ -428,3 +434,90 @@ template:
         step: 5
         state: *sl_inovelli_led_bright_state
         set_value: *sl_inovelli_led_bright_set
+
+  # Color key of the selected switch (WO-0433): the LED color of each time
+  # window, used by LED color "Time window". A named color of the switch, or
+  # Custom: then the hue (0-255) of number.sl_inovelli_led_hue_<window>.
+  - select:
+      - name: "SL: Inovelli LED Color Morning"
+        unique_id: sl_inovelli_led_color_morning
+        default_entity_id: select.sl_inovelli_led_color_morning
+        icon: mdi:weather-sunset-up
+        state: &sl_inovelli_led_window_color_state >-
+          {% set key = this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') %}
+          {% set defaults = {'led_color_morning': 'Yellow', 'led_color_day': 'Blue', 'led_color_evening': 'Orange', 'led_color_night': 'Red'} %}
+          {{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get(key, defaults.get(key, 'Blue')) }}
+        options: &sl_inovelli_led_window_color_options "{{ ['Red', 'Orange', 'Yellow', 'Green', 'Cyan', 'Blue', 'Violet', 'Pink', 'White', 'Custom'] }}"
+        select_option: &sl_inovelli_led_window_color_select
+          - event: sl_inovelli_set
+            event_data:
+              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
+              key: "{{ this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') }}"
+              value: "{{ option }}"
+      - name: "SL: Inovelli LED Color Day"
+        unique_id: sl_inovelli_led_color_day
+        default_entity_id: select.sl_inovelli_led_color_day
+        icon: mdi:weather-sunny
+        state: *sl_inovelli_led_window_color_state
+        options: *sl_inovelli_led_window_color_options
+        select_option: *sl_inovelli_led_window_color_select
+      - name: "SL: Inovelli LED Color Evening"
+        unique_id: sl_inovelli_led_color_evening
+        default_entity_id: select.sl_inovelli_led_color_evening
+        icon: mdi:weather-sunset-down
+        state: *sl_inovelli_led_window_color_state
+        options: *sl_inovelli_led_window_color_options
+        select_option: *sl_inovelli_led_window_color_select
+      - name: "SL: Inovelli LED Color Night"
+        unique_id: sl_inovelli_led_color_night
+        default_entity_id: select.sl_inovelli_led_color_night
+        icon: mdi:weather-night
+        state: *sl_inovelli_led_window_color_state
+        options: *sl_inovelli_led_window_color_options
+        select_option: *sl_inovelli_led_window_color_select
+
+  - number:
+      - name: "SL: Inovelli LED Hue Morning"
+        unique_id: sl_inovelli_led_hue_morning
+        default_entity_id: number.sl_inovelli_led_hue_morning
+        icon: mdi:palette
+        min: 0
+        max: 255
+        step: 1
+        state: &sl_inovelli_led_hue_state >-
+          {% set key = this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') %}
+          {% set defaults = {'led_hue_morning': 42, 'led_hue_day': 170, 'led_hue_evening': 21, 'led_hue_night': 0} %}
+          {{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get(key, defaults.get(key, 170)) }}
+        set_value: &sl_inovelli_led_hue_set
+          - event: sl_inovelli_set
+            event_data:
+              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
+              key: "{{ this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') }}"
+              value: "{{ value | int }}"
+      - name: "SL: Inovelli LED Hue Day"
+        unique_id: sl_inovelli_led_hue_day
+        default_entity_id: number.sl_inovelli_led_hue_day
+        icon: mdi:palette
+        min: 0
+        max: 255
+        step: 1
+        state: *sl_inovelli_led_hue_state
+        set_value: *sl_inovelli_led_hue_set
+      - name: "SL: Inovelli LED Hue Evening"
+        unique_id: sl_inovelli_led_hue_evening
+        default_entity_id: number.sl_inovelli_led_hue_evening
+        icon: mdi:palette
+        min: 0
+        max: 255
+        step: 1
+        state: *sl_inovelli_led_hue_state
+        set_value: *sl_inovelli_led_hue_set
+      - name: "SL: Inovelli LED Hue Night"
+        unique_id: sl_inovelli_led_hue_night
+        default_entity_id: number.sl_inovelli_led_hue_night
+        icon: mdi:palette
+        min: 0
+        max: 255
+        step: 1
+        state: *sl_inovelli_led_hue_state
+        set_value: *sl_inovelli_led_hue_set
