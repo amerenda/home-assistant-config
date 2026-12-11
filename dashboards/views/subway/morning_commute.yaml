@@ -1,0 +1,35 @@
+# Morning Commute tab of the Subway dashboard (WO-0434).
+# Included by dashboards/views/subway.yaml. Layout rules: skill ha-dashboards.
+title: Morning Commute
+path: morning-commute
+icon: mdi:weather-sunset-up
+type: sections
+max_columns: 3
+theme: dean
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: Morning Commute (Atlantic Av - N/Q/D)
+        heading_style: title
+        icon: mdi:weather-sunset-up
+      - type: custom:auto-entities
+        card: {type: entities, show_header_toggle: false}
+        filter:
+          template: |
+            [
+              {% for state in states.sensor -%}
+                {%- if state.attributes.friendly_name is defined and ('Atlantic Av' in state.attributes.friendly_name or 'Barclays' in state.attributes.friendly_name) and state.attributes.route_id in ['N', 'Q', 'D'] and state.state not in ['unavailable', 'unknown'] -%}
+                  {%- set headsign = state.attributes.headsign | default('Unknown') -%}
+                  {%- if headsign is search('Manhattan|Astoria|Forest Hills|Jamaica|96 St|205 St|Wakefield|Harlem|Ditmars|Midtown|Bedford|168 St|57 St|Woodlawn|Eastchester|Dyre|Nereid|145 St|148 St|Court Sq') -%}
+                  {
+                    "entity": "{{ state.entity_id }}",
+                    "name": "{{ state.attributes.route_id }} to {{ headsign }}",
+                    "secondary_info": "last-updated"
+                  },
+                  {%- endif -%}
+                {%- endif -%}
+              {%- endfor %}
+            ]
+        sort: {method: state, numeric: true}
+        grid_options: {columns: 12}

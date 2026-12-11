@@ -1,0 +1,28 @@
+# Guests tab of the Security dashboard (WO-0434).
+# Included by dashboards/views/security.yaml. Layout rules: skill ha-dashboards.
+title: Guests
+path: guests
+icon: mdi:account-group
+type: sections
+max_columns: 3
+theme: dean
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: Guests Present
+        heading_style: title
+        icon: mdi:account-check
+      - type: custom:auto-entities
+        card: {type: entities, show_header_toggle: false, state_color: true}
+        filter: {include: [{group: group.guests, state: home}]}
+        show_empty: false
+        grid_options: {columns: 12}
+      - type: heading
+        heading: All Guests
+        heading_style: title
+        icon: mdi:account-group
+      - type: custom:auto-entities
+        card: {type: entities, show_header_toggle: false}
+        filter: {include: [{group: group.guests}]}
+        grid_options: {columns: 12}
