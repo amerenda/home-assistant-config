@@ -252,6 +252,9 @@ strategy:
       # does on/off through the extension.
       light:
         show_controls: false
+      # No strategy Sensors section: each room shows Temperature and Humidity (extra_cards).
+      sensor:
+        hidden: true
       default:
         hidden_domains:
           - calendar
@@ -479,6 +482,13 @@ strategy:
               square: false
             filter:
               template: *sl_scene_buttons_tpl
+          - type: grid
+            title: Sensors
+            columns: 2
+            square: false
+            cards:
+              - {type: tile, entity: sensor.living_room_t_1_temperature, name: Temperature}
+              - {type: tile, entity: sensor.living_room_t_1_humidity, name: Humidity}
           - type: conditional
             conditions:
               - entity: switch.living_room_privacy_mode
@@ -536,6 +546,13 @@ strategy:
               square: false
             filter:
               template: *sl_scene_buttons_tpl
+          - type: grid
+            title: Sensors
+            columns: 2
+            square: false
+            cards:
+              - {type: tile, entity: sensor.kitchen_t_1_temperature, name: Temperature}
+              - {type: tile, entity: sensor.kitchen_t_1_humidity, name: Humidity}
           - type: conditional
             conditions:
               - entity: switch.kitchen_privacy_mode
@@ -593,6 +610,13 @@ strategy:
               square: false
             filter:
               template: *sl_scene_buttons_tpl
+          - type: grid
+            title: Sensors
+            columns: 2
+            square: false
+            cards:
+              - {type: tile, entity: sensor.bathroom_t_1_temperature, name: Temperature}
+              - {type: tile, entity: sensor.bathroom_t_1_humidity, name: Humidity}
       bedroom:
         name: Bedroom
         icon: mdi:bed
@@ -623,6 +647,13 @@ strategy:
               square: false
             filter:
               template: *sl_scene_buttons_tpl
+          - type: grid
+            title: Sensors
+            columns: 2
+            square: false
+            cards:
+              - {type: tile, entity: sensor.bedroom_t_1_temperature, name: Temperature}
+              - {type: tile, entity: sensor.bedroom_t_1_humidity, name: Humidity}
           - type: conditional
             conditions:
               - entity: switch.bedroom_privacy_mode
