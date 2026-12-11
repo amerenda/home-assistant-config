@@ -204,22 +204,8 @@ sections:
         icon: mdi:floor-plan
         grid_options: {columns: 12}
       - type: tile
-        entity: script.sl_push_config
-        name: Apply Changes (Push Config to Z2M)
-        icon: mdi:upload-network-outline
-        hide_state: true
-        tap_action: {action: perform-action, perform_action: script.sl_push_config}
-        icon_tap_action: {action: none}
-        grid_options: {columns: 12}
-      - type: tile
         entity: input_boolean.sl_living_room_motion_night
-        name: Allow wall-switch power-on at night (Sleep mode)
-        tap_action: {action: toggle}
-        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Living Room}]
-        grid_options: {columns: 12}
-      - type: tile
-        entity: input_boolean.sl_living_room_smart_power_on
-        name: Smart Wall Switch
+        name: Switch Room On in Sleep mode
         tap_action: {action: toggle}
         visibility: [{condition: state, entity: input_select.sl_room_selector, state: Living Room}]
         grid_options: {columns: 12}
@@ -243,13 +229,7 @@ sections:
         grid_options: {columns: 12}
       - type: tile
         entity: input_boolean.sl_bedroom_motion_night
-        name: Allow wall-switch power-on at night (Sleep mode)
-        tap_action: {action: toggle}
-        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bedroom}]
-        grid_options: {columns: 12}
-      - type: tile
-        entity: input_boolean.sl_bedroom_smart_power_on
-        name: Smart Wall Switch
+        name: Switch Room On in Sleep mode
         tap_action: {action: toggle}
         visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bedroom}]
         grid_options: {columns: 12}
@@ -273,13 +253,7 @@ sections:
         grid_options: {columns: 12}
       - type: tile
         entity: input_boolean.sl_bathroom_motion_night
-        name: Allow wall-switch power-on at night (Sleep mode)
-        tap_action: {action: toggle}
-        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bathroom}]
-        grid_options: {columns: 12}
-      - type: tile
-        entity: input_boolean.sl_bathroom_smart_power_on
-        name: Smart Wall Switch
+        name: Switch Room On in Sleep mode
         tap_action: {action: toggle}
         visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bathroom}]
         grid_options: {columns: 12}
@@ -303,13 +277,7 @@ sections:
         grid_options: {columns: 12}
       - type: tile
         entity: input_boolean.sl_kitchen_motion_night
-        name: Allow wall-switch power-on at night (Sleep mode)
-        tap_action: {action: toggle}
-        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Kitchen}]
-        grid_options: {columns: 12}
-      - type: tile
-        entity: input_boolean.sl_kitchen_smart_power_on
-        name: Smart Wall Switch
+        name: Switch Room On in Sleep mode
         tap_action: {action: toggle}
         visibility: [{condition: state, entity: input_select.sl_room_selector, state: Kitchen}]
         grid_options: {columns: 12}
@@ -333,13 +301,7 @@ sections:
         grid_options: {columns: 12}
       - type: tile
         entity: input_boolean.sl_hallway_motion_night
-        name: Allow wall-switch power-on at night (Sleep mode)
-        tap_action: {action: toggle}
-        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Hallway}]
-        grid_options: {columns: 12}
-      - type: tile
-        entity: input_boolean.sl_hallway_smart_power_on
-        name: Smart Wall Switch
+        name: Switch Room On in Sleep mode
         tap_action: {action: toggle}
         visibility: [{condition: state, entity: input_select.sl_room_selector, state: Hallway}]
         grid_options: {columns: 12}
