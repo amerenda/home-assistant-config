@@ -40,6 +40,22 @@ sl_scene_form_new:
         entity_id:
           - input_boolean.sl_scene_in_cycle
           - input_boolean.sl_scene_effects
+    # Inovelli LED (WO-0437): a new scene has no LED.
+    - action: input_select.select_option
+      target:
+        entity_id: input_select.sl_scene_led_color
+      data:
+        option: "None"
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.sl_scene_led_hue
+      data:
+        value: 170
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.sl_scene_led_brightness
+      data:
+        value: 50
     - repeat:
         for_each: "{{ all_bulbs }}"
         sequence:
@@ -54,8 +70,8 @@ sl_scene_load:
   alias: "SL: Scene - edit the selected scene"
   description: >
     Applies the selected scene to its bulbs and fills the save form with its
-    name, home room, cycle flag and bulbs. Change the lights, then save with
-    the same name to replace the scene.
+    name, home room, cycle flag, bulbs and Inovelli LED (WO-0437). Change the
+    lights, then save with the same name to replace the scene.
   mode: single
   sequence:
     - variables:
@@ -86,6 +102,21 @@ sl_scene_load:
     - action: "input_boolean.turn_{{ 'on' if scene.lights.values() | selectattr('effect', 'defined') | list | count > 0 else 'off' }}"
       target:
         entity_id: input_boolean.sl_scene_effects
+    - action: input_select.select_option
+      target:
+        entity_id: input_select.sl_scene_led_color
+      data:
+        option: "{{ (scene.led | default({})).color | default('None') }}"
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.sl_scene_led_hue
+      data:
+        value: "{{ (scene.led | default({})).hue | default(170) }}"
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.sl_scene_led_brightness
+      data:
+        value: "{{ (scene.led | default({})).brightness | default(50) }}"
     - repeat:
         for_each: "{{ all_bulbs }}"
         sequence:
@@ -145,6 +176,14 @@ sl_scene_save:
           {% endfor %}
           {{ {'lights': ns.lights, 'missing': ns.missing} }}
         name: "{{ states('input_text.sl_scene_name') | trim }}"
+        # Inovelli LED of the scene (WO-0437): none, or color, brightness and the Custom hue.
+        led_color: "{{ states('input_select.sl_scene_led_color') }}"
+        led: >-
+          {% if led_color in ['Red', 'Orange', 'Yellow', 'Green', 'Cyan', 'Blue', 'Violet', 'Pink', 'White', 'Custom'] %}
+          {% set l = {'color': led_color, 'brightness': states('input_number.sl_scene_led_brightness') | int(50)} %}
+          {% if led_color == 'Custom' %}{% set l = dict(l, hue=states('input_number.sl_scene_led_hue') | int(170)) %}{% endif %}
+          {{ l }}
+          {% else %}{{ none }}{% endif %}
     - if:
         - condition: template
           value_template: "{{ snapshot.missing | count > 0 }}"
@@ -159,10 +198,11 @@ sl_scene_save:
       data:
         topic: zigbee2mqtt/sl/scene/save
         payload: >-
-          {{ {'name': name,
+          {% set p = {'name': name,
               'room': states('input_select.sl_scene_room'),
               'in_cycle': is_state('input_boolean.sl_scene_in_cycle', 'on'),
-              'lights': snapshot.lights} | tojson }}
+              'lights': snapshot.lights} %}
+          {{ (dict(p, led=led) if led is mapping else p) | tojson }}
     - action: input_text.set_value
       target:
         entity_id: input_text.sl_scene_selected
