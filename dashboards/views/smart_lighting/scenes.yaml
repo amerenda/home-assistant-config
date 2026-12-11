@@ -72,7 +72,7 @@ sections:
         visibility: [{condition: state, entity: input_boolean.sl_show_save_scene, state: "off"}]
         grid_options: {columns: 12}
       - type: markdown
-        content: "Edit applies the scene and opens the save form. Adjust the lights below, then Save with the same name. A window scene ('<Room> <Window>') is used from the next time that window turns the lights on."
+        content: "Edit: adjust the lights below, then Save with the same name. A changed window scene is used at the next light-on in that window."
         grid_options: {columns: 12}
   - type: grid
     visibility: [{condition: state, entity: input_boolean.sl_show_save_scene, state: "on"}]
