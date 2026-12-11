@@ -443,7 +443,7 @@ strategy:
                 {%- set ns = namespace(cards=[]) %}
                 {%- for w in ['morning', 'day', 'evening', 'night'] %}
                 {%- for s in scenes if s.window is defined and s.window == w %}
-                {%- set c = {'type': 'custom:mushroom-template-card', 'primary': w | title, 'icon': icons[w], 'color': '#FFB74D' if w == cur else 'disabled', 'vertical': true, 'tap_action': {'action': 'perform-action', 'perform_action': 'script.sl_scene_apply_name', 'data': {'name': s.name}}} %}
+                {%- set c = {'type': 'custom:mushroom-template-card', 'primary': w | title, 'icon': icons[w], 'color': 'accent' if w == cur else 'disabled', 'vertical': true, 'tap_action': {'action': 'perform-action', 'perform_action': 'script.sl_scene_apply_name', 'data': {'name': s.name}}} %}
                 {%- set ns.cards = ns.cards + [dict(c, badge_icon='mdi:check', badge_color='green') if is_active(s) == 'y' else c] %}
                 {%- endfor %}
                 {%- endfor %}
