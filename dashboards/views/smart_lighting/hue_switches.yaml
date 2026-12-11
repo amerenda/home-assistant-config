@@ -20,7 +20,7 @@ sections:
       - {type: tile, entity: input_boolean.sl_switch_settings_locked, name: "Lock settings", icon: mdi:lock, tap_action: {action: toggle}, grid_options: {columns: 12}}
       - type: markdown
         content: |
-          **Cycle scenes:** the 4 window scenes, then the room scenes with Cycle on (Scene Config tab).
+          **Cycle scenes:** the room scenes with In The Switch Scene Cycle on (Scene Config tab), also window scenes.
           **Window scene Default:** the scene '<Room> <Window>'. Edit it on the Scene Config tab.
         grid_options:
           columns: 12

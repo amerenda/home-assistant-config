@@ -105,7 +105,7 @@ sections:
         grid_options: {columns: 12}
       - type: tile
         entity: input_boolean.sl_scene_in_cycle
-        name: In the Button 4 cycle of the home room
+        name: In The Switch Scene Cycle
         tap_action: {action: toggle}
         grid_options: {columns: 12}
       # Inovelli LED of the scene (WO-0437): the strip of the Inovelli switch of the
