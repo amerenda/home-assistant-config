@@ -1,0 +1,195 @@
+# Overview tab of the Subway dashboard (WO-0434).
+# Included by dashboards/views/subway.yaml. Layout rules: skill ha-dashboards.
+title: Overview
+path: overview
+icon: mdi:train
+type: sections
+max_columns: 3
+theme: dean
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: Northbound (to Manhattan/Queens)
+        heading_style: title
+        icon: mdi:arrow-up-bold
+      - type: custom:auto-entities
+        card: {type: entities, show_header_toggle: false}
+        filter:
+          template: |
+            [
+              {% set ns = namespace(rows=[]) %}
+              # --- ATLANTIC AV ---
+              {% set ns.rows = ns.rows + [{ "type": "section", "label": "Atlantic Av-Barclays Ctr" }] %}
+              {% for state in states.sensor -%}
+                {%- if state.attributes.friendly_name is defined and ('Atlantic Av' in state.attributes.friendly_name or 'Barclays' in state.attributes.friendly_name) and state.state not in ['unavailable', 'unknown'] -%}
+                  {%- set headsign = state.attributes.headsign | default('Unknown') -%}
+                  {%- if headsign is search('Manhattan|Astoria|Forest Hills|Jamaica|96 St|205 St|Wakefield|Harlem|Ditmars|Midtown|Bedford|168 St|57 St|Woodlawn|Eastchester|Dyre|Nereid|145 St|148 St|Court Sq') -%}
+                    {% set ns.rows = ns.rows + [{
+                      "entity": state.entity_id,
+                      "name": state.attributes.route_id ~ " to " ~ headsign,
+                      "secondary_info": "last-updated"
+                    }] %}
+                  {%- endif -%}
+                {%- endif -%}
+              {%- endfor %}
+
+              # --- BERGEN ST ---
+              {% set ns.rows = ns.rows + [{ "type": "section", "label": "Bergen St" }] %}
+              {% for state in states.sensor -%}
+                {%- if state.attributes.friendly_name is defined and 'Bergen St' in state.attributes.friendly_name and state.state not in ['unavailable', 'unknown'] -%}
+                  {%- set headsign = state.attributes.headsign | default('Unknown') -%}
+                  {%- if headsign is search('Manhattan|Astoria|Forest Hills|Jamaica|96 St|205 St|Wakefield|Harlem|Ditmars|Midtown|Bedford|168 St|57 St|Woodlawn|Eastchester|Dyre|Nereid|145 St|148 St|Court Sq') -%}
+                    {% set ns.rows = ns.rows + [{
+                      "entity": state.entity_id,
+                      "name": state.attributes.route_id ~ " to " ~ headsign,
+                      "secondary_info": "last-updated"
+                    }] %}
+                  {%- endif -%}
+                {%- endif -%}
+              {%- endfor %}
+
+              # --- FULTON ST ---
+              {% set ns.rows = ns.rows + [{ "type": "section", "label": "Fulton St" }] %}
+              {% for state in states.sensor -%}
+                {%- if state.attributes.friendly_name is defined and 'Fulton St' in state.attributes.friendly_name and state.state not in ['unavailable', 'unknown'] -%}
+                  {%- set headsign = state.attributes.headsign | default('Unknown') -%}
+                  {%- if headsign is search('Manhattan|Astoria|Forest Hills|Jamaica|96 St|205 St|Wakefield|Harlem|Ditmars|Midtown|Bedford|168 St|57 St|Woodlawn|Eastchester|Dyre|Nereid|145 St|148 St|Court Sq') -%}
+                    {% set ns.rows = ns.rows + [{
+                      "entity": state.entity_id,
+                      "name": state.attributes.route_id ~ " to " ~ headsign,
+                      "secondary_info": "last-updated"
+                    }] %}
+                  {%- endif -%}
+                {%- endif -%}
+              {%- endfor %}
+
+              # --- LAFAYETTE AV ---
+              {% set ns.rows = ns.rows + [{ "type": "section", "label": "Lafayette Av" }] %}
+              {% for state in states.sensor -%}
+                {%- if state.attributes.friendly_name is defined and 'Lafayette Av' in state.attributes.friendly_name and state.state not in ['unavailable', 'unknown'] -%}
+                  {%- set headsign = state.attributes.headsign | default('Unknown') -%}
+                  {%- if headsign is search('Manhattan|Astoria|Forest Hills|Jamaica|96 St|205 St|Wakefield|Harlem|Ditmars|Midtown|Bedford|168 St|57 St|Woodlawn|Eastchester|Dyre|Nereid|145 St|148 St|Court Sq') -%}
+                    {% set ns.rows = ns.rows + [{
+                      "entity": state.entity_id,
+                      "name": state.attributes.route_id ~ " to " ~ headsign,
+                      "secondary_info": "last-updated"
+                    }] %}
+                  {%- endif -%}
+                {%- endif -%}
+              {%- endfor %}
+
+              # --- 57 ST ---
+              {% set ns.rows = ns.rows + [{ "type": "section", "label": "57 St-7 Av" }] %}
+              {% for state in states.sensor -%}
+                {%- if state.attributes.friendly_name is defined and '57 St' in state.attributes.friendly_name and state.state not in ['unavailable', 'unknown'] -%}
+                  {%- set headsign = state.attributes.headsign | default('Unknown') -%}
+                  {%- if headsign is search('Manhattan|Astoria|Forest Hills|Jamaica|96 St|205 St|Wakefield|Harlem|Ditmars|Midtown|Bedford|168 St|57 St|Woodlawn|Eastchester|Dyre|Nereid|145 St|148 St|Court Sq') -%}
+                    {% set ns.rows = ns.rows + [{
+                      "entity": state.entity_id,
+                      "name": state.attributes.route_id ~ " to " ~ headsign,
+                      "secondary_info": "last-updated"
+                    }] %}
+                  {%- endif -%}
+                {%- endif -%}
+              {%- endfor %}
+              
+              {% for row in ns.rows %}
+                {{ row }},
+              {% endfor %}
+            ]
+        sort: {method: none}
+        grid_options: {columns: 12}
+  - type: grid
+    cards:
+      - type: heading
+        heading: Southbound (to Brooklyn)
+        heading_style: title
+        icon: mdi:arrow-down-bold
+      - type: custom:auto-entities
+        card: {type: entities, show_header_toggle: false}
+        filter:
+          template: |
+            [
+              {% set ns = namespace(rows=[]) %}
+              # --- ATLANTIC AV ---
+              {% set ns.rows = ns.rows + [{ "type": "section", "label": "Atlantic Av-Barclays Ctr" }] %}
+              {% for state in states.sensor -%}
+                {%- if state.attributes.friendly_name is defined and ('Atlantic Av' in state.attributes.friendly_name or 'Barclays' in state.attributes.friendly_name) and state.state not in ['unavailable', 'unknown'] -%}
+                  {%- set headsign = state.attributes.headsign | default('Unknown') -%}
+                  {%- if not headsign is search('Manhattan|Astoria|Forest Hills|Jamaica|96 St|205 St|Wakefield|Harlem|Ditmars|Midtown|Bedford|168 St|57 St|Woodlawn|Eastchester|Dyre|Nereid|145 St|148 St|Court Sq') -%}
+                    {% set ns.rows = ns.rows + [{
+                      "entity": state.entity_id,
+                      "name": state.attributes.route_id ~ " to " ~ headsign,
+                      "secondary_info": "last-updated"
+                    }] %}
+                  {%- endif -%}
+                {%- endif -%}
+              {%- endfor %}
+
+              # --- BERGEN ST ---
+              {% set ns.rows = ns.rows + [{ "type": "section", "label": "Bergen St" }] %}
+              {% for state in states.sensor -%}
+                {%- if state.attributes.friendly_name is defined and 'Bergen St' in state.attributes.friendly_name and state.state not in ['unavailable', 'unknown'] -%}
+                  {%- set headsign = state.attributes.headsign | default('Unknown') -%}
+                  {%- if not headsign is search('Manhattan|Astoria|Forest Hills|Jamaica|96 St|205 St|Wakefield|Harlem|Ditmars|Midtown|Bedford|168 St|57 St|Woodlawn|Eastchester|Dyre|Nereid|145 St|148 St|Court Sq') -%}
+                    {% set ns.rows = ns.rows + [{
+                      "entity": state.entity_id,
+                      "name": state.attributes.route_id ~ " to " ~ headsign,
+                      "secondary_info": "last-updated"
+                    }] %}
+                  {%- endif -%}
+                {%- endif -%}
+              {%- endfor %}
+
+              # --- FULTON ST ---
+              {% set ns.rows = ns.rows + [{ "type": "section", "label": "Fulton St" }] %}
+              {% for state in states.sensor -%}
+                {%- if state.attributes.friendly_name is defined and 'Fulton St' in state.attributes.friendly_name and state.state not in ['unavailable', 'unknown'] -%}
+                  {%- set headsign = state.attributes.headsign | default('Unknown') -%}
+                  {%- if not headsign is search('Manhattan|Astoria|Forest Hills|Jamaica|96 St|205 St|Wakefield|Harlem|Ditmars|Midtown|Bedford|168 St|57 St|Woodlawn|Eastchester|Dyre|Nereid|145 St|148 St|Court Sq') -%}
+                    {% set ns.rows = ns.rows + [{
+                      "entity": state.entity_id,
+                      "name": state.attributes.route_id ~ " to " ~ headsign,
+                      "secondary_info": "last-updated"
+                    }] %}
+                  {%- endif -%}
+                {%- endif -%}
+              {%- endfor %}
+
+              # --- LAFAYETTE AV ---
+              {% set ns.rows = ns.rows + [{ "type": "section", "label": "Lafayette Av" }] %}
+              {% for state in states.sensor -%}
+                {%- if state.attributes.friendly_name is defined and 'Lafayette Av' in state.attributes.friendly_name and state.state not in ['unavailable', 'unknown'] -%}
+                  {%- set headsign = state.attributes.headsign | default('Unknown') -%}
+                  {%- if not headsign is search('Manhattan|Astoria|Forest Hills|Jamaica|96 St|205 St|Wakefield|Harlem|Ditmars|Midtown|Bedford|168 St|57 St|Woodlawn|Eastchester|Dyre|Nereid|145 St|148 St|Court Sq') -%}
+                    {% set ns.rows = ns.rows + [{
+                      "entity": state.entity_id,
+                      "name": state.attributes.route_id ~ " to " ~ headsign,
+                      "secondary_info": "last-updated"
+                    }] %}
+                  {%- endif -%}
+                {%- endif -%}
+              {%- endfor %}
+
+              # --- 57 ST ---
+              {% set ns.rows = ns.rows + [{ "type": "section", "label": "57 St-7 Av" }] %}
+              {% for state in states.sensor -%}
+                {%- if state.attributes.friendly_name is defined and '57 St' in state.attributes.friendly_name and state.state not in ['unavailable', 'unknown'] -%}
+                  {%- set headsign = state.attributes.headsign | default('Unknown') -%}
+                  {%- if not headsign is search('Manhattan|Astoria|Forest Hills|Jamaica|96 St|205 St|Wakefield|Harlem|Ditmars|Midtown|Bedford|168 St|57 St|Woodlawn|Eastchester|Dyre|Nereid|145 St|148 St|Court Sq') -%}
+                    {% set ns.rows = ns.rows + [{
+                      "entity": state.entity_id,
+                      "name": state.attributes.route_id ~ " to " ~ headsign,
+                      "secondary_info": "last-updated"
+                    }] %}
+                  {%- endif -%}
+                {%- endif -%}
+              {%- endfor %}
+              
+              {% for row in ns.rows %}
+                {{ row }},
+              {% endfor %}
+            ]
+        sort: {method: none}
+        grid_options: {columns: 12}
