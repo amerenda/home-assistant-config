@@ -22,9 +22,6 @@ sections:
         features: [{type: select-options}]
         icon: mdi:floor-plan
         grid_options: {columns: 12}
-      - type: markdown
-        content: "**Default:** the scene '<Room> <Window>'. Edit it on the Scene Config tab."
-        grid_options: {columns: 12}
   - type: grid
     cards:
       - type: heading
