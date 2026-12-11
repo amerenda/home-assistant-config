@@ -59,20 +59,6 @@ sections:
           confirmation: {text: "Delete the selected scene? A button action that uses it then does nothing."}
         icon_tap_action: {action: none}
         grid_options: {columns: 6}
-      # WO-0449: only a window scene ('<Room> <Window>') has a default.
-      # WO-0450: the tile shows only for a window scene.
-      - type: tile
-        entity: script.sl_scene_restore_default
-        name: Restore Default
-        icon: mdi:restore
-        hide_state: true
-        tap_action:
-          action: perform-action
-          perform_action: script.sl_scene_restore_default
-          confirmation: {text: "Set the bulbs of this default scene back to their default values? The cycle flag and the LED stay."}
-        icon_tap_action: {action: none}
-        visibility: [{condition: state, entity: binary_sensor.sl_scene_selected_is_default, state: "on"}]
-        grid_options: {columns: 6}
       - type: tile
         entity: script.sl_scene_save
         name: Save
@@ -189,6 +175,20 @@ sections:
         name: Hallway
         tap_action: {action: toggle}
         grid_options: {columns: 6}
+      # WO-0449: only a window scene ('<Room> <Window>') has a default.
+      # WO-0450: the tile shows only for a window scene, at the bottom of Save scene.
+      - type: tile
+        entity: script.sl_scene_restore_default
+        name: Restore Default
+        icon: mdi:restore
+        hide_state: true
+        tap_action:
+          action: perform-action
+          perform_action: script.sl_scene_restore_default
+          confirmation: {text: "Set the bulbs of this default scene back to their default values? The cycle flag and the LED stay."}
+        icon_tap_action: {action: none}
+        visibility: [{condition: state, entity: binary_sensor.sl_scene_selected_is_default, state: "on"}]
+        grid_options: {columns: 12}
   - type: grid
     cards:
       - type: heading
