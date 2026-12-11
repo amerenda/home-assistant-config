@@ -36,14 +36,6 @@ sections:
         icon_tap_action: {action: none}
         grid_options: {columns: 6}
       - type: tile
-        entity: script.sl_scene_toggle_cycle
-        name: Cycle on/off
-        icon: mdi:rotate-right
-        hide_state: true
-        tap_action: {action: perform-action, perform_action: script.sl_scene_toggle_cycle}
-        icon_tap_action: {action: none}
-        grid_options: {columns: 6}
-      - type: tile
         entity: script.sl_scene_load
         name: Edit
         icon: mdi:pencil
@@ -64,15 +56,15 @@ sections:
         grid_options: {columns: 6}
       - type: tile
         entity: script.sl_scene_form_new
-        name: New scene from the current lights
+        name: New Scene
         icon: mdi:plus
         hide_state: true
         tap_action: {action: perform-action, perform_action: script.sl_scene_form_new}
         icon_tap_action: {action: none}
         visibility: [{condition: state, entity: input_boolean.sl_show_save_scene, state: "off"}]
-        grid_options: {columns: 12}
+        grid_options: {columns: 6}
       - type: markdown
-        content: "Edit: adjust the lights below, then Save with the same name. A changed window scene is used at the next light-on in that window."
+        content: "New Scene saves a new scene from the current lights. Edit: adjust the lights below, then Save with the same name. A changed window scene is used at the next light-on in that window."
         grid_options: {columns: 12}
   - type: grid
     visibility: [{condition: state, entity: input_boolean.sl_show_save_scene, state: "on"}]
