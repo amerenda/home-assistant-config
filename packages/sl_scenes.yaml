@@ -379,14 +379,14 @@ template:
         select_option: *sl_btn_select
 
       # Scene list of the Scene Config tab: the scenes with the home room of
-      # input_select.sl_room_selector (All Rooms: all scenes). A selection
+      # input_select.sl_scene_config_room (All Rooms: all scenes). A selection
       # applies the scene and fills the form (script.sl_scene_load, WO-0439).
       - name: "SL: Selected Scene"
         unique_id: sl_scene_selected_select
         default_entity_id: select.sl_scene_selected
         icon: mdi:palette
         state: >-
-          {% set room = states('input_select.sl_room_selector') %}
+          {% set room = states('input_select.sl_scene_config_room') %}
           {% set ns = namespace(o=[]) %}
           {% for s in state_attr('sensor.sl_scenes', 'scenes') or [] %}
           {% if room == 'All Rooms' or s.room == room %}{% set ns.o = ns.o + [s.name] %}{% endif %}
@@ -394,7 +394,7 @@ template:
           {% set v = states('input_text.sl_scene_selected') %}
           {{ v if v in ns.o else (ns.o[0] if ns.o else '(no scenes)') }}
         options: >-
-          {% set room = states('input_select.sl_room_selector') %}
+          {% set room = states('input_select.sl_scene_config_room') %}
           {% set ns = namespace(o=[]) %}
           {% for s in state_attr('sensor.sl_scenes', 'scenes') or [] %}
           {% if room == 'All Rooms' or s.room == room %}{% set ns.o = ns.o + [s.name] %}{% endif %}
