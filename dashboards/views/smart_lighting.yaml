@@ -8,4 +8,3 @@ views:
   - !include smart_lighting/hue_switches.yaml
   - !include smart_lighting/inovelli_switches.yaml
   - !include smart_lighting/status.yaml
-  - !include smart_lighting/sync.yaml
