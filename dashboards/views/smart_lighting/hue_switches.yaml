@@ -2,7 +2,7 @@
 # Included by dashboards/views/smart_lighting.yaml. Layout rules: skill ha-dashboards.
 # Generated layout: one section for each topic, a heading card first, tile cards,
 # per-room cards shown with a visibility condition on input_select.sl_room_selector.
-# Settings of the Hue dimmers and the window scene of each room.
+# Settings of the Hue dimmers only. Window scenes: Time Of Day Lighting tab (WO-0447).
 title: Hue switches
 path: hue-switches
 icon: mdi:remote
@@ -21,42 +21,15 @@ sections:
       - type: markdown
         content: |
           **Cycle scenes:** the room scenes with In The Switch Scene Cycle on (Scene Config tab), also window scenes.
-          **Window scene Default:** the scene '<Room> <Window>'. Edit it on the Scene Config tab.
         grid_options:
           columns: 12
-  - type: grid
-    cards:
-      - type: heading
-        heading: "Window scenes"
-        heading_style: title
-        icon: mdi:weather-sunset
-      - {type: tile, entity: select.sl_living_room_slot_morning, name: "Morning scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &v1 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Living Room"}] }
-      - {type: tile, entity: select.sl_living_room_slot_day, name: "Day scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
-      - {type: tile, entity: select.sl_living_room_slot_evening, name: "Evening scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
-      - {type: tile, entity: select.sl_living_room_slot_night, name: "Night scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
-      - {type: tile, entity: select.sl_bedroom_slot_morning, name: "Morning scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &v2 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Bedroom"}] }
-      - {type: tile, entity: select.sl_bedroom_slot_day, name: "Day scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v2 }
-      - {type: tile, entity: select.sl_bedroom_slot_evening, name: "Evening scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v2 }
-      - {type: tile, entity: select.sl_bedroom_slot_night, name: "Night scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v2 }
-      - {type: tile, entity: select.sl_bathroom_slot_morning, name: "Morning scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &v3 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Bathroom"}] }
-      - {type: tile, entity: select.sl_bathroom_slot_day, name: "Day scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v3 }
-      - {type: tile, entity: select.sl_bathroom_slot_evening, name: "Evening scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v3 }
-      - {type: tile, entity: select.sl_bathroom_slot_night, name: "Night scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v3 }
-      - {type: tile, entity: select.sl_kitchen_slot_morning, name: "Morning scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &v4 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Kitchen"}] }
-      - {type: tile, entity: select.sl_kitchen_slot_day, name: "Day scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v4 }
-      - {type: tile, entity: select.sl_kitchen_slot_evening, name: "Evening scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v4 }
-      - {type: tile, entity: select.sl_kitchen_slot_night, name: "Night scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v4 }
-      - {type: tile, entity: select.sl_hallway_slot_morning, name: "Morning scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &v5 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Hallway"}] }
-      - {type: tile, entity: select.sl_hallway_slot_day, name: "Day scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v5 }
-      - {type: tile, entity: select.sl_hallway_slot_evening, name: "Evening scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v5 }
-      - {type: tile, entity: select.sl_hallway_slot_night, name: "Night scene", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v5 }
   - type: grid
     cards:
       - type: heading
         heading: "Dimmer"
         heading_style: title
         icon: mdi:remote
-      - {type: tile, entity: input_select.sl_switch_selector, name: "Switch", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v5 }
+      - {type: tile, entity: input_select.sl_switch_selector, name: "Switch", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Hallway"}] }
       - {type: tile, entity: input_number.sl_living_room_brightness_step, name: "Brightness step (per press)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: &v6 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Living Room"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
       - {type: tile, entity: input_number.sl_living_room_min_brightness, name: "Minimum brightness (long dim)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v6 }
       - {type: tile, entity: input_number.sl_bedroom_brightness_step, name: "Brightness step (per press)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: &v7 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Bedroom"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
