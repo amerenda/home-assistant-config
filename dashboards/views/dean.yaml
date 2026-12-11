@@ -295,7 +295,7 @@ strategy:
             sl_window: morning
             primary: Morning
             icon: mdi:weather-sunset-up
-            color: "{{ '#FFB74D' if is_state('sensor.sl_current_window', 'morning') else 'disabled' }}"
+            color: "{{ 'accent' if is_state('sensor.sl_current_window', 'morning') else 'disabled' }}"
             badge_color: green
             badge_icon: &sl_window_active_tpl |-
               {%- macro is_active(s) -%}
@@ -341,7 +341,7 @@ strategy:
             sl_window: day
             primary: Day
             icon: mdi:weather-sunny
-            color: "{{ '#FFB74D' if is_state('sensor.sl_current_window', 'day') else 'disabled' }}"
+            color: "{{ 'accent' if is_state('sensor.sl_current_window', 'day') else 'disabled' }}"
             badge_color: green
             badge_icon: *sl_window_active_tpl
             vertical: true
@@ -354,7 +354,7 @@ strategy:
             sl_window: evening
             primary: Evening
             icon: mdi:weather-sunset-down
-            color: "{{ '#FFB74D' if is_state('sensor.sl_current_window', 'evening') else 'disabled' }}"
+            color: "{{ 'accent' if is_state('sensor.sl_current_window', 'evening') else 'disabled' }}"
             badge_color: green
             badge_icon: *sl_window_active_tpl
             vertical: true
@@ -367,7 +367,7 @@ strategy:
             sl_window: night
             primary: Night
             icon: mdi:weather-night
-            color: "{{ '#FFB74D' if is_state('sensor.sl_current_window', 'night') else 'disabled' }}"
+            color: "{{ 'accent' if is_state('sensor.sl_current_window', 'night') else 'disabled' }}"
             badge_color: green
             badge_icon: *sl_window_active_tpl
             vertical: true
