@@ -252,11 +252,16 @@ strategy:
       # does on/off through the extension.
       light:
         show_controls: false
+      # No strategy Sensors section: each room shows Temperature and Humidity (extra_cards).
+      sensor:
+        hidden: true
       default:
         hidden_domains:
           - calendar
           - todo
           - remote
+          # The scene buttons of each room come from sensor.sl_scenes (extra_cards).
+          - scene
 
     # Quick access cards (between greeting and area cards)
     # Extra cards (below area cards)
@@ -400,15 +405,17 @@ strategy:
         icon_color: blue
         order: 1
         extra_cards:
-          # Scene buttons: the room's window scenes and Button 4 cycle scenes
-          # (sensor.sl_scenes). sl_room is read by the template as config.sl_room.
+          # Scene buttons (sensor.sl_scenes). config.sl_room = the room. config.sl_list:
+          # windows = one button for each time window (the scene of its slot,
+          # select.sl_<room>_slot_<window>); other = the other scenes of the room.
           - type: custom:auto-entities
             sl_room: Living Room
+            sl_list: windows
             show_empty: false
             card_param: cards
             card:
               type: grid
-              title: Scenes
+              title: Time of Day
               columns: 4
               square: false
             filter:
@@ -437,21 +444,51 @@ strategy:
                 {{- 'y' if m.ok else '' -}}
                 {%- endmacro %}
                 {%- set room = config.sl_room %}
+                {%- set key = room | lower | replace(' ', '_') %}
                 {%- set cur = states('sensor.sl_current_window') %}
                 {%- set icons = {'morning': 'mdi:weather-sunset-up', 'day': 'mdi:weather-sunny', 'evening': 'mdi:weather-sunset-down', 'night': 'mdi:weather-night'} %}
-                {%- set scenes = (state_attr('sensor.sl_scenes', 'scenes') or []) | selectattr('room', 'eq', room) | list %}
-                {%- set ns = namespace(cards=[]) %}
+                {%- set all = state_attr('sensor.sl_scenes', 'scenes') or [] %}
+                {%- set scenes = all | selectattr('room', 'eq', room) | list %}
+                {%- set ns = namespace(cards=[], slots=[]) %}
                 {%- for w in ['morning', 'day', 'evening', 'night'] %}
-                {%- for s in scenes if s.window is defined and s.window == w %}
+                {%- set slot = states('select.sl_' ~ key ~ '_slot_' ~ w) %}
+                {%- set named = all | selectattr('name', 'eq', slot) | list %}
+                {%- set own = scenes | selectattr('window', 'defined') | selectattr('window', 'eq', w) | list %}
+                {%- set s = named[0] if slot != 'Default' and named else (own[0] if own else none) %}
+                {%- if s %}
+                {%- set ns.slots = ns.slots + [s.name] %}
+                {%- if config.sl_list == 'windows' %}
                 {%- set c = {'type': 'custom:mushroom-template-card', 'primary': w | title, 'icon': icons[w], 'color': 'accent' if w == cur else 'disabled', 'vertical': true, 'tap_action': {'action': 'perform-action', 'perform_action': 'script.sl_scene_apply_name', 'data': {'name': s.name}}} %}
                 {%- set ns.cards = ns.cards + [dict(c, badge_icon='mdi:check', badge_color='green') if is_active(s) == 'y' else c] %}
+                {%- endif %}
+                {%- endif %}
                 {%- endfor %}
-                {%- endfor %}
-                {%- for s in scenes if s.window is not defined and s.in_cycle %}
+                {%- if config.sl_list == 'other' %}
+                {%- for s in scenes if s.name not in ns.slots %}
                 {%- set c = {'type': 'custom:mushroom-template-card', 'primary': s.name, 'icon': 'mdi:palette', 'color': 'disabled', 'vertical': true, 'tap_action': {'action': 'perform-action', 'perform_action': 'script.sl_scene_apply_name', 'data': {'name': s.name}}} %}
                 {%- set ns.cards = ns.cards + [dict(c, badge_icon='mdi:check', badge_color='green') if is_active(s) == 'y' else c] %}
                 {%- endfor %}
+                {%- endif %}
                 {{ ns.cards }}
+          - type: custom:auto-entities
+            sl_room: Living Room
+            sl_list: other
+            show_empty: false
+            card_param: cards
+            card:
+              type: grid
+              title: Scenes
+              columns: 4
+              square: false
+            filter:
+              template: *sl_scene_buttons_tpl
+          - type: grid
+            title: Sensors
+            columns: 2
+            square: false
+            cards:
+              - {type: tile, entity: sensor.living_room_t_1_temperature, name: Temperature}
+              - {type: tile, entity: sensor.living_room_t_1_humidity, name: Humidity}
           - type: conditional
             conditions:
               - entity: switch.living_room_privacy_mode
@@ -487,6 +524,19 @@ strategy:
         extra_cards:
           - type: custom:auto-entities
             sl_room: Kitchen
+            sl_list: windows
+            show_empty: false
+            card_param: cards
+            card:
+              type: grid
+              title: Time of Day
+              columns: 4
+              square: false
+            filter:
+              template: *sl_scene_buttons_tpl
+          - type: custom:auto-entities
+            sl_room: Kitchen
+            sl_list: other
             show_empty: false
             card_param: cards
             card:
@@ -496,6 +546,13 @@ strategy:
               square: false
             filter:
               template: *sl_scene_buttons_tpl
+          - type: grid
+            title: Sensors
+            columns: 2
+            square: false
+            cards:
+              - {type: tile, entity: sensor.kitchen_t_1_temperature, name: Temperature}
+              - {type: tile, entity: sensor.kitchen_t_1_humidity, name: Humidity}
           - type: conditional
             conditions:
               - entity: switch.kitchen_privacy_mode
@@ -531,6 +588,19 @@ strategy:
         extra_cards:
           - type: custom:auto-entities
             sl_room: Bathroom
+            sl_list: windows
+            show_empty: false
+            card_param: cards
+            card:
+              type: grid
+              title: Time of Day
+              columns: 4
+              square: false
+            filter:
+              template: *sl_scene_buttons_tpl
+          - type: custom:auto-entities
+            sl_room: Bathroom
+            sl_list: other
             show_empty: false
             card_param: cards
             card:
@@ -540,6 +610,13 @@ strategy:
               square: false
             filter:
               template: *sl_scene_buttons_tpl
+          - type: grid
+            title: Sensors
+            columns: 2
+            square: false
+            cards:
+              - {type: tile, entity: sensor.bathroom_t_1_temperature, name: Temperature}
+              - {type: tile, entity: sensor.bathroom_t_1_humidity, name: Humidity}
       bedroom:
         name: Bedroom
         icon: mdi:bed
@@ -548,6 +625,19 @@ strategy:
         extra_cards:
           - type: custom:auto-entities
             sl_room: Bedroom
+            sl_list: windows
+            show_empty: false
+            card_param: cards
+            card:
+              type: grid
+              title: Time of Day
+              columns: 4
+              square: false
+            filter:
+              template: *sl_scene_buttons_tpl
+          - type: custom:auto-entities
+            sl_room: Bedroom
+            sl_list: other
             show_empty: false
             card_param: cards
             card:
@@ -557,6 +647,13 @@ strategy:
               square: false
             filter:
               template: *sl_scene_buttons_tpl
+          - type: grid
+            title: Sensors
+            columns: 2
+            square: false
+            cards:
+              - {type: tile, entity: sensor.bedroom_t_1_temperature, name: Temperature}
+              - {type: tile, entity: sensor.bedroom_t_1_humidity, name: Humidity}
           - type: conditional
             conditions:
               - entity: switch.bedroom_privacy_mode
@@ -592,6 +689,19 @@ strategy:
         extra_cards:
           - type: custom:auto-entities
             sl_room: Hallway
+            sl_list: windows
+            show_empty: false
+            card_param: cards
+            card:
+              type: grid
+              title: Time of Day
+              columns: 4
+              square: false
+            filter:
+              template: *sl_scene_buttons_tpl
+          - type: custom:auto-entities
+            sl_room: Hallway
+            sl_list: other
             show_empty: false
             card_param: cards
             card:
