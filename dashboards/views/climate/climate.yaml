@@ -1,0 +1,154 @@
+# Climate tab of the Climate dashboard (WO-0434).
+# Included by dashboards/views/climate.yaml. Layout rules: skill ha-dashboards.
+title: Climate
+path: climate
+icon: mdi:thermometer
+type: sections
+max_columns: 3
+theme: dean
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: Rooms now (24 h trend)
+        icon: mdi:thermometer
+      - type: sensor
+        entity: sensor.living_room_t_1_temperature
+        name: Living Room
+        graph: line
+        hours_to_show: 24
+      - type: sensor
+        entity: sensor.living_room_t_1_humidity
+        name: Living Room
+        graph: line
+        hours_to_show: 24
+      - type: sensor
+        entity: sensor.bedroom_t_1_temperature
+        name: Bedroom
+        graph: line
+        hours_to_show: 24
+      - type: sensor
+        entity: sensor.bedroom_t_1_humidity
+        name: Bedroom
+        graph: line
+        hours_to_show: 24
+      - type: sensor
+        entity: sensor.kitchen_t_1_temperature
+        name: Kitchen
+        graph: line
+        hours_to_show: 24
+      - type: sensor
+        entity: sensor.kitchen_t_1_humidity
+        name: Kitchen
+        graph: line
+        hours_to_show: 24
+      - type: sensor
+        entity: sensor.bathroom_t_1_temperature
+        name: Bathroom
+        graph: line
+        hours_to_show: 24
+      - type: sensor
+        entity: sensor.bathroom_t_1_humidity
+        name: Bathroom
+        graph: line
+        hours_to_show: 24
+  - type: grid
+    cards:
+      - type: heading
+        heading: Outside and AC
+        icon: mdi:air-conditioner
+      - type: weather-forecast
+        entity: weather.forecast_home
+        forecast_type: daily
+        grid_options: {columns: full}
+      - type: thermostat
+        entity: climate.151732605151026_climate
+        name: Living Room AC
+        grid_options: {columns: full}
+      - type: thermostat
+        entity: climate.151732607639365_climate
+        name: Bedroom AC
+        grid_options: {columns: full}
+      - type: heading
+        heading: Bedroom AC night mode
+        heading_style: subtitle
+      - type: tile
+        entity: input_boolean.bedroom_ac_night_enabled
+        name: Night mode
+        tap_action: {action: toggle}
+        icon: mdi:weather-night
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_select.bedroom_ac_night_fan
+        name: Night fan
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_boolean.bedroom_ac_night_temp_enabled
+        name: Set night temperature (cool/dry/auto only)
+        tap_action: {action: toggle}
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_number.bedroom_ac_night_temp
+        name: Night temperature
+        features: [{type: numeric-input, style: buttons}]
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_boolean.bedroom_ac_night_active
+        name: Active now
+        tap_action: {action: none}
+        icon_tap_action: {action: none}
+        grid_options: {columns: 6}
+      - type: tile
+        entity: sensor.sl_current_window
+        name: Lighting window
+        grid_options: {columns: 6}
+      - type: entities
+        title: Sensor batteries
+        entities:
+          - entity: sensor.living_room_t_1_battery
+            name: Living Room
+          - entity: sensor.bedroom_t_1_battery
+            name: Bedroom
+          - entity: sensor.kitchen_t_1_battery
+            name: Kitchen
+          - entity: sensor.bathroom_t_1_battery
+            name: Bathroom
+        grid_options: {columns: full}
+  - type: grid
+    cards:
+      - type: heading
+        heading: History
+        icon: mdi:chart-line
+      - type: statistics-graph
+        title: Temperature, 7 days
+        entities:
+          - entity: sensor.living_room_t_1_temperature
+            name: Living Room
+          - entity: sensor.bedroom_t_1_temperature
+            name: Bedroom
+          - entity: sensor.kitchen_t_1_temperature
+            name: Kitchen
+          - entity: sensor.bathroom_t_1_temperature
+            name: Bathroom
+        days_to_show: 7
+        period: hour
+        stat_types: [mean]
+        chart_type: line
+        grid_options: {columns: full, rows: 5}
+      - type: statistics-graph
+        title: Humidity, 7 days
+        entities:
+          - entity: sensor.living_room_t_1_humidity
+            name: Living Room
+          - entity: sensor.bedroom_t_1_humidity
+            name: Bedroom
+          - entity: sensor.kitchen_t_1_humidity
+            name: Kitchen
+          - entity: sensor.bathroom_t_1_humidity
+            name: Bathroom
+        days_to_show: 7
+        period: hour
+        stat_types: [mean]
+        chart_type: line
+        grid_options: {columns: full, rows: 5}

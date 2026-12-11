@@ -1,0 +1,31 @@
+# Uni tab of the Uni dashboard (WO-0434).
+# Included by dashboards/views/uni.yaml. Layout rules: skill ha-dashboards.
+title: Uni
+path: uni
+icon: mdi:cat
+type: sections
+max_columns: 3
+theme: dean
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: Cat Monitor
+        heading_style: title
+        icon: mdi:cat
+      - type: markdown
+        grid_options: {columns: 12}
+        content: |
+          {% set loc = states('input_text.event_image_location') %}
+          {% set ts = states('input_text.event_image_timestamp') %}
+          {% set dt = strptime(ts, '%Y%m%d_%H%M%S', none) %}
+          ### {{ 'Unknown' if loc in ['unknown', 'unavailable', ''] else loc | replace('_', ' ') | title }}
+          Last seen: {{ dt.strftime('%-I:%M %p') if dt else 'Unknown' }}
+      - type: markdown
+        content: |
+          {% set loc = states('input_text.event_image_location') %} {% set ts = states('input_text.event_image_timestamp') %} {% if loc and loc not in ['unknown', 'unavailable', ''] %}
+            ![Pet](/local/pets/{{ loc }}_{{ ts }}.jpg)
+          {% else %}
+            No pet detected recently.
+          {% endif %}
+        grid_options: {columns: 12}

@@ -1,0 +1,149 @@
+# Home & Away tab of the Home & Away dashboard (WO-0434).
+# Included by dashboards/views/home_away.yaml. Layout rules: skill ha-dashboards.
+title: "Home & Away"
+path: home-away
+icon: mdi:home-account
+type: sections
+max_columns: 3
+theme: dean
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: Presence
+        heading_style: title
+        icon: mdi:home-account
+      - type: entities
+        show_header_toggle: false
+        grid_options: {columns: 12}
+        entities:
+          - entity: person.alex_merenda
+            name: Alex
+          - entity: person.eirill
+            name: Eirill
+          - entity: binary_sensor.anyone_home
+            name: Anyone Home (drives all automations)
+      - type: tile
+        entity: climate.151732605151026_climate
+        name: AC
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_boolean.ha_automation_enabled
+        name: Automations Active
+        tap_action: {action: toggle}
+        grid_options: {columns: 12}
+  - type: grid
+    cards:
+      - type: heading
+        heading: Cameras
+        heading_style: title
+        icon: mdi:cctv
+      - type: glance
+        title: Security Cameras
+        show_state: true
+        state_color: true
+        grid_options: {columns: 12}
+        entities:
+          - entity: switch.living_room_privacy_mode
+            name: Living Room
+            tap_action: {action: none}
+          - entity: switch.bedroom_privacy_mode
+            name: Bedroom
+            tap_action: {action: none}
+          - entity: switch.kitchen_privacy_mode
+            name: Kitchen
+            tap_action: {action: none}
+      - type: tile
+        entity: script.cameras_manual_on
+        name: Cameras On
+        icon: mdi:cctv
+        hide_state: true
+        tap_action:
+          action: perform-action
+          perform_action: script.cameras_manual_on
+          confirmation: {text: "Turn the cameras on? They stay on until the next arrival or departure."}
+        icon_tap_action: {action: none}
+        grid_options: {columns: 6}
+      - type: tile
+        entity: script.cameras_manual_off
+        name: Cameras Off
+        icon: mdi:cctv-off
+        hide_state: true
+        tap_action: {action: perform-action, perform_action: script.cameras_manual_off}
+        icon_tap_action: {action: none}
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_boolean.camera_manual_override
+        name: "Manual override (off = automations in control)"
+        tap_action: {action: toggle}
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_boolean.master_automation_pause
+        name: Pause security automations (cameras manual, lights keep running)
+        tap_action: {action: toggle}
+        grid_options: {columns: 12}
+  - type: grid
+    cards:
+      - type: heading
+        heading: Arrival and departure
+        heading_style: title
+        icon: mdi:door-open
+      - type: heading
+        heading: "On arrival: welcome lights (only if no one else is home)"
+        heading_style: subtitle
+      - type: tile
+        entity: input_boolean.ha_arrive_hallway
+        name: Hallway
+        tap_action: {action: toggle}
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_boolean.ha_arrive_living_room
+        name: Living Room
+        tap_action: {action: toggle}
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_boolean.ha_arrive_kitchen
+        name: Kitchen
+        tap_action: {action: toggle}
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_boolean.ha_arrive_bedroom
+        name: Bedroom
+        tap_action: {action: toggle}
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_boolean.ha_arrive_bathroom
+        name: Bathroom
+        tap_action: {action: toggle}
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_boolean.ha_ac_home
+        name: "On arrival: set AC to home temp"
+        tap_action: {action: toggle}
+        grid_options: {columns: 12}
+      - type: heading
+        heading: When everyone leaves
+        heading_style: subtitle
+      - type: tile
+        entity: input_boolean.ha_leave_lights_off
+        name: Turn off all lights
+        tap_action: {action: toggle}
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_boolean.ha_ac_away
+        name: Set AC to away temp
+        tap_action: {action: toggle}
+        grid_options: {columns: 12}
+      - type: heading
+        heading: AC temperature targets
+        heading_style: subtitle
+      - type: tile
+        entity: input_number.ha_ac_home_temp
+        name: Home temp (approach / arrival)
+        features: [{type: numeric-input, style: buttons}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_number.ha_ac_away_temp
+        name: Away temp (everyone leaves)
+        features: [{type: numeric-input, style: buttons}]
+        grid_options: {columns: 6}

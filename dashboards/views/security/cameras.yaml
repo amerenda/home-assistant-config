@@ -1,0 +1,79 @@
+# Cameras tab of the Security dashboard (WO-0434).
+# Included by dashboards/views/security.yaml. Layout rules: skill ha-dashboards.
+title: Cameras
+path: cameras
+icon: mdi:cctv
+type: sections
+max_columns: 3
+theme: dean
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: Camera Feeds
+        heading_style: title
+        icon: mdi:camera
+      - type: grid
+        square: false
+        columns: 1
+        cards:
+          - type: picture-entity
+            entity: camera.living_room_fluent
+          - type: picture-entity
+            entity: camera.bedroom_fluent
+          - type: picture-entity
+            entity: camera.kitchen_fluent
+        grid_options: {columns: full}
+  - type: grid
+    cards:
+      - type: heading
+        heading: Last Human Detected
+        heading_style: title
+        icon: mdi:account-alert
+      - type: markdown
+        content: |
+          {% set loc = states('input_text.intruder_image_location') %} {% set ts = states('input_text.intruder_image_timestamp') %} {% if loc and loc not in ['unknown', 'unavailable', ''] %}
+            ![Human](/local/intruders/{{ loc }}_{{ ts }}.jpg)
+
+            **{{ loc | replace('_', ' ') | title }}** —
+            {{ strptime(ts, '%Y%m%d_%H%M%S').strftime('%-I:%M %p, %b %-d') if ts and ts not in ['unknown', 'unavailable'] else 'Unknown time' }}
+          {% else %}
+            *No human detected while away.*
+          {% endif %}
+        grid_options: {columns: 12}
+  - type: grid
+    cards:
+      - type: heading
+        heading: Last Pet Detected
+        heading_style: title
+        icon: mdi:paw
+      - type: markdown
+        content: |
+          {% set loc = states('input_text.event_image_location') %} {% set ts = states('input_text.event_image_timestamp') %} {% if loc and loc not in ['unknown', 'unavailable', ''] %}
+            ![Pet](/local/pets/{{ loc }}_{{ ts }}.jpg)
+
+            **{{ loc | replace('_', ' ') | title }}** —
+            {{ strptime(ts, '%Y%m%d_%H%M%S').strftime('%-I:%M %p, %b %-d') if ts and ts not in ['unknown', 'unavailable'] else 'Unknown time' }}
+          {% else %}
+            *No pet detected while away.*
+          {% endif %}
+        grid_options: {columns: 12}
+  - type: grid
+    cards:
+      - type: heading
+        heading: Detection Sensors
+        heading_style: title
+        icon: mdi:motion-sensor
+      - type: entities
+        title: Living Room
+        entities: [{entity: binary_sensor.living_room_person, name: Person}, {entity: binary_sensor.living_room_animal, name: Pet}]
+        grid_options: {columns: 12}
+      - type: entities
+        title: Bedroom
+        entities: [{entity: binary_sensor.bedroom_person, name: Person}, {entity: binary_sensor.bedroom_animal, name: Pet}]
+        grid_options: {columns: 12}
+      - type: entities
+        title: Kitchen
+        entities: [{entity: binary_sensor.kitchen_person, name: Person}, {entity: binary_sensor.kitchen_animal, name: Pet}]
+        grid_options: {columns: 12}
+header: {card: {type: markdown, text_only: true, content: "# Security"}}

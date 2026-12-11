@@ -1,0 +1,363 @@
+# Smart Lighting Config tab of the Smart Lighting dashboard (WO-0434).
+# Included by dashboards/views/smart_lighting.yaml. Layout rules: skill ha-dashboards.
+# Status, schedule (day profiles and window start times), room settings.
+title: Smart Lighting Config
+path: schedule
+icon: mdi:cog
+type: sections
+max_columns: 3
+theme: dean
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: Status
+        heading_style: title
+        icon: mdi:information-outline
+      - type: tile
+        entity: input_boolean.sl_enabled
+        name: "Smart Lighting (off = no time windows)"
+        tap_action: {action: toggle}
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_select.sl_off_window
+        name: Window when Smart Lighting is off
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+      - type: tile
+        entity: sensor.sl_current_window
+        name: Current Window
+        grid_options: {columns: 6}
+      - type: tile
+        entity: sensor.sl_z2m_sync_status
+        name: Z2M Sync
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_select.sl_house_mode
+        name: House Mode
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+  - type: grid
+    cards:
+      - type: heading
+        heading: Schedule
+        heading_style: title
+        icon: mdi:clock-outline
+      - type: tile
+        entity: input_boolean.sl_show_schedule
+        name: Edit Schedule
+        tap_action: {action: toggle}
+        icon: mdi:clock-edit-outline
+        grid_options: {columns: 12}
+      - type: heading
+        heading: Day profiles
+        heading_style: subtitle
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+      - type: tile
+        entity: input_select.sl_profile_monday
+        name: Monday
+        features: [{type: select-options}]
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_select.sl_profile_tuesday
+        name: Tuesday
+        features: [{type: select-options}]
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_select.sl_profile_wednesday
+        name: Wednesday
+        features: [{type: select-options}]
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_select.sl_profile_thursday
+        name: Thursday
+        features: [{type: select-options}]
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_select.sl_profile_friday
+        name: Friday
+        features: [{type: select-options}]
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_select.sl_profile_saturday
+        name: Saturday
+        features: [{type: select-options}]
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_select.sl_profile_sunday
+        name: Sunday
+        features: [{type: select-options}]
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+      - type: heading
+        heading: Weekday profile
+        heading_style: subtitle
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+      - type: tile
+        entity: input_datetime.sl_morning_start_weekday
+        name: Morning
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_datetime.sl_day_start_weekday
+        name: Day
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_datetime.sl_evening_start_weekday
+        name: Evening
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_datetime.sl_night_start_weekday
+        name: Night
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+      - type: heading
+        heading: Friday profile
+        heading_style: subtitle
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+      - type: tile
+        entity: input_datetime.sl_morning_start_friday
+        name: Morning
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_datetime.sl_day_start_friday
+        name: Day
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_datetime.sl_evening_start_friday
+        name: Evening
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_datetime.sl_night_start_friday
+        name: Night
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+      - type: heading
+        heading: Saturday profile
+        heading_style: subtitle
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+      - type: tile
+        entity: input_datetime.sl_morning_start_saturday
+        name: Morning
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_datetime.sl_day_start_saturday
+        name: Day
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_datetime.sl_evening_start_saturday
+        name: Evening
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_datetime.sl_night_start_saturday
+        name: Night
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+      - type: heading
+        heading: Sunday profile
+        heading_style: subtitle
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+      - type: tile
+        entity: input_datetime.sl_morning_start_sunday
+        name: Morning
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_datetime.sl_day_start_sunday
+        name: Day
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_datetime.sl_evening_start_sunday
+        name: Evening
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_datetime.sl_night_start_sunday
+        name: Night
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+        grid_options: {columns: 6}
+  - type: grid
+    cards:
+      - type: heading
+        heading: Room settings
+        heading_style: title
+        icon: mdi:home-lightbulb
+      - type: tile
+        entity: input_select.sl_room_selector
+        name: Room
+        features: [{type: select-options}]
+        icon: mdi:floor-plan
+        grid_options: {columns: 12}
+      - type: tile
+        entity: script.sl_push_config
+        name: Apply Changes (Push Config to Z2M)
+        icon: mdi:upload-network-outline
+        hide_state: true
+        tap_action: {action: perform-action, perform_action: script.sl_push_config}
+        icon_tap_action: {action: none}
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_boolean.sl_living_room_motion_night
+        name: Allow wall-switch power-on at night (Sleep mode)
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Living Room}]
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_boolean.sl_living_room_smart_power_on
+        name: Smart Wall Switch
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Living Room}]
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_boolean.sl_living_room_auto_transition
+        name: Auto Transition
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Living Room}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_boolean.sl_living_room_smooth_transition
+        name: Smooth Transition
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Living Room}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_number.sl_living_room_smooth_transition_duration
+        name: Transition Duration (min)
+        features: [{type: numeric-input, style: buttons}]
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Living Room}]
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_boolean.sl_bedroom_motion_night
+        name: Allow wall-switch power-on at night (Sleep mode)
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bedroom}]
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_boolean.sl_bedroom_smart_power_on
+        name: Smart Wall Switch
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bedroom}]
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_boolean.sl_bedroom_auto_transition
+        name: Auto Transition
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bedroom}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_boolean.sl_bedroom_smooth_transition
+        name: Smooth Transition
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bedroom}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_number.sl_bedroom_smooth_transition_duration
+        name: Transition Duration (min)
+        features: [{type: numeric-input, style: buttons}]
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bedroom}]
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_boolean.sl_bathroom_motion_night
+        name: Allow wall-switch power-on at night (Sleep mode)
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bathroom}]
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_boolean.sl_bathroom_smart_power_on
+        name: Smart Wall Switch
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bathroom}]
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_boolean.sl_bathroom_auto_transition
+        name: Auto Transition
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bathroom}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_boolean.sl_bathroom_smooth_transition
+        name: Smooth Transition
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bathroom}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_number.sl_bathroom_smooth_transition_duration
+        name: Transition Duration (min)
+        features: [{type: numeric-input, style: buttons}]
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bathroom}]
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_boolean.sl_kitchen_motion_night
+        name: Allow wall-switch power-on at night (Sleep mode)
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Kitchen}]
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_boolean.sl_kitchen_smart_power_on
+        name: Smart Wall Switch
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Kitchen}]
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_boolean.sl_kitchen_auto_transition
+        name: Auto Transition
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Kitchen}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_boolean.sl_kitchen_smooth_transition
+        name: Smooth Transition
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Kitchen}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_number.sl_kitchen_smooth_transition_duration
+        name: Transition Duration (min)
+        features: [{type: numeric-input, style: buttons}]
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Kitchen}]
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_boolean.sl_hallway_motion_night
+        name: Allow wall-switch power-on at night (Sleep mode)
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Hallway}]
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_boolean.sl_hallway_smart_power_on
+        name: Smart Wall Switch
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Hallway}]
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_boolean.sl_hallway_auto_transition
+        name: Auto Transition
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Hallway}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_boolean.sl_hallway_smooth_transition
+        name: Smooth Transition
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Hallway}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_number.sl_hallway_smooth_transition_duration
+        name: Transition Duration (min)
+        features: [{type: numeric-input, style: buttons}]
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Hallway}]
+        grid_options: {columns: 12}

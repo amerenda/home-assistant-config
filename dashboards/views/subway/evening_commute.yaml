@@ -1,0 +1,35 @@
+# Evening Commute tab of the Subway dashboard (WO-0434).
+# Included by dashboards/views/subway.yaml. Layout rules: skill ha-dashboards.
+title: Evening Commute
+path: evening-commute
+icon: mdi:weather-night
+type: sections
+max_columns: 3
+theme: dean
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: Evening Commute (57 St - N/Q/R/W)
+        heading_style: title
+        icon: mdi:weather-sunset-down
+      - type: custom:auto-entities
+        card: {type: entities, show_header_toggle: false}
+        filter:
+          template: |
+            [
+              {% for state in states.sensor -%}
+                {%- if state.attributes.friendly_name is defined and '57 St' in state.attributes.friendly_name and state.attributes.route_id in ['N', 'Q', 'R', 'W'] and state.state not in ['unavailable', 'unknown'] -%}
+                  {%- set headsign = state.attributes.headsign | default('Unknown') -%}
+                  {%- if not headsign is search('Manhattan|Astoria|Forest Hills|Jamaica|96 St|205 St|Wakefield|Harlem|Ditmars|Midtown|Bedford|168 St|57 St|Woodlawn|Eastchester|Dyre|Nereid|145 St|148 St|Court Sq') -%}
+                  {
+                    "entity": "{{ state.entity_id }}",
+                    "name": "{{ state.attributes.route_id }} to {{ headsign }}",
+                    "secondary_info": "last-updated"
+                  },
+                  {%- endif -%}
+                {%- endif -%}
+              {%- endfor %}
+            ]
+        sort: {method: state, numeric: true}
+        grid_options: {columns: 12}
