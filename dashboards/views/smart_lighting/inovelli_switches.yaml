@@ -50,11 +50,10 @@ sections:
           columns: 12
       - type: markdown
         content: |
-          Paired Inovelli Blue switches show here by themselves. Select a switch, then set its room, its buttons and its LED strip. A switch with no room does only the actions for all rooms, Multi-Room and scenes.
-          **Defaults:** up 1x = room on (window scene), 2x = brightness max, hold = dim up. Down 1x = room off, 2x = brightness min, 3x = all rooms off, hold = dim down. Config 1x = cycle scenes, hold = room on (window scene).
-          **Button delay:** the switch waits this long for a second or third tap before it sends a single tap. Shorter = faster single tap, but harder double and triple taps.
-          **Smart Bulb Mode off:** this switch works as a normal wall switch: the paddle switches the power and its buttons send no actions.
-          **Lock settings:** on = the settings on the Hue switches and Inovelli switches tabs show their values but cannot be changed. Scenes are not locked.
+          **Room** None: only the all-rooms, Multi-Room and scene actions work.
+          **Button delay:** shorter = faster 1x, harder 2x and 3x.
+          **Smart Bulb Mode** off: the paddle switches the power. The buttons send no actions.
+          **Lock settings:** locks the Hue and Inovelli tabs. Scenes stay unlocked.
         grid_options:
           columns: 12
   - type: grid
@@ -63,10 +62,6 @@ sections:
         heading: "Multi-Room"
         heading_style: title
         icon: mdi:home-group
-      - type: markdown
-        content: The rooms of the Toggle Multi-Room, Multi-Room On and Multi-Room Off actions of this switch.
-        grid_options:
-          columns: 12
       - {type: tile, entity: switch.sl_inovelli_multi_living_room, name: "Living Room", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v1 }
       - {type: tile, entity: switch.sl_inovelli_multi_bedroom, name: "Bedroom", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v1 }
       - {type: tile, entity: switch.sl_inovelli_multi_bathroom, name: "Bathroom", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v1 }
@@ -175,9 +170,7 @@ sections:
         icon: mdi:palette
       - type: markdown
         content: |
-          LED color **Time window** uses the color of the current window below: a named color of the switch, or **Custom** (a value on the 0-255 color wheel: 0 red, 21 orange, 42 yellow, 85 green, 127 cyan, 170 blue, 212 violet, 234 pink, 255 white).
-
-          **Show brightness level** on: the strip shows the average brightness of the room bulbs, from the bottom up. Off: the full strip.
+          LED color **Time window** uses these colors. **Custom** wheel: 0 red, 21 orange, 42 yellow, 85 green, 127 cyan, 170 blue, 212 violet, 234 pink, 255 white.
         grid_options:
           columns: 12
       - {type: tile, entity: select.sl_inovelli_led_color_morning, name: "Morning", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
