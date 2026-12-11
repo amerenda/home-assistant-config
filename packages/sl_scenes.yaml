@@ -378,8 +378,9 @@ template:
         options: *sl_btn_options
         select_option: *sl_btn_select
 
-      # Scene list of the Lights tab: the scenes with the home room of
-      # input_select.sl_room_selector (All Rooms: all scenes).
+      # Scene list of the Scene Config tab: the scenes with the home room of
+      # input_select.sl_room_selector (All Rooms: all scenes). A selection
+      # applies the scene and fills the form (script.sl_scene_load, WO-0439).
       - name: "SL: Selected Scene"
         unique_id: sl_scene_selected_select
         default_entity_id: select.sl_scene_selected
@@ -405,3 +406,9 @@ template:
               entity_id: input_text.sl_scene_selected
             data:
               value: "{{ option }}"
+          - action: script.turn_on
+            target:
+              entity_id: script.sl_scene_load
+            data:
+              variables:
+                scene_name: "{{ option }}"

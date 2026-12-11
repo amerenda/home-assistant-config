@@ -8,3 +8,8 @@ sl_scene_selected:
   name: "SL: Selected Scene (stored)"
   min: 0
   max: 40
+sl_lights_scene_name:
+  name: "SL: Scene Name (Lights tab)"
+  min: 0
+  max: 40
+  icon: mdi:tag

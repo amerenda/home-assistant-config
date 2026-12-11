@@ -23,3 +23,6 @@ sl_show_schedule:
 sl_show_save_scene:
   name: "SL: Show Save Scene"
   icon: mdi:content-save-outline
+sl_show_lights_save:
+  name: "SL: Show Save to Scene (Lights tab)"
+  icon: mdi:content-save-outline

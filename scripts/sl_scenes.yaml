@@ -7,8 +7,8 @@
 sl_scene_form_new:
   alias: "SL: Scene - new scene form"
   description: >
-    Opens the save form on the Lights tab. The bulbs of the selected room are
-    checked (All Rooms: all 8), the home room is the selected room.
+    Opens the save form on the Scene Config tab. The bulbs of the selected room
+    are checked (All Rooms: all 8), the home room is the selected room.
   mode: single
   sequence:
     - variables:
@@ -70,12 +70,19 @@ sl_scene_load:
   alias: "SL: Scene - edit the selected scene"
   description: >
     Applies the selected scene to its bulbs and fills the save form with its
-    name, home room, cycle flag, bulbs and Inovelli LED (WO-0437). Change the
-    lights, then save with the same name to replace the scene.
-  mode: single
+    name, home room, cycle flag, bulbs, Inovelli LED (WO-0437) and effect
+    speeds. Change the lights, then save with the same name to replace the
+    scene. The Scene select calls it when a scene is selected (WO-0439).
+  mode: restart
+  fields:
+    scene_name:
+      description: "Scene name (default: select.sl_scene_selected)"
+      required: false
+      selector:
+        text:
   sequence:
     - variables:
-        name: "{{ states('select.sl_scene_selected') }}"
+        name: "{{ scene_name if scene_name is defined and scene_name else states('select.sl_scene_selected') }}"
         scene: >-
           {{ (state_attr('sensor.sl_scenes', 'scenes') or [])
              | selectattr('name', 'eq', name) | list | first | default({}) }}
@@ -123,6 +130,20 @@ sl_scene_load:
           - action: "input_boolean.turn_{{ 'on' if repeat.item in scene.lights else 'off' }}"
             target:
               entity_id: "input_boolean.sl_scene_bulb_{{ repeat.item }}"
+    # Effect speed of the scene in the speed field of each bulb (WO-0439).
+    - repeat:
+        for_each: >-
+          {% set ns = namespace(o=[]) %}
+          {% for b, v in scene.lights.items() if b in all_bulbs and v.effect_speed is defined %}
+          {% set ns.o = ns.o + [b] %}
+          {% endfor %}
+          {{ ns.o }}
+        sequence:
+          - action: input_number.set_value
+            target:
+              entity_id: "input_number.sl_fx_speed_{{ repeat.item }}"
+            data:
+              value: "{{ scene.lights[repeat.item].effect_speed }}"
     - action: input_boolean.turn_on
       target:
         entity_id: input_boolean.sl_show_save_scene
@@ -135,18 +156,31 @@ sl_scene_save:
     nothing is saved and a notification names the bulb. With the effects
     toggle on (Scene Config tab), a running effect is saved with the speed of its helper
     input_number.sl_fx_speed_<bulb> (the bulb does not report a new speed);
-    its color is the bulb color.
+    its color is the bulb color. The scene_* fields replace the form values
+    (sl_scene_save_lights, WO-0439).
   mode: single
+  fields:
+    scene_name: {description: "Scene name (default: the form)", required: false, selector: {text:}}
+    scene_room: {description: "Home room (default: the form)", required: false, selector: {text:}}
+    scene_in_cycle: {description: "Cycle flag (default: the form)", required: false, selector: {boolean:}}
+    scene_bulbs: {description: "Bulbs to save (default: the checked bulbs)", required: false, selector: {object:}}
+    scene_led: {description: "Inovelli LED mapping or none (default: the form)", required: false, selector: {object:}}
+    scene_with_effects: {description: "Save running effects (default: the effects toggle)", required: false, selector: {boolean:}}
   sequence:
     - variables:
         all_bulbs: [living_room_1, bedroom_1, bedroom_2, lamp_1, bathroom_1, kitchen_1, kitchen_2, hallway_1]
+        save_bulbs: >-
+          {% if scene_bulbs is defined %}{{ scene_bulbs | list }}{% else %}
+          {% set ns = namespace(o=[]) %}
+          {% for b in all_bulbs if is_state('input_boolean.sl_scene_bulb_' ~ b, 'on') %}{% set ns.o = ns.o + [b] %}{% endfor %}
+          {{ ns.o }}{% endif %}
         # Effects that a scene can keep (WO-0269). Same list as SCENE_EFFECTS in smart-lighting.js.
         # The effects toggle on the Scene Config tab: off = save no effect.
-        with_effects: "{{ is_state('input_boolean.sl_scene_effects', 'on') }}"
+        with_effects: "{{ scene_with_effects if scene_with_effects is defined else is_state('input_boolean.sl_scene_effects', 'on') }}"
         scene_effects: [candle, fireplace, colorloop, sunset, sunrise, sparkle, opal, glisten, underwater, cosmos, sunbeam, enchant, breathe]
         snapshot: >-
           {% set ns = namespace(lights={}, missing=[]) %}
-          {% for b in all_bulbs if is_state('input_boolean.sl_scene_bulb_' ~ b, 'on') %}
+          {% for b in save_bulbs %}
           {% set e = 'light.' ~ b %}
           {% set st = states(e) %}
           {% if st in ['unknown', 'unavailable'] %}
@@ -175,11 +209,14 @@ sl_scene_save:
           {% endif %}
           {% endfor %}
           {{ {'lights': ns.lights, 'missing': ns.missing} }}
-        name: "{{ states('input_text.sl_scene_name') | trim }}"
+        name: "{{ (scene_name if scene_name is defined else states('input_text.sl_scene_name')) | trim }}"
+        room: "{{ scene_room if scene_room is defined else states('input_select.sl_scene_room') }}"
+        in_cycle: "{{ scene_in_cycle if scene_in_cycle is defined else is_state('input_boolean.sl_scene_in_cycle', 'on') }}"
         # Inovelli LED of the scene (WO-0437): none, or color, brightness and the Custom hue.
         led_color: "{{ states('input_select.sl_scene_led_color') }}"
         led: >-
-          {% if led_color in ['Red', 'Orange', 'Yellow', 'Green', 'Cyan', 'Blue', 'Violet', 'Pink', 'White', 'Custom'] %}
+          {% if scene_led is defined %}{{ scene_led }}
+          {% elif led_color in ['Red', 'Orange', 'Yellow', 'Green', 'Cyan', 'Blue', 'Violet', 'Pink', 'White', 'Custom'] %}
           {% set l = {'color': led_color, 'brightness': states('input_number.sl_scene_led_brightness') | int(50)} %}
           {% if led_color == 'Custom' %}{% set l = dict(l, hue=states('input_number.sl_scene_led_hue') | int(170)) %}{% endif %}
           {{ l }}
@@ -199,8 +236,8 @@ sl_scene_save:
         topic: zigbee2mqtt/sl/scene/save
         payload: >-
           {% set p = {'name': name,
-              'room': states('input_select.sl_scene_room'),
-              'in_cycle': is_state('input_boolean.sl_scene_in_cycle', 'on'),
+              'room': room,
+              'in_cycle': in_cycle,
               'lights': snapshot.lights} %}
           {{ (dict(p, led=led) if led is mapping else p) | tojson }}
     - action: input_text.set_value
@@ -210,7 +247,43 @@ sl_scene_save:
         value: "{{ name }}"
     - action: input_boolean.turn_off
       target:
-        entity_id: input_boolean.sl_show_save_scene
+        entity_id:
+          - input_boolean.sl_show_save_scene
+          - input_boolean.sl_show_lights_save
+
+sl_scene_save_lights:
+  alias: "SL: Scene - save the lights (Lights tab)"
+  description: >
+    WO-0439. Saves the live bulb values under the name of the Lights tab form.
+    An existing scene: its own bulbs; its home room, cycle flag, Inovelli LED
+    and effects stay. A new scene: the bulbs of the selected room, that room
+    as home room, no cycle flag, no LED, no effects. Change the rest on the
+    Scene Config tab.
+  mode: single
+  sequence:
+    - variables:
+        room: "{{ states('input_select.sl_room_selector') }}"
+        room_bulbs:
+          Living Room: [living_room_1]
+          Bedroom: [bedroom_1, bedroom_2, lamp_1]
+          Bathroom: [bathroom_1]
+          Kitchen: [kitchen_1, kitchen_2]
+          Hallway: [hallway_1]
+        name: "{{ states('input_text.sl_lights_scene_name') | trim }}"
+        old: >-
+          {{ (state_attr('sensor.sl_scenes', 'scenes') or [])
+             | selectattr('name', 'eq', name) | list | first | default({}) }}
+    - condition: template
+      value_template: "{{ name != '' and (old.name is defined or room in room_bulbs) }}"
+    - action: script.sl_scene_save
+      data:
+        scene_name: "{{ name }}"
+        scene_room: "{{ old.room if old.name is defined else room }}"
+        scene_in_cycle: "{{ old.in_cycle | default(false) if old.name is defined else false }}"
+        scene_bulbs: "{{ old.lights.keys() | list if old.name is defined else room_bulbs[room] }}"
+        scene_led: "{{ old.led if old.led is mapping else none }}"
+        scene_with_effects: >-
+          {{ old.name is defined and old.lights.values() | selectattr('effect', 'defined') | list | count > 0 }}
 
 sl_scene_apply:
   alias: "SL: Scene - apply the selected scene"
