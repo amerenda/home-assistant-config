@@ -20,11 +20,8 @@ sections:
       - {type: tile, entity: input_boolean.sl_switch_settings_locked, name: "Lock settings", icon: mdi:lock, tap_action: {action: toggle}, grid_options: {columns: 12}}
       - type: markdown
         content: |
-          **Button 1 (top):** Short = toggle on/off, Long = power off all
-          **Button 2:** Short = brightness up, Long = brightness max
-          **Button 3:** Short = brightness down, Long = brightness min
-          **Button 4 (bottom):** Short = cycle scenes (the 4 window scenes, then the scenes of this room with the cycle flag on; set them on the Scene Config tab), Long = toggles all lights on/off by default. Any button can be set below to a named scene ("Scene: <name>").
-          **Window scenes:** each window of a room uses its own window scene ('<Room> <Window>', Default), or the scene that you select here. Only the bulbs of the room are used, with no effect.
+          **Cycle scenes:** the 4 window scenes, then the room scenes with Cycle on (Scene Config tab).
+          **Window scene Default:** the scene '<Room> <Window>'. Edit it on the Scene Config tab.
         grid_options:
           columns: 12
   - type: grid
@@ -73,7 +70,7 @@ sections:
       - {type: tile, entity: input_number.sl_hallway_s2_brightness_step, name: "Brightness step (per press)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: &v11 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Hallway"}, {"condition": "state", "entity": "input_select.sl_switch_selector", "state": "hallway_s_2"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
       - {type: tile, entity: input_number.sl_hallway_s2_min_brightness, name: "Minimum brightness (long dim)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v11 }
       - type: heading
-        heading: "Multi-Room (the rooms of Toggle Multi-Room)"
+        heading: "Multi-Room"
         heading_style: subtitle
         icon: mdi:home-group
       - {type: tile, entity: input_boolean.sl_living_room_multi_living_room, name: "Living Room", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v6 }
