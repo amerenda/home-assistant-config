@@ -17,6 +17,66 @@ strategy:
         hidden: true
       light.hallway_1:
         hidden: true
+      # Room light cards use the extension path (WO-0430): tap = Room On
+      # (current window scene) or Room Off, as a wall switch press.
+      light.living_room:
+        tap_action: &sl_toggle_living_room
+          action: perform-action
+          perform_action: script.sl_room_toggle
+          data:
+            room: living_room
+        icon_tap_action: *sl_toggle_living_room
+      light.bedroom:
+        tap_action: &sl_toggle_bedroom
+          action: perform-action
+          perform_action: script.sl_room_toggle
+          data:
+            room: bedroom
+        icon_tap_action: *sl_toggle_bedroom
+      light.bathroom:
+        tap_action: &sl_toggle_bathroom
+          action: perform-action
+          perform_action: script.sl_room_toggle
+          data:
+            room: bathroom
+        icon_tap_action: *sl_toggle_bathroom
+      light.kitchen:
+        tap_action: &sl_toggle_kitchen
+          action: perform-action
+          perform_action: script.sl_room_toggle
+          data:
+            room: kitchen
+        icon_tap_action: *sl_toggle_kitchen
+      light.hallway:
+        tap_action: &sl_toggle_hallway
+          action: perform-action
+          perform_action: script.sl_room_toggle
+          data:
+            room: hallway
+        icon_tap_action: *sl_toggle_hallway
+      # The room card switches these bulbs; a bulb card would switch one bulb
+      # directly, outside the window path (WO-0430). lamp_1 stays (own lamp).
+      light.living_room_1:
+        hidden: true
+      light.bedroom_1:
+        hidden: true
+      light.bedroom_2:
+        hidden: true
+      light.kitchen_1:
+        hidden: true
+      light.kitchen_2:
+        hidden: true
+      # Inovelli switch lights: not bulbs (WO-0430)
+      light.living_room_inv_s_1:
+        hidden: true
+      light.bedroom_inv_s_1:
+        hidden: true
+      light.bathroom_inv_s_1:
+        hidden: true
+      light.kitchen_inv_s_1:
+        hidden: true
+      light.hallway_inv_s_1:
+        hidden: true
       # Effect color wheels (packages/sl_effects.yaml): template lights that are
       # always "on" so the color wheel shows. They are not bulbs, so keep them out
       # of this dashboard and the lights-on chip (they stay on Smart Lighting).
@@ -187,6 +247,11 @@ strategy:
     domains:
       _:
         hide_unavailable_entities: true
+      # No strategy "all lights on/off" buttons: they call light.turn_on
+      # directly and skip the window scene (WO-0430). The room light card
+      # does on/off through the extension.
+      light:
+        show_controls: false
       default:
         hidden_domains:
           - calendar
