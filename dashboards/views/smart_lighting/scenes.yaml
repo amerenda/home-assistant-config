@@ -27,6 +27,11 @@ sections:
         features: [{type: select-options}]
         icon: mdi:palette
         grid_options: {columns: 12}
+      # WO-0450: only for a window scene ('<Room> <Window>').
+      - type: markdown
+        content: "**Default scene** for {{ states('select.sl_scene_selected') }}. Restore Default sets its default values."
+        visibility: [{condition: state, entity: binary_sensor.sl_scene_selected_is_default, state: "on"}]
+        grid_options: {columns: 12}
       - type: tile
         entity: script.sl_scene_apply
         name: Apply
@@ -55,6 +60,7 @@ sections:
         icon_tap_action: {action: none}
         grid_options: {columns: 6}
       # WO-0449: only a window scene ('<Room> <Window>') has a default.
+      # WO-0450: the tile shows only for a window scene.
       - type: tile
         entity: script.sl_scene_restore_default
         name: Restore Default
@@ -63,8 +69,9 @@ sections:
         tap_action:
           action: perform-action
           perform_action: script.sl_scene_restore_default
-          confirmation: {text: "Set the bulbs of the selected window scene back to the default values? Only window scenes ('<Room> <Window>') have a default. The cycle flag and the LED stay."}
+          confirmation: {text: "Set the bulbs of this default scene back to their default values? The cycle flag and the LED stay."}
         icon_tap_action: {action: none}
+        visibility: [{condition: state, entity: binary_sensor.sl_scene_selected_is_default, state: "on"}]
         grid_options: {columns: 6}
       - type: tile
         entity: script.sl_scene_save
@@ -96,7 +103,7 @@ sections:
         visibility: [{condition: state, entity: input_boolean.sl_show_save_scene, state: "on"}]
         grid_options: {columns: 6}
       - type: markdown
-        content: "New Scene saves a new scene from the current lights. Edit: adjust the lights below, then Save with the same name. A changed window scene is used at the next light-on in that window. Restore Default: a window scene gets the default values of its room again."
+        content: "New Scene saves a new scene from the current lights. Edit: adjust the lights below, then Save with the same name. A changed default scene is used at the next light-on in its time of day. Restore Default: a default scene gets its default values again."
         grid_options: {columns: 12}
   - type: grid
     visibility: [{condition: state, entity: input_boolean.sl_show_save_scene, state: "on"}]

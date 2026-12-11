@@ -330,7 +330,7 @@ sl_scene_delete:
         payload: "{{ {'name': states('select.sl_scene_selected')} | tojson }}"
 
 sl_scene_restore_default:
-  alias: "SL: Scene - restore the selected window scene to its default"
+  alias: "SL: Scene - restore the selected default scene"
   description: >
     WO-0449. Sets the bulbs of the selected window scene ('<Room> <Window>')
     back to the default window values of its room: the helpers
