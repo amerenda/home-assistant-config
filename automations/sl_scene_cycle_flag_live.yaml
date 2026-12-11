@@ -1,0 +1,28 @@
+alias: "SL: Scene cycle flag applies at once"
+id: sl_scene_cycle_flag_live
+description: >
+  WO-0444. The toggle "In The Switch Scene Cycle" (input_boolean.sl_scene_in_cycle)
+  on the Scene Config tab. For a scene that exists (the name in the form),
+  a change sends zigbee2mqtt/sl/scene/update with the new flag at once, no
+  Save. The cycle of a room is the scenes with this flag on (any scene, also
+  a window scene). A new scene gets the flag on Save. Loading a scene sets the
+  toggle to the stored flag: then the flag does not differ and nothing is sent.
+mode: queued
+trigger:
+  - platform: state
+    entity_id: input_boolean.sl_scene_in_cycle
+    to: ["on", "off"]
+variables:
+  name: "{{ states('input_text.sl_scene_name') | trim }}"
+  flag: "{{ is_state('input_boolean.sl_scene_in_cycle', 'on') }}"
+  scene: >-
+    {{ (state_attr('sensor.sl_scenes', 'scenes') or [])
+       | selectattr('name', 'eq', name) | list | first | default({}) }}
+condition:
+  - condition: template
+    value_template: "{{ scene.name is defined and (scene.in_cycle | default(false)) != flag }}"
+action:
+  - action: mqtt.publish
+    data:
+      topic: zigbee2mqtt/sl/scene/update
+      payload: "{{ {'name': name, 'in_cycle': flag} | tojson }}"
