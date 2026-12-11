@@ -8,6 +8,18 @@ sl_scene_room:
     - Kitchen
     - Hallway
   icon: mdi:floor-plan
+# Room of the Scene Config tab (WO-0444). Not input_select.sl_room_selector: a
+# change here applies a scene, and the other tabs share sl_room_selector.
+sl_scene_config_room:
+  name: "SL: Scene Config Room"
+  options:
+    - All Rooms
+    - Bathroom
+    - Bedroom
+    - Hallway
+    - Kitchen
+    - Living Room
+  icon: mdi:floor-plan
 # Inovelli LED of the scene in the form (WO-0437): No LED = the scene has no LED;
 # a named color of the switch; Custom = the hue of input_number.sl_scene_led_hue.
 sl_scene_led_color:
