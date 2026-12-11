@@ -35,19 +35,6 @@ sections:
           - Smart Bulb Mode: {{ states('switch.sl_inovelli_smart_bulb_mode') }}
         grid_options: {columns: 12}
         visibility: &v2 [{"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "on"}]
-      - type: tile
-        entity: script.sl_push_config
-        name: Push switch config
-        icon: mdi:upload
-        tap_action:
-          action: perform-action
-          perform_action: script.sl_push_config
-          confirmation:
-            text: Send the lighting config and the Inovelli settings to Z2M again?
-        icon_tap_action:
-          action: none
-        grid_options:
-          columns: 12
       - type: markdown
         content: |
           **Room** None: only the all-rooms, Multi-Room and scene actions work.
