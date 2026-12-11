@@ -1,0 +1,189 @@
+# Inovelli switches tab of the Smart Lighting dashboard (WO-0433).
+# Included by dashboards/views/smart_lighting.yaml. Layout rules: skill ha-dashboards.
+# Generated layout: one section for each topic, a heading card first, tile cards,
+# per-room cards shown with a visibility condition on input_select.sl_room_selector.
+# Settings of the selected Inovelli switch (sensor.sl_inovelli_selected,
+# packages/sl_inovelli.yaml): room, buttons, Multi-Room and LED strip.
+title: Inovelli switches
+path: inovelli-switches
+icon: mdi:light-switch
+type: sections
+max_columns: 3
+theme: dean
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: "Switch"
+        heading_style: title
+        icon: mdi:light-switch
+      - {type: tile, entity: select.sl_inovelli_switch, name: "Switch", features: [{"type": "select-options"}], grid_options: {columns: 12}}
+      - {type: tile, entity: input_boolean.sl_switch_settings_locked, name: "Lock settings", icon: mdi:lock, tap_action: {action: toggle}, grid_options: {columns: 12}}
+      - {type: tile, entity: select.sl_inovelli_room, name: "Room", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &v1 [{"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
+      - {type: tile, entity: select.sl_inovelli_button_delay, name: "Button delay", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: number.sl_inovelli_brightness_step, name: "Brightness step (per press)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v1 }
+      - {type: tile, entity: number.sl_inovelli_min_brightness, name: "Minimum brightness", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v1 }
+      - {type: tile, entity: switch.sl_inovelli_smart_bulb_mode, name: "Smart Bulb Mode", tap_action: {action: toggle}, grid_options: {columns: 12}, visibility: *v1 }
+      - type: markdown
+        content: |
+          **Switch** (locked)
+
+          - Room: {{ states('select.sl_inovelli_room') }}
+          - Button delay: {{ states('select.sl_inovelli_button_delay') }}
+          - Brightness step (per press): {{ states('number.sl_inovelli_brightness_step') }}
+          - Minimum brightness: {{ states('number.sl_inovelli_min_brightness') }}
+          - Smart Bulb Mode: {{ states('switch.sl_inovelli_smart_bulb_mode') }}
+        grid_options: {columns: 12}
+        visibility: &v2 [{"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "on"}]
+      - type: tile
+        entity: script.sl_push_config
+        name: Push switch config
+        icon: mdi:upload
+        tap_action:
+          action: perform-action
+          perform_action: script.sl_push_config
+          confirmation:
+            text: Send the lighting config and the Inovelli settings to Z2M again?
+        icon_tap_action:
+          action: none
+        grid_options:
+          columns: 12
+      - type: markdown
+        content: |
+          Paired Inovelli Blue switches show here by themselves. Select a switch, then set its room, its buttons and its LED strip. A switch with no room does only the actions for all rooms, Multi-Room and scenes.
+          **Defaults:** up 1x = room on (window scene), 2x = brightness max, hold = dim up. Down 1x = room off, 2x = brightness min, 3x = all rooms off, hold = dim down. Config 1x = cycle scenes, hold = room on (window scene).
+          **Button delay:** the switch waits this long for a second or third tap before it sends a single tap. Shorter = faster single tap, but harder double and triple taps.
+          **Smart Bulb Mode off:** this switch works as a normal wall switch: the paddle switches the power and its buttons send no actions.
+          **Lock settings:** on = the settings on the Hue switches and Inovelli switches tabs show their values but cannot be changed. Scenes are not locked.
+        grid_options:
+          columns: 12
+  - type: grid
+    cards:
+      - type: heading
+        heading: "Multi-Room"
+        heading_style: title
+        icon: mdi:home-group
+      - type: markdown
+        content: The rooms of the Toggle Multi-Room, Multi-Room On and Multi-Room Off actions of this switch.
+        grid_options:
+          columns: 12
+      - {type: tile, entity: switch.sl_inovelli_multi_living_room, name: "Living Room", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v1 }
+      - {type: tile, entity: switch.sl_inovelli_multi_bedroom, name: "Bedroom", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v1 }
+      - {type: tile, entity: switch.sl_inovelli_multi_bathroom, name: "Bathroom", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v1 }
+      - {type: tile, entity: switch.sl_inovelli_multi_kitchen, name: "Kitchen", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v1 }
+      - {type: tile, entity: switch.sl_inovelli_multi_hallway, name: "Hallway", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v1 }
+      - type: markdown
+        content: |
+          **Multi-Room** (locked)
+
+          - Living Room: {{ states('switch.sl_inovelli_multi_living_room') }}
+          - Bedroom: {{ states('switch.sl_inovelli_multi_bedroom') }}
+          - Bathroom: {{ states('switch.sl_inovelli_multi_bathroom') }}
+          - Kitchen: {{ states('switch.sl_inovelli_multi_kitchen') }}
+          - Hallway: {{ states('switch.sl_inovelli_multi_hallway') }}
+        grid_options: {columns: 12}
+        visibility: *v2
+  - type: grid
+    cards:
+      - type: heading
+        heading: "Buttons"
+        heading_style: title
+        icon: mdi:gesture-tap-button
+      - type: heading
+        heading: "Up (top of the paddle)"
+        heading_style: subtitle
+        icon: mdi:gesture-tap
+      - {type: tile, entity: select.sl_inovelli_up_single, name: "1x", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_inovelli_up_double, name: "2x", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_inovelli_up_triple, name: "3x", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_inovelli_up_held, name: "Hold", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - type: heading
+        heading: "Down (bottom of the paddle)"
+        heading_style: subtitle
+        icon: mdi:gesture-tap
+      - {type: tile, entity: select.sl_inovelli_down_single, name: "1x", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_inovelli_down_double, name: "2x", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_inovelli_down_triple, name: "3x", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_inovelli_down_held, name: "Hold", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - type: heading
+        heading: "Config (small button)"
+        heading_style: subtitle
+        icon: mdi:gesture-tap
+      - {type: tile, entity: select.sl_inovelli_config_single, name: "1x", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_inovelli_config_double, name: "2x", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_inovelli_config_triple, name: "3x", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_inovelli_config_held, name: "Hold", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - type: markdown
+        content: |
+          **Buttons** (locked)
+
+          - Up 1x: {{ states('select.sl_inovelli_up_single') }}
+          - Up 2x: {{ states('select.sl_inovelli_up_double') }}
+          - Up 3x: {{ states('select.sl_inovelli_up_triple') }}
+          - Up Hold: {{ states('select.sl_inovelli_up_held') }}
+          - Down 1x: {{ states('select.sl_inovelli_down_single') }}
+          - Down 2x: {{ states('select.sl_inovelli_down_double') }}
+          - Down 3x: {{ states('select.sl_inovelli_down_triple') }}
+          - Down Hold: {{ states('select.sl_inovelli_down_held') }}
+          - Config 1x: {{ states('select.sl_inovelli_config_single') }}
+          - Config 2x: {{ states('select.sl_inovelli_config_double') }}
+          - Config 3x: {{ states('select.sl_inovelli_config_triple') }}
+          - Config Hold: {{ states('select.sl_inovelli_config_held') }}
+        grid_options: {columns: 12}
+        visibility: *v2
+  - type: grid
+    cards:
+      - type: heading
+        heading: "LED strip"
+        heading_style: title
+        icon: mdi:led-strip-variant
+      - type: heading
+        heading: "When the bulbs are on"
+        heading_style: subtitle
+        icon: mdi:lightbulb-on-outline
+      - {type: tile, entity: switch.sl_inovelli_led_on_level, name: "Show brightness level", icon: mdi:signal-cellular-3, tap_action: {action: toggle}, grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_inovelli_led_on_color, name: "LED color", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: number.sl_inovelli_led_on_brightness, name: "LED brightness", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: *v1 }
+      - type: markdown
+        content: |
+          **When the bulbs are on** (locked)
+
+          - Show brightness level: {{ states('switch.sl_inovelli_led_on_level') }}
+          - LED color: {{ states('select.sl_inovelli_led_on_color') }}
+          - LED brightness: {{ states('number.sl_inovelli_led_on_brightness') }}
+        grid_options: {columns: 12}
+        visibility: *v2
+      - type: heading
+        heading: "When the bulbs are off"
+        heading_style: subtitle
+        icon: mdi:lightbulb-off-outline
+      - {type: tile, entity: switch.sl_inovelli_led_off_level, name: "Show brightness level", icon: mdi:signal-cellular-3, tap_action: {action: toggle}, grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: select.sl_inovelli_led_off_color, name: "LED color", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: number.sl_inovelli_led_off_brightness, name: "LED brightness", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: *v1 }
+      - type: markdown
+        content: |
+          **When the bulbs are off** (locked)
+
+          - Show brightness level: {{ states('switch.sl_inovelli_led_off_level') }}
+          - LED color: {{ states('select.sl_inovelli_led_off_color') }}
+          - LED brightness: {{ states('number.sl_inovelli_led_off_brightness') }}
+        grid_options: {columns: 12}
+        visibility: *v2
+      - type: heading
+        heading: "Color key"
+        heading_style: subtitle
+        icon: mdi:palette
+      - type: markdown
+        content: |
+          LED color **Time window** uses the color of the current window:
+
+          | Window | LED color |
+          |---|---|
+          | Morning | Yellow |
+          | Day | Blue |
+          | Evening | Orange |
+          | Night | Red |
+
+          **Show brightness level** on: the strip shows the average brightness of the room bulbs, from the bottom up. Off: the full strip.
+        grid_options:
+          columns: 12

@@ -4,7 +4,7 @@
 # - sensor.sl_inovelli_config: the store. Attribute "switches" maps the IEEE
 #   address of each switch to its config. HA restores it at each restart. Only
 #   the event sl_inovelli_set {ieee, key, value} changes it.
-# - sensor.sl_inovelli_selected: the switch selected on the Button Config tab
+# - sensor.sl_inovelli_selected: the switch selected on the Inovelli switches tab
 #   (state = IEEE), with its config and the defaults (attribute "config").
 # - The selects, numbers and switches below edit the selected switch.
 # script.sl_push_config sends the store in zigbee2mqtt/sl/config
@@ -35,7 +35,8 @@ template:
             {% set d = trigger.event.data %}
             {% set all = this.attributes.get('switches', {}) if this.attributes is defined else {} %}
             {% set all = all if all is mapping else {} %}
-            {% set keys = ['room_group', 'brightness_step_pct', 'min_brightness_pct', 'multi_room_groups', 'button_delay', 'smart_bulb_mode', 'local_protection', 'buttons_disabled',
+            {% set keys = ['room_group', 'brightness_step_pct', 'min_brightness_pct', 'multi_room_groups', 'button_delay', 'smart_bulb_mode',
+                           'led_on_level', 'led_on_color', 'led_on_brightness', 'led_off_level', 'led_off_color', 'led_off_brightness',
                            'up_single', 'up_double', 'up_triple', 'up_held',
                            'down_single', 'down_double', 'down_triple', 'down_held',
                            'config_single', 'config_double', 'config_triple', 'config_held'] %}
@@ -63,15 +64,18 @@ template:
             {% set m = sw | selectattr('ieee', 'eq', sel) | list %}
             {% set m = m if m else sw[:1] %}
             {{ m[0].name if m else 'none' }}
-          # Defaults: the Hue dimmer defaults (step 5 %, minimum 20 %) and the
-          # Inovelli default button delay. Slots: no value = Default.
+          # Defaults: the Hue dimmer defaults (step 5 %, minimum 20 %), the
+          # Inovelli default button delay and the LED strip defaults (WO-0433).
+          # Slots: no value = Default.
           config: >-
             {% set ieees = (state_attr('sensor.sl_inovelli_switches', 'switches') or []) | map(attribute='ieee') | list %}
             {% set sel = states('input_text.sl_inovelli_selected') %}
             {% set sel = sel if sel in ieees else (ieees[0] if ieees else 'none') %}
             {% set stored = (state_attr('sensor.sl_inovelli_config', 'switches') or {}).get(sel, {}) %}
             {{ dict({'room_group': '', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [],
-                     'button_delay': '500ms', 'smart_bulb_mode': true, 'local_protection': false, 'buttons_disabled': false}, **stored) }}
+                     'button_delay': '500ms', 'smart_bulb_mode': true,
+                     'led_on_level': true, 'led_on_color': 'Time window', 'led_on_brightness': 50,
+                     'led_off_level': false, 'led_off_color': 'Blue', 'led_off_brightness': 15}, **stored) }}
 
   - number:
       - name: "SL: Inovelli Brightness Step"
@@ -340,41 +344,87 @@ template:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: smart_bulb_mode
               value: false
-      # Lock paddle of the selected switch (WO-0413): Inovelli Local Protection.
-      # On = the paddle does not switch the load; its presses run the button slots.
-      - name: "SL: Inovelli Lock Paddle"
-        unique_id: sl_inovelli_local_protection
-        default_entity_id: switch.sl_inovelli_local_protection
-        icon: mdi:lock-outline
-        state: "{{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('local_protection', false) }}"
-        turn_on:
+
+  # LED strip of the selected switch (WO-0433). Two groups: bulbs on and bulbs
+  # off. Each group: show the brightness level (else the full strip), the color
+  # (Time window = the color of the current window, or a static color) and the
+  # brightness (%). The Z2M extension writes them to the switch.
+  - switch:
+      - name: "SL: Inovelli LED On Level"
+        unique_id: sl_inovelli_led_on_level
+        default_entity_id: switch.sl_inovelli_led_on_level
+        icon: mdi:signal-cellular-3
+        state: &sl_inovelli_led_level_state >-
+          {% set key = this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') %}
+          {{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get(key, key == 'led_on_level') }}
+        turn_on: &sl_inovelli_led_level_on
           - event: sl_inovelli_set
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
-              key: local_protection
+              key: "{{ this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') }}"
               value: true
-        turn_off:
+        turn_off: &sl_inovelli_led_level_off
           - event: sl_inovelli_set
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
-              key: local_protection
+              key: "{{ this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') }}"
               value: false
-      # Disable buttons of the selected switch (WO-0416): presses ignored,
-      # paddle locked, LED bar red. HA and the Hue dimmer still switch the light.
-      - name: "SL: Inovelli Disable Buttons"
-        unique_id: sl_inovelli_buttons_disabled
-        default_entity_id: switch.sl_inovelli_buttons_disabled
-        icon: mdi:gesture-tap-button
-        state: "{{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('buttons_disabled', false) }}"
-        turn_on:
+      - name: "SL: Inovelli LED Off Level"
+        unique_id: sl_inovelli_led_off_level
+        default_entity_id: switch.sl_inovelli_led_off_level
+        icon: mdi:signal-cellular-3
+        state: *sl_inovelli_led_level_state
+        turn_on: *sl_inovelli_led_level_on
+        turn_off: *sl_inovelli_led_level_off
+
+  - select:
+      - name: "SL: Inovelli LED On Color"
+        unique_id: sl_inovelli_led_on_color
+        default_entity_id: select.sl_inovelli_led_on_color
+        icon: mdi:palette
+        state: &sl_inovelli_led_color_state >-
+          {% set key = this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') %}
+          {{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get(key, 'Time window' if key == 'led_on_color' else 'Blue') }}
+        options: &sl_inovelli_led_color_options "{{ ['Time window', 'Red', 'Orange', 'Yellow', 'Green', 'Cyan', 'Blue', 'Purple', 'Pink', 'White'] }}"
+        select_option: &sl_inovelli_led_color_select
           - event: sl_inovelli_set
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
-              key: buttons_disabled
-              value: true
-        turn_off:
+              key: "{{ this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') }}"
+              value: "{{ option }}"
+      - name: "SL: Inovelli LED Off Color"
+        unique_id: sl_inovelli_led_off_color
+        default_entity_id: select.sl_inovelli_led_off_color
+        icon: mdi:palette
+        state: *sl_inovelli_led_color_state
+        options: *sl_inovelli_led_color_options
+        select_option: *sl_inovelli_led_color_select
+
+  - number:
+      - name: "SL: Inovelli LED On Brightness"
+        unique_id: sl_inovelli_led_on_brightness
+        default_entity_id: number.sl_inovelli_led_on_brightness
+        icon: mdi:brightness-percent
+        unit_of_measurement: "%"
+        min: 0
+        max: 100
+        step: 5
+        state: &sl_inovelli_led_bright_state >-
+          {% set key = this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') %}
+          {{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get(key, 50 if key == 'led_on_brightness' else 15) }}
+        set_value: &sl_inovelli_led_bright_set
           - event: sl_inovelli_set
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
-              key: buttons_disabled
-              value: false
+              key: "{{ this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') }}"
+              value: "{{ value | int }}"
+      - name: "SL: Inovelli LED Off Brightness"
+        unique_id: sl_inovelli_led_off_brightness
+        default_entity_id: number.sl_inovelli_led_off_brightness
+        icon: mdi:brightness-percent
+        unit_of_measurement: "%"
+        min: 0
+        max: 100
+        step: 5
+        state: *sl_inovelli_led_bright_state
+        set_value: *sl_inovelli_led_bright_set

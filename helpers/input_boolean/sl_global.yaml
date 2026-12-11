@@ -9,6 +9,11 @@ sl_enabled:
 sl_show_button_config:
   name: "SL: Show Button Config"
   icon: mdi:gesture-tap-button
+# Lock settings (WO-0433): on = the setting cards of the Hue switches and
+# Inovelli switches tabs are read-only. Scenes are not locked.
+sl_switch_settings_locked:
+  name: "SL: Lock Switch Settings"
+  icon: mdi:lock
 sl_show_defaults:
   name: "SL: Show Default Templates"
   icon: mdi:tune-variant

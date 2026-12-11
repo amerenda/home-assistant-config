@@ -1,0 +1,18 @@
+alias: "HA: Theme dean is the default (dark)"
+id: ha_default_theme_dean
+description: >
+  WO-0433, skill ha-dashboards. At each HA start and after each automation
+  reload (git-sync runs homeassistant.reload_all), set the default theme to
+  "dean" (themes/dean.yaml, dark colors only). Do not trigger on
+  themes_updated: frontend.set_theme fires it, so the automation loops.
+mode: single
+trigger:
+  - platform: homeassistant
+    event: start
+  - platform: event
+    event_type: automation_reloaded
+action:
+  - service: frontend.set_theme
+    data:
+      name: dean
+      mode: dark
