@@ -415,7 +415,7 @@ strategy:
             card_param: cards
             card:
               type: grid
-              title: Time of Day
+              title: Time of Day Lighting
               columns: 4
               square: false
             filter:
@@ -464,8 +464,8 @@ strategy:
                 {%- endif %}
                 {%- endfor %}
                 {%- if config.sl_list == 'other' %}
-                {%- for s in scenes if s.name not in ns.slots %}
-                {%- set c = {'type': 'custom:mushroom-template-card', 'primary': s.name, 'icon': 'mdi:palette', 'color': 'disabled', 'vertical': true, 'tap_action': {'action': 'perform-action', 'perform_action': 'script.sl_scene_apply_name', 'data': {'name': s.name}}} %}
+                {%- for s in scenes | sort(attribute='name') if s.name not in ns.slots %}
+                {%- set c = {'type': 'custom:mushroom-template-card', 'primary': s.name, 'icon': 'mdi:palette', 'color': 'disabled', 'vertical': false, 'tap_action': {'action': 'perform-action', 'perform_action': 'script.sl_scene_apply_name', 'data': {'name': s.name}}} %}
                 {%- set ns.cards = ns.cards + [dict(c, badge_icon='mdi:check', badge_color='green') if is_active(s) == 'y' else c] %}
                 {%- endfor %}
                 {%- endif %}
@@ -476,19 +476,15 @@ strategy:
             show_empty: false
             card_param: cards
             card:
-              type: grid
+              type: vertical-stack
               title: Scenes
-              columns: 4
-              square: false
             filter:
               template: *sl_scene_buttons_tpl
-          - type: grid
+          - type: vertical-stack
             title: Sensors
-            columns: 2
-            square: false
             cards:
-              - {type: tile, entity: sensor.living_room_t_1_temperature, name: Temperature}
-              - {type: tile, entity: sensor.living_room_t_1_humidity, name: Humidity}
+              - {type: custom:mini-graph-card, entities: [sensor.living_room_t_1_temperature], name: Temperature, icon: mdi:thermometer, animate: true, line_color: green}
+              - {type: custom:mini-graph-card, entities: [sensor.living_room_t_1_humidity], name: Humidity, icon: mdi:water-percent, animate: true, line_color: green}
           - type: conditional
             conditions:
               - entity: switch.living_room_privacy_mode
@@ -529,7 +525,7 @@ strategy:
             card_param: cards
             card:
               type: grid
-              title: Time of Day
+              title: Time of Day Lighting
               columns: 4
               square: false
             filter:
@@ -540,19 +536,15 @@ strategy:
             show_empty: false
             card_param: cards
             card:
-              type: grid
+              type: vertical-stack
               title: Scenes
-              columns: 4
-              square: false
             filter:
               template: *sl_scene_buttons_tpl
-          - type: grid
+          - type: vertical-stack
             title: Sensors
-            columns: 2
-            square: false
             cards:
-              - {type: tile, entity: sensor.kitchen_t_1_temperature, name: Temperature}
-              - {type: tile, entity: sensor.kitchen_t_1_humidity, name: Humidity}
+              - {type: custom:mini-graph-card, entities: [sensor.kitchen_t_1_temperature], name: Temperature, icon: mdi:thermometer, animate: true, line_color: green}
+              - {type: custom:mini-graph-card, entities: [sensor.kitchen_t_1_humidity], name: Humidity, icon: mdi:water-percent, animate: true, line_color: green}
           - type: conditional
             conditions:
               - entity: switch.kitchen_privacy_mode
@@ -593,7 +585,7 @@ strategy:
             card_param: cards
             card:
               type: grid
-              title: Time of Day
+              title: Time of Day Lighting
               columns: 4
               square: false
             filter:
@@ -604,19 +596,15 @@ strategy:
             show_empty: false
             card_param: cards
             card:
-              type: grid
+              type: vertical-stack
               title: Scenes
-              columns: 4
-              square: false
             filter:
               template: *sl_scene_buttons_tpl
-          - type: grid
+          - type: vertical-stack
             title: Sensors
-            columns: 2
-            square: false
             cards:
-              - {type: tile, entity: sensor.bathroom_t_1_temperature, name: Temperature}
-              - {type: tile, entity: sensor.bathroom_t_1_humidity, name: Humidity}
+              - {type: custom:mini-graph-card, entities: [sensor.bathroom_t_1_temperature], name: Temperature, icon: mdi:thermometer, animate: true, line_color: green}
+              - {type: custom:mini-graph-card, entities: [sensor.bathroom_t_1_humidity], name: Humidity, icon: mdi:water-percent, animate: true, line_color: green}
       bedroom:
         name: Bedroom
         icon: mdi:bed
@@ -630,7 +618,7 @@ strategy:
             card_param: cards
             card:
               type: grid
-              title: Time of Day
+              title: Time of Day Lighting
               columns: 4
               square: false
             filter:
@@ -641,19 +629,15 @@ strategy:
             show_empty: false
             card_param: cards
             card:
-              type: grid
+              type: vertical-stack
               title: Scenes
-              columns: 4
-              square: false
             filter:
               template: *sl_scene_buttons_tpl
-          - type: grid
+          - type: vertical-stack
             title: Sensors
-            columns: 2
-            square: false
             cards:
-              - {type: tile, entity: sensor.bedroom_t_1_temperature, name: Temperature}
-              - {type: tile, entity: sensor.bedroom_t_1_humidity, name: Humidity}
+              - {type: custom:mini-graph-card, entities: [sensor.bedroom_t_1_temperature], name: Temperature, icon: mdi:thermometer, animate: true, line_color: green}
+              - {type: custom:mini-graph-card, entities: [sensor.bedroom_t_1_humidity], name: Humidity, icon: mdi:water-percent, animate: true, line_color: green}
           - type: conditional
             conditions:
               - entity: switch.bedroom_privacy_mode
@@ -694,7 +678,7 @@ strategy:
             card_param: cards
             card:
               type: grid
-              title: Time of Day
+              title: Time of Day Lighting
               columns: 4
               square: false
             filter:
@@ -705,10 +689,8 @@ strategy:
             show_empty: false
             card_param: cards
             card:
-              type: grid
+              type: vertical-stack
               title: Scenes
-              columns: 4
-              square: false
             filter:
               template: *sl_scene_buttons_tpl
       # Hide the 'home' area card, but keep the main dashboard view
