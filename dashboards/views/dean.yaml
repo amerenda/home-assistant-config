@@ -295,7 +295,7 @@ strategy:
             sl_window: morning
             primary: Morning
             icon: mdi:weather-sunset-up
-            color: "{{ '#FFB74D' if is_state('sensor.sl_current_window', 'morning') else 'disabled' }}"
+            color: "{{ 'accent' if is_state('sensor.sl_current_window', 'morning') else 'disabled' }}"
             badge_color: green
             badge_icon: &sl_window_active_tpl |-
               {%- macro is_active(s) -%}
@@ -341,7 +341,7 @@ strategy:
             sl_window: day
             primary: Day
             icon: mdi:weather-sunny
-            color: "{{ '#FFB74D' if is_state('sensor.sl_current_window', 'day') else 'disabled' }}"
+            color: "{{ 'accent' if is_state('sensor.sl_current_window', 'day') else 'disabled' }}"
             badge_color: green
             badge_icon: *sl_window_active_tpl
             vertical: true
@@ -354,7 +354,7 @@ strategy:
             sl_window: evening
             primary: Evening
             icon: mdi:weather-sunset-down
-            color: "{{ '#FFB74D' if is_state('sensor.sl_current_window', 'evening') else 'disabled' }}"
+            color: "{{ 'accent' if is_state('sensor.sl_current_window', 'evening') else 'disabled' }}"
             badge_color: green
             badge_icon: *sl_window_active_tpl
             vertical: true
@@ -367,7 +367,7 @@ strategy:
             sl_window: night
             primary: Night
             icon: mdi:weather-night
-            color: "{{ '#FFB74D' if is_state('sensor.sl_current_window', 'night') else 'disabled' }}"
+            color: "{{ 'accent' if is_state('sensor.sl_current_window', 'night') else 'disabled' }}"
             badge_color: green
             badge_icon: *sl_window_active_tpl
             vertical: true
@@ -443,7 +443,7 @@ strategy:
                 {%- set ns = namespace(cards=[]) %}
                 {%- for w in ['morning', 'day', 'evening', 'night'] %}
                 {%- for s in scenes if s.window is defined and s.window == w %}
-                {%- set c = {'type': 'custom:mushroom-template-card', 'primary': w | title, 'icon': icons[w], 'color': '#FFB74D' if w == cur else 'disabled', 'vertical': true, 'tap_action': {'action': 'perform-action', 'perform_action': 'script.sl_scene_apply_name', 'data': {'name': s.name}}} %}
+                {%- set c = {'type': 'custom:mushroom-template-card', 'primary': w | title, 'icon': icons[w], 'color': 'accent' if w == cur else 'disabled', 'vertical': true, 'tap_action': {'action': 'perform-action', 'perform_action': 'script.sl_scene_apply_name', 'data': {'name': s.name}}} %}
                 {%- set ns.cards = ns.cards + [dict(c, badge_icon='mdi:check', badge_color='green') if is_active(s) == 'y' else c] %}
                 {%- endfor %}
                 {%- endfor %}
