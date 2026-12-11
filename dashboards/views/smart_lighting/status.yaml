@@ -1,7 +1,8 @@
-# Status tab of the Smart Lighting dashboard (WO-0406, WO-0434).
+# Status tab of the Smart Lighting dashboard (WO-0406, WO-0434, WO-0451).
 # Included by dashboards/views/smart_lighting.yaml. Layout rules: skill ha-dashboards.
 # Is each Inovelli switch online and does each bulb have power (on the Zigbee network)?
 # Not on/off. Source: binary_sensor.sl_power_<device> (packages/sl_power_status.yaml).
+# Sync section: the Z2M sync values (was the Z2M Sync tab, WO-0451).
 title: Status
 path: status
 icon: mdi:lan-connect
@@ -40,6 +41,24 @@ sections:
       - type: markdown
         content: "🟢 online, 🔴 offline or no power (not on/off). \"for\" counts from the last HA restart at most. Z2M can take up to 10 min to mark a device offline."
         grid_options: {columns: full}
+  - type: grid
+    cards:
+      - type: heading
+        heading: Sync
+        heading_style: title
+        icon: mdi:sync
+      - type: entities
+        show_header_toggle: false
+        grid_options: {columns: 12}
+        entities: [{entity: sensor.sl_z2m_sync_status, name: Sync status}, {type: attribute, entity: sensor.sl_z2m_sync_status, attribute: last_sync, name: Last sync}]
+      - type: tile
+        entity: script.sl_push_config
+        name: Force Sync
+        icon: mdi:sync
+        hide_state: true
+        tap_action: {action: perform-action, perform_action: script.sl_push_config}
+        icon_tap_action: {action: none}
+        grid_options: {columns: 12}
   - type: grid
     cards:
       - type: heading
