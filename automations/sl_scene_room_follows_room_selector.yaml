@@ -1,0 +1,21 @@
+alias: "SL: Scene home room follows the selected room"
+id: sl_scene_room_follows_room_selector
+description: >
+  WO-0443. When a room is selected (input_select.sl_room_selector), the home
+  room of the scene form (input_select.sl_scene_room) becomes that room.
+  All Rooms: no change.
+mode: queued
+trigger:
+  - platform: state
+    entity_id: input_select.sl_room_selector
+condition:
+  - condition: template
+    value_template: >-
+      {{ trigger.to_state is not none
+         and trigger.to_state.state in (state_attr('input_select.sl_scene_room', 'options') or []) }}
+action:
+  - service: input_select.select_option
+    target:
+      entity_id: input_select.sl_scene_room
+    data:
+      option: "{{ trigger.to_state.state }}"
