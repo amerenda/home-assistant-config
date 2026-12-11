@@ -8,12 +8,12 @@ sl_scene_room:
     - Kitchen
     - Hallway
   icon: mdi:floor-plan
-# Inovelli LED of the scene in the form (WO-0437): None = the scene has no LED;
+# Inovelli LED of the scene in the form (WO-0437): No LED = the scene has no LED;
 # a named color of the switch; Custom = the hue of input_number.sl_scene_led_hue.
 sl_scene_led_color:
   name: "SL: Scene Inovelli LED Color"
   options:
-    - None
+    - No LED
     - Red
     - Orange
     - Yellow

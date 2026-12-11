@@ -45,7 +45,7 @@ sl_scene_form_new:
       target:
         entity_id: input_select.sl_scene_led_color
       data:
-        option: "None"
+        option: "No LED"
     - action: input_number.set_value
       target:
         entity_id: input_number.sl_scene_led_hue
@@ -106,7 +106,7 @@ sl_scene_load:
       target:
         entity_id: input_select.sl_scene_led_color
       data:
-        option: "{{ (scene.led | default({})).color | default('None') }}"
+        option: "{{ (scene.led | default({})).color | default('No LED') }}"
     - action: input_number.set_value
       target:
         entity_id: input_number.sl_scene_led_hue
