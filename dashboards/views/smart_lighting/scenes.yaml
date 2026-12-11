@@ -96,6 +96,25 @@ sections:
         name: In the Button 4 cycle of the home room
         tap_action: {action: toggle}
         grid_options: {columns: 12}
+      # Inovelli LED of the scene (WO-0437): the strip of the Inovelli switch of the
+      # home room while this scene is active. None = the switch settings.
+      - type: tile
+        entity: input_select.sl_scene_led_color
+        name: Inovelli LED color
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_number.sl_scene_led_hue
+        name: Inovelli LED custom color (0-255)
+        features: [{type: numeric-input, style: buttons}]
+        grid_options: {columns: 6}
+        visibility: [{condition: state, entity: input_select.sl_scene_led_color, state: Custom}]
+      - type: tile
+        entity: input_number.sl_scene_led_brightness
+        name: Inovelli LED brightness
+        features: [{type: numeric-input, style: buttons}]
+        grid_options: {columns: 6}
+        visibility: [{condition: state, entity: input_select.sl_scene_led_color, state_not: "None"}]
       - type: heading
         heading: Bulbs in the scene (current settings)
         heading_style: subtitle

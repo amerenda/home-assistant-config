@@ -203,16 +203,14 @@ sl_push_config:
              A slot with no value is Default in the extension. #}
           {% set ns_sw = namespace(s=switches) %}
           {% for ieee, c in (state_attr('sensor.sl_inovelli_config', 'switches') or {}).items() %}
-          {# Lock paddle and Disable buttons are removed (WO-0433): stored values are not sent. #}
+          {# Removed settings are not sent: Lock paddle, Disable buttons (WO-0433), the color key (WO-0437). #}
           {% set ns_c = namespace(d={}) %}
-          {% for k, v in c.items() if k not in ['local_protection', 'buttons_disabled'] %}
+          {% for k, v in c.items() if k not in ['local_protection', 'buttons_disabled', 'led_color_morning', 'led_color_day', 'led_color_evening', 'led_color_night', 'led_hue_morning', 'led_hue_day', 'led_hue_evening', 'led_hue_night'] %}
           {% set ns_c.d = dict(ns_c.d, **{k: v}) %}
           {% endfor %}
           {% set full = dict({'room_group': '', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [], 'button_delay': '500ms', 'smart_bulb_mode': true,
-                              'led_on_level': true, 'led_on_color': 'Time window', 'led_on_brightness': 50,
-                              'led_off_level': false, 'led_off_color': 'Blue', 'led_off_brightness': 15,
-                              'led_color_morning': 'Yellow', 'led_color_day': 'Blue', 'led_color_evening': 'Orange', 'led_color_night': 'Red',
-                              'led_hue_morning': 42, 'led_hue_day': 170, 'led_hue_evening': 21, 'led_hue_night': 0}, **ns_c.d) %}
+                              'led_on_level': true, 'led_on_color': 'Scene', 'led_on_scene_brightness': true, 'led_on_brightness': 50,
+                              'led_off_level': false, 'led_off_color': 'Blue', 'led_off_brightness': 15}, **ns_c.d) %}
           {% set ns_sw.s = dict(ns_sw.s, **{ieee: dict(full, type='inovelli')}) %}
           {% endfor %}
           {# Lighting mode (WO-0400). Simple white: input_text, empty = 100 % and 4000 K. #}

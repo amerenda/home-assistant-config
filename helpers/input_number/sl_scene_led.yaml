@@ -1,0 +1,17 @@
+# Inovelli LED of the scene in the form (WO-0437). No "initial": the form scripts
+# set the values (new scene: 170 and 50; edit: the values of the scene).
+sl_scene_led_hue:
+  name: "SL: Scene Inovelli LED Custom Color"
+  min: 0
+  max: 255
+  step: 1
+  mode: box
+  icon: mdi:palette
+sl_scene_led_brightness:
+  name: "SL: Scene Inovelli LED Brightness"
+  min: 0
+  max: 100
+  step: 5
+  mode: box
+  unit_of_measurement: "%"
+  icon: mdi:brightness-percent

@@ -132,19 +132,27 @@ sections:
         heading: "LED strip"
         heading_style: title
         icon: mdi:led-strip-variant
+      - type: markdown
+        content: |
+          **Bulbs on:** the Inovelli LED of the active scene (set it on the Scene Config tab). A fixed **LED color**, or **Brightness from the scene** off, overrides the scene.
+          **Show brightness level** on: the strip shows the average bulb brightness. Off: the full strip.
+        grid_options:
+          columns: 12
       - type: heading
         heading: "When the bulbs are on"
         heading_style: subtitle
         icon: mdi:lightbulb-on-outline
       - {type: tile, entity: switch.sl_inovelli_led_on_level, name: "Show brightness level", icon: mdi:signal-cellular-3, tap_action: {action: toggle}, grid_options: {columns: 12}, visibility: *v1 }
       - {type: tile, entity: select.sl_inovelli_led_on_color, name: "LED color", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
-      - {type: tile, entity: number.sl_inovelli_led_on_brightness, name: "LED brightness", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: switch.sl_inovelli_led_on_scene_brightness, name: "Brightness from the scene", icon: mdi:brightness-auto, tap_action: {action: toggle}, grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: number.sl_inovelli_led_on_brightness, name: "LED brightness", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: &v3 [{"condition": "state", "entity": "switch.sl_inovelli_led_on_scene_brightness", "state": "off"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
       - type: markdown
         content: |
           **When the bulbs are on** (locked)
 
           - Show brightness level: {{ states('switch.sl_inovelli_led_on_level') }}
           - LED color: {{ states('select.sl_inovelli_led_on_color') }}
+          - Brightness from the scene: {{ states('switch.sl_inovelli_led_on_scene_brightness') }}
           - LED brightness: {{ states('number.sl_inovelli_led_on_brightness') }}
         grid_options: {columns: 12}
         visibility: *v2
@@ -162,36 +170,5 @@ sections:
           - Show brightness level: {{ states('switch.sl_inovelli_led_off_level') }}
           - LED color: {{ states('select.sl_inovelli_led_off_color') }}
           - LED brightness: {{ states('number.sl_inovelli_led_off_brightness') }}
-        grid_options: {columns: 12}
-        visibility: *v2
-      - type: heading
-        heading: "Color key"
-        heading_style: subtitle
-        icon: mdi:palette
-      - type: markdown
-        content: |
-          LED color **Time window** uses these colors. **Custom** wheel: 0 red, 21 orange, 42 yellow, 85 green, 127 cyan, 170 blue, 212 violet, 234 pink, 255 white.
-        grid_options:
-          columns: 12
-      - {type: tile, entity: select.sl_inovelli_led_color_morning, name: "Morning", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
-      - {type: tile, entity: number.sl_inovelli_led_hue_morning, name: "Morning custom color (0-255)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: &v3 [{"condition": "state", "entity": "select.sl_inovelli_led_color_morning", "state": "Custom"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
-      - {type: tile, entity: select.sl_inovelli_led_color_day, name: "Day", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
-      - {type: tile, entity: number.sl_inovelli_led_hue_day, name: "Day custom color (0-255)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: &v4 [{"condition": "state", "entity": "select.sl_inovelli_led_color_day", "state": "Custom"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
-      - {type: tile, entity: select.sl_inovelli_led_color_evening, name: "Evening", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
-      - {type: tile, entity: number.sl_inovelli_led_hue_evening, name: "Evening custom color (0-255)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: &v5 [{"condition": "state", "entity": "select.sl_inovelli_led_color_evening", "state": "Custom"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
-      - {type: tile, entity: select.sl_inovelli_led_color_night, name: "Night", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
-      - {type: tile, entity: number.sl_inovelli_led_hue_night, name: "Night custom color (0-255)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: &v6 [{"condition": "state", "entity": "select.sl_inovelli_led_color_night", "state": "Custom"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
-      - type: markdown
-        content: |
-          **Color key** (locked)
-
-          - Morning: {{ states('select.sl_inovelli_led_color_morning') }}
-          - Day: {{ states('select.sl_inovelli_led_color_day') }}
-          - Evening: {{ states('select.sl_inovelli_led_color_evening') }}
-          - Night: {{ states('select.sl_inovelli_led_color_night') }}
-          - Morning custom color: {{ states('number.sl_inovelli_led_hue_morning') }}
-          - Day custom color: {{ states('number.sl_inovelli_led_hue_day') }}
-          - Evening custom color: {{ states('number.sl_inovelli_led_hue_evening') }}
-          - Night custom color: {{ states('number.sl_inovelli_led_hue_night') }}
         grid_options: {columns: 12}
         visibility: *v2
