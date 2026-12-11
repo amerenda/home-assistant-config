@@ -329,6 +329,75 @@ sl_scene_delete:
         topic: zigbee2mqtt/sl/scene/delete
         payload: "{{ {'name': states('select.sl_scene_selected')} | tojson }}"
 
+sl_scene_restore_default:
+  alias: "SL: Scene - restore the selected window scene to its default"
+  description: >
+    WO-0449. Sets the bulbs of the selected window scene ('<Room> <Window>')
+    back to the default window values of its room: the helpers
+    input_number.sl_<room>_<window>_*, the values that the extension seeds
+    from. Each bulb of the room gets the default value. The cycle flag and
+    the Inovelli LED of the scene stay. A custom scene has no default: no
+    change.
+  mode: single
+  sequence:
+    - variables:
+        name: "{{ states('select.sl_scene_selected') }}"
+        scene: >-
+          {{ (state_attr('sensor.sl_scenes', 'scenes') or [])
+             | selectattr('name', 'eq', name) | list | first | default({}) }}
+        # Same bulbs as the rooms in sl_push_config (config.rooms.<Room>.lights).
+        room_bulbs:
+          Living Room: [living_room_1]
+          Bedroom: [bedroom_1, bedroom_2, lamp_1]
+          Bathroom: [bathroom_1]
+          Kitchen: [kitchen_1, kitchen_2]
+          Hallway: [hallway_1]
+    - condition: template
+      value_template: "{{ scene.window is defined and scene.room in room_bulbs }}"
+    # Same rule as the scene macro in sl_push_config: color x/y, else color_temp,
+    # else brightness only.
+    - variables:
+        lights: >-
+          {% set p = 'input_number.sl_' ~ (scene.room | lower | replace(' ', '_')) ~ '_' ~ scene.window %}
+          {% set b = states(p ~ '_brightness') | int(200) %}
+          {% set ct = states(p ~ '_color_temp') %}
+          {% set cx = states(p ~ '_color_x') | float(0) %}
+          {% set cy = states(p ~ '_color_y') | float(0) %}
+          {% if cx > 0 and cy > 0 %}
+          {% set v = {'state': 'ON', 'brightness': b, 'color': {'x': cx, 'y': cy}} %}
+          {% elif ct not in ['unknown', 'unavailable', ''] %}
+          {% set v = {'state': 'ON', 'brightness': b, 'color_temp': ct | int(370)} %}
+          {% else %}
+          {% set v = {'state': 'ON', 'brightness': b} %}
+          {% endif %}
+          {% set ns = namespace(o={}) %}
+          {% for bulb in room_bulbs[scene.room] %}
+          {% set ns.o = dict(ns.o, **{bulb: v}) %}
+          {% endfor %}
+          {{ ns.o }}
+    # A save to a window scene keeps its room and window; the extension pushes
+    # the Zigbee window scene only to the rooms that use it.
+    - action: mqtt.publish
+      data:
+        topic: zigbee2mqtt/sl/scene/save
+        payload: >-
+          {% set p = {'name': scene.name,
+              'room': scene.room,
+              'in_cycle': scene.in_cycle | default(false),
+              'lights': lights} %}
+          {{ (dict(p, led=scene.led) if scene.led is defined and scene.led is mapping else p) | tojson }}
+    # Open form: show the restored values on the form and the bulbs.
+    - if:
+        - condition: state
+          entity_id: input_boolean.sl_show_save_scene
+          state: "on"
+      then:
+        - delay:
+            seconds: 2
+        - action: script.sl_scene_load
+          data:
+            scene_name: "{{ scene.name }}"
+
 sl_scene_toggle_cycle:
   alias: "SL: Scene - cycle flag on or off for the selected scene"
   mode: single
