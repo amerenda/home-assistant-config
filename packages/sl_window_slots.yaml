@@ -1,7 +1,9 @@
-# Window scene slots (WO-0274). One select for each room and window. Options:
-# Default (the room's own window scene) and each scene that is not a window
-# scene. The value is stored in input_text.<same id>; sl_push_config sends it
-# as rooms.<Room>.window_slots.<window>. Do not use YAML merge keys (<<:).
+# Window scene slots (WO-0274, WO-0448). One select for each room and window.
+# Options: the scenes with this room as home room (also its 4 window scenes),
+# A-Z. The room's own window scene ('<Room> <Window>') is stored as '' (the
+# extension default); another scene by its name, in input_text.<same id>.
+# sl_push_config sends it as rooms.<Room>.window_slots.<window>.
+# Do not use YAML merge keys (<<:).
 template:
   - select:
       - name: "SL: Living Room Morning Scene"
@@ -9,17 +11,34 @@ template:
         default_entity_id: select.sl_living_room_slot_morning
         icon: mdi:clock-time-four-outline
         state: &sl_slot_state >-
-          {% set v = states('input_text.' ~ this.entity_id.split('.')[1]) %}
-          {% set names = (state_attr('sensor.sl_scenes', 'scenes') or []) | rejectattr('window', 'defined') | map(attribute='name') | list %}
-          {{ v if v in names else 'Default' }}
+          {% set id = this.entity_id.split('.')[1] %}
+          {% set room = id.split('_slot_')[0][3:] | replace('_', ' ') | title %}
+          {% set w = id.split('_slot_')[1] %}
+          {% set all = state_attr('sensor.sl_scenes', 'scenes') or [] %}
+          {% set own = all | selectattr('window', 'defined') | selectattr('window', 'eq', w) | selectattr('room', 'eq', room) | map(attribute='name') | first | default(room ~ ' ' ~ (w | title)) %}
+          {% set v = states('input_text.' ~ id) %}
+          {{ v if v in (all | map(attribute='name') | list) else own }}
         options: &sl_slot_options >-
-          {{ ['Default'] + ((state_attr('sensor.sl_scenes', 'scenes') or []) | rejectattr('window', 'defined') | map(attribute='name') | list) }}
+          {% set id = this.entity_id.split('.')[1] %}
+          {% set room = id.split('_slot_')[0][3:] | replace('_', ' ') | title %}
+          {% set w = id.split('_slot_')[1] %}
+          {% set all = state_attr('sensor.sl_scenes', 'scenes') or [] %}
+          {% set own = all | selectattr('window', 'defined') | selectattr('window', 'eq', w) | selectattr('room', 'eq', room) | map(attribute='name') | first | default(room ~ ' ' ~ (w | title)) %}
+          {% set v = states('input_text.' ~ id) %}
+          {% set names = all | selectattr('room', 'eq', room) | map(attribute='name') | list %}
+          {% set extra = ([own] if own not in names else []) + ([v] if v in (all | map(attribute='name') | list) and v not in names else []) %}
+          {{ (names + extra) | sort }}
         select_option: &sl_slot_select
           - action: input_text.set_value
             target:
               entity_id: "input_text.{{ this.entity_id.split('.')[1] }}"
             data:
-              value: "{{ '' if option == 'Default' else option }}"
+              value: >-
+                {% set id = this.entity_id.split('.')[1] %}
+                {% set room = id.split('_slot_')[0][3:] | replace('_', ' ') | title %}
+                {% set w = id.split('_slot_')[1] %}
+                {% set own = (state_attr('sensor.sl_scenes', 'scenes') or []) | selectattr('window', 'defined') | selectattr('window', 'eq', w) | selectattr('room', 'eq', room) | map(attribute='name') | first | default(room ~ ' ' ~ (w | title)) %}
+                {{ '' if option == own else option }}
       - name: "SL: Living Room Day Scene"
         unique_id: sl_living_room_slot_day_select
         default_entity_id: select.sl_living_room_slot_day
