@@ -1,7 +1,8 @@
-# Lights tab of the Smart Lighting dashboard (WO-0274, WO-0434).
+# Lights tab of the Smart Lighting dashboard (WO-0274, WO-0434, WO-0439).
 # Included by dashboards/views/smart_lighting.yaml. Layout rules: skill ha-dashboards.
-# Set the lights of a room, back to the window scene, save the lights as a scene.
-# The bulb cards of a room show with a visibility condition on input_select.sl_room_selector.
+# Room on/off (Room On / Room Off path, script.sl_room_toggle), back to the window
+# scene, the bulbs of the room, Save to scene (bulb values only, script.sl_scene_save_lights).
+# Room and bulb cards show with a visibility condition on input_select.sl_room_selector.
 title: Lights
 path: lights
 icon: mdi:lightbulb-group
@@ -21,6 +22,102 @@ sections:
         features: [{type: select-options}]
         icon: mdi:floor-plan
         grid_options: {columns: 12}
+      - type: tile
+        entity: light.living_room
+        name: Living Room
+        tap_action: &sl_toggle_living_room {action: perform-action, perform_action: script.sl_room_toggle, data: {room: living_room}}
+        icon_tap_action: *sl_toggle_living_room
+        hold_action: {action: none}
+        grid_options: {columns: 6}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Living Room, All Rooms]}]
+      - type: tile
+        entity: light.bedroom
+        name: Bedroom
+        tap_action: &sl_toggle_bedroom {action: perform-action, perform_action: script.sl_room_toggle, data: {room: bedroom}}
+        icon_tap_action: *sl_toggle_bedroom
+        hold_action: {action: none}
+        grid_options: {columns: 6}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Bedroom, All Rooms]}]
+      - type: tile
+        entity: light.bathroom
+        name: Bathroom
+        tap_action: &sl_toggle_bathroom {action: perform-action, perform_action: script.sl_room_toggle, data: {room: bathroom}}
+        icon_tap_action: *sl_toggle_bathroom
+        hold_action: {action: none}
+        grid_options: {columns: 6}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Bathroom, All Rooms]}]
+      - type: tile
+        entity: light.kitchen
+        name: Kitchen
+        tap_action: &sl_toggle_kitchen {action: perform-action, perform_action: script.sl_room_toggle, data: {room: kitchen}}
+        icon_tap_action: *sl_toggle_kitchen
+        hold_action: {action: none}
+        grid_options: {columns: 6}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Kitchen, All Rooms]}]
+      - type: tile
+        entity: light.hallway
+        name: Hallway
+        tap_action: &sl_toggle_hallway {action: perform-action, perform_action: script.sl_room_toggle, data: {room: hallway}}
+        icon_tap_action: *sl_toggle_hallway
+        hold_action: {action: none}
+        grid_options: {columns: 6}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Hallway, All Rooms]}]
+      - type: tile
+        entity: script.sl_scene_back_to_window
+        name: Back to window scene
+        icon: mdi:clock-time-four-outline
+        hide_state: true
+        tap_action: {action: perform-action, perform_action: script.sl_scene_back_to_window}
+        icon_tap_action: {action: none}
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_boolean.sl_show_lights_save
+        name: Save to scene
+        icon: mdi:content-save-plus
+        hide_state: true
+        tap_action: {action: perform-action, perform_action: input_boolean.turn_on, target: {entity_id: input_boolean.sl_show_lights_save}}
+        icon_tap_action: {action: none}
+        grid_options: {columns: 6}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state_not: All Rooms}]
+  - type: grid
+    visibility:
+      - {condition: state, entity: input_boolean.sl_show_lights_save, state: "on"}
+      - {condition: state, entity: input_select.sl_room_selector, state_not: All Rooms}
+    cards:
+      - type: heading
+        heading: Save to scene
+        heading_style: title
+        icon: mdi:content-save-plus
+      - type: tile
+        entity: input_text.sl_lights_scene_name
+        name: Scene name
+        icon: mdi:form-textbox
+        grid_options: {columns: 12}
+      - type: tile
+        entity: script.sl_scene_save_lights
+        name: Save
+        icon: mdi:content-save
+        hide_state: true
+        tap_action:
+          action: perform-action
+          perform_action: script.sl_scene_save_lights
+          confirmation: {text: "Save the bulb values to this scene? The LED, cycle flag and effects of an existing scene stay."}
+        icon_tap_action: {action: none}
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_boolean.sl_show_lights_save
+        name: Cancel
+        icon: mdi:close
+        hide_state: true
+        tap_action: {action: perform-action, perform_action: input_boolean.turn_off, target: {entity_id: input_boolean.sl_show_lights_save}}
+        icon_tap_action: {action: none}
+        grid_options: {columns: 6}
+  - type: grid
+    cards:
+      - type: heading
+        heading: Bulbs
+        heading_style: title
+        icon: mdi:lightbulb
       - type: heading
         heading: Living Room
         heading_style: subtitle
@@ -121,128 +218,3 @@ sections:
         offClickAction: hue-screen
         grid_options: {columns: 12}
         visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Hallway, All Rooms]}]
-  - type: grid
-    cards:
-      - type: heading
-        heading: Scenes
-        heading_style: title
-        icon: mdi:palette
-      - type: tile
-        entity: script.sl_scene_back_to_window
-        name: Back to window scene
-        icon: mdi:clock-time-four-outline
-        hide_state: true
-        tap_action: {action: perform-action, perform_action: script.sl_scene_back_to_window}
-        icon_tap_action: {action: none}
-        grid_options: {columns: 6}
-      - type: tile
-        entity: script.sl_scene_form_new
-        name: Save as scene
-        icon: mdi:content-save-plus
-        hide_state: true
-        tap_action: {action: perform-action, perform_action: script.sl_scene_form_new}
-        icon_tap_action: {action: none}
-        grid_options: {columns: 6}
-  - type: grid
-    visibility: [{condition: state, entity: input_boolean.sl_show_save_scene, state: "on"}]
-    cards:
-      - type: heading
-        heading: Save scene
-        heading_style: title
-        icon: mdi:content-save-plus
-      - type: tile
-        entity: input_text.sl_scene_name
-        name: Name
-        icon: mdi:form-textbox
-        grid_options: {columns: 12}
-      - type: tile
-        entity: input_select.sl_scene_room
-        name: Home room (the scene shows in this room)
-        features: [{type: select-options}]
-        grid_options: {columns: 12}
-      - type: tile
-        entity: input_boolean.sl_scene_in_cycle
-        name: In the Button 4 cycle of the home room
-        tap_action: {action: toggle}
-        grid_options: {columns: 12}
-      # Inovelli LED of the scene (WO-0437): the strip of the Inovelli switch of the
-      # home room while this scene is active. No LED = the switch settings.
-      - type: tile
-        entity: input_select.sl_scene_led_color
-        name: Inovelli LED color
-        features: [{type: select-options}]
-        grid_options: {columns: 12}
-      - type: tile
-        entity: input_number.sl_scene_led_hue
-        name: Inovelli LED custom color (0-255)
-        features: [{type: numeric-input, style: buttons}]
-        grid_options: {columns: 6}
-        visibility: [{condition: state, entity: input_select.sl_scene_led_color, state: Custom}]
-      - type: tile
-        entity: input_number.sl_scene_led_brightness
-        name: Inovelli LED brightness
-        features: [{type: numeric-input, style: buttons}]
-        grid_options: {columns: 6}
-        visibility: [{condition: state, entity: input_select.sl_scene_led_color, state_not: "No LED"}]
-      - type: heading
-        heading: Bulbs in the scene (current settings)
-        heading_style: subtitle
-      - type: tile
-        entity: input_boolean.sl_scene_bulb_living_room_1
-        name: Living Room
-        tap_action: {action: toggle}
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_boolean.sl_scene_bulb_bedroom_1
-        name: Bedroom 1
-        tap_action: {action: toggle}
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_boolean.sl_scene_bulb_bedroom_2
-        name: Bedroom 2
-        tap_action: {action: toggle}
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_boolean.sl_scene_bulb_lamp_1
-        name: Bedroom Lamp
-        tap_action: {action: toggle}
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_boolean.sl_scene_bulb_bathroom_1
-        name: Bathroom
-        tap_action: {action: toggle}
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_boolean.sl_scene_bulb_kitchen_1
-        name: Kitchen 1
-        tap_action: {action: toggle}
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_boolean.sl_scene_bulb_kitchen_2
-        name: Kitchen 2
-        tap_action: {action: toggle}
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_boolean.sl_scene_bulb_hallway_1
-        name: Hallway
-        tap_action: {action: toggle}
-        grid_options: {columns: 6}
-      - type: tile
-        entity: script.sl_scene_save
-        name: Save
-        icon: mdi:content-save
-        hide_state: true
-        tap_action:
-          action: perform-action
-          perform_action: script.sl_scene_save
-          confirmation: {text: "Save the current settings of the checked bulbs as this scene? A scene with the same name is replaced."}
-        icon_tap_action: {action: none}
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_boolean.sl_show_save_scene
-        name: Cancel
-        icon: mdi:close
-        hide_state: true
-        tap_action: {action: perform-action, perform_action: input_boolean.turn_off, target: {entity_id: input_boolean.sl_show_save_scene}}
-        icon_tap_action: {action: none}
-        grid_options: {columns: 6}
