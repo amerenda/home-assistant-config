@@ -55,15 +55,6 @@ sections:
         icon_tap_action: {action: none}
         grid_options: {columns: 6}
       - type: tile
-        entity: script.sl_scene_form_new
-        name: New Scene
-        icon: mdi:plus
-        hide_state: true
-        tap_action: {action: perform-action, perform_action: script.sl_scene_form_new}
-        icon_tap_action: {action: none}
-        visibility: [{condition: state, entity: input_boolean.sl_show_save_scene, state: "off"}]
-        grid_options: {columns: 6}
-      - type: tile
         entity: script.sl_scene_save
         name: Save
         icon: mdi:content-save
@@ -76,6 +67,14 @@ sections:
         visibility: [{condition: state, entity: input_boolean.sl_show_save_scene, state: "on"}]
         grid_options: {columns: 6}
       - type: tile
+        entity: script.sl_scene_form_new
+        name: New Scene
+        icon: mdi:plus
+        hide_state: true
+        tap_action: {action: perform-action, perform_action: script.sl_scene_form_new}
+        icon_tap_action: {action: none}
+        grid_options: {columns: 6}
+      - type: tile
         entity: input_boolean.sl_show_save_scene
         name: Cancel
         icon: mdi:close
@@ -83,7 +82,7 @@ sections:
         tap_action: {action: perform-action, perform_action: input_boolean.turn_off, target: {entity_id: input_boolean.sl_show_save_scene}}
         icon_tap_action: {action: none}
         visibility: [{condition: state, entity: input_boolean.sl_show_save_scene, state: "on"}]
-        grid_options: {columns: 12}
+        grid_options: {columns: 6}
       - type: markdown
         content: "New Scene saves a new scene from the current lights. Edit: adjust the lights below, then Save with the same name. A changed window scene is used at the next light-on in that window."
         grid_options: {columns: 12}
