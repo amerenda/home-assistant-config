@@ -12,7 +12,7 @@ sl_scene_form_new:
   mode: single
   sequence:
     - variables:
-        room: "{{ states('input_select.sl_room_selector') }}"
+        room: "{{ states('input_select.sl_scene_config_room') }}"
         room_bulbs:
           Living Room: [living_room_1]
           Bedroom: [bedroom_1, bedroom_2, lamp_1]

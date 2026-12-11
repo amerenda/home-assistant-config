@@ -1,21 +1,42 @@
-alias: "SL: Scene home room follows the selected room"
+alias: "SL: Scene Config room change loads a scene of that room"
 id: sl_scene_room_follows_room_selector
 description: >
-  WO-0443. When a room is selected (input_select.sl_room_selector), the home
-  room of the scene form (input_select.sl_scene_room) becomes that room.
+  WO-0443, WO-0444. A room selected on the Scene Config tab
+  (input_select.sl_scene_config_room) becomes the home room of the scene form
+  (input_select.sl_scene_room), and the scene that the Scene select shows for
+  that room is loaded (script.sl_scene_load: applied to its bulbs, form filled).
   All Rooms: no change.
-mode: queued
+mode: restart
 trigger:
   - platform: state
-    entity_id: input_select.sl_room_selector
+    entity_id: input_select.sl_scene_config_room
 condition:
   - condition: template
     value_template: >-
       {{ trigger.to_state is not none
          and trigger.to_state.state in (state_attr('input_select.sl_scene_room', 'options') or []) }}
 action:
+  - variables:
+      room: "{{ trigger.to_state.state }}"
+      # Same choice as select.sl_scene_selected: the stored scene if it is in
+      # this room, else the first scene of the room.
+      name: >-
+        {% set names = (state_attr('sensor.sl_scenes', 'scenes') or [])
+           | selectattr('room', 'eq', room) | map(attribute='name') | list %}
+        {% set stored = states('input_text.sl_scene_selected') %}
+        {{ stored if stored in names else (names[0] if names else '') }}
   - service: input_select.select_option
     target:
       entity_id: input_select.sl_scene_room
     data:
-      option: "{{ trigger.to_state.state }}"
+      option: "{{ room }}"
+  - condition: template
+    value_template: "{{ name != '' }}"
+  - service: input_text.set_value
+    target:
+      entity_id: input_text.sl_scene_selected
+    data:
+      value: "{{ name }}"
+  - service: script.sl_scene_load
+    data:
+      scene_name: "{{ name }}"
