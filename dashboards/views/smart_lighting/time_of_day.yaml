@@ -1,0 +1,193 @@
+# Time Of Day Lighting tab of the Smart Lighting dashboard (WO-0447).
+# Included by dashboards/views/smart_lighting.yaml. Layout rules: skill ha-dashboards.
+# The scene of each time window of a room (select.sl_<room>_slot_<window>,
+# packages/sl_window_slots.yaml). Room cards show with a visibility condition
+# on input_select.sl_room_selector (All Rooms: each room).
+title: Time Of Day Lighting
+path: time-of-day
+icon: mdi:theme-light-dark
+type: sections
+max_columns: 3
+theme: dean
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: Room
+        heading_style: title
+        icon: mdi:floor-plan
+      - type: tile
+        entity: input_select.sl_room_selector
+        name: Room
+        features: [{type: select-options}]
+        icon: mdi:floor-plan
+        grid_options: {columns: 12}
+      - type: markdown
+        content: "**Default:** the scene '<Room> <Window>'. Edit it on the Scene Config tab."
+        grid_options: {columns: 12}
+  - type: grid
+    cards:
+      - type: heading
+        heading: Time of day scenes
+        heading_style: title
+        icon: mdi:theme-light-dark
+      - type: heading
+        heading: Living Room
+        heading_style: subtitle
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: All Rooms}]
+      - type: tile
+        entity: select.sl_living_room_slot_morning
+        name: Morning
+        icon: mdi:weather-sunset-up
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Living Room, All Rooms]}]
+      - type: tile
+        entity: select.sl_living_room_slot_day
+        name: Day
+        icon: mdi:weather-sunny
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Living Room, All Rooms]}]
+      - type: tile
+        entity: select.sl_living_room_slot_evening
+        name: Evening
+        icon: mdi:weather-sunset-down
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Living Room, All Rooms]}]
+      - type: tile
+        entity: select.sl_living_room_slot_night
+        name: Night
+        icon: mdi:weather-night
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Living Room, All Rooms]}]
+      - type: heading
+        heading: Bedroom
+        heading_style: subtitle
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: All Rooms}]
+      - type: tile
+        entity: select.sl_bedroom_slot_morning
+        name: Morning
+        icon: mdi:weather-sunset-up
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Bedroom, All Rooms]}]
+      - type: tile
+        entity: select.sl_bedroom_slot_day
+        name: Day
+        icon: mdi:weather-sunny
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Bedroom, All Rooms]}]
+      - type: tile
+        entity: select.sl_bedroom_slot_evening
+        name: Evening
+        icon: mdi:weather-sunset-down
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Bedroom, All Rooms]}]
+      - type: tile
+        entity: select.sl_bedroom_slot_night
+        name: Night
+        icon: mdi:weather-night
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Bedroom, All Rooms]}]
+      - type: heading
+        heading: Bathroom
+        heading_style: subtitle
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: All Rooms}]
+      - type: tile
+        entity: select.sl_bathroom_slot_morning
+        name: Morning
+        icon: mdi:weather-sunset-up
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Bathroom, All Rooms]}]
+      - type: tile
+        entity: select.sl_bathroom_slot_day
+        name: Day
+        icon: mdi:weather-sunny
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Bathroom, All Rooms]}]
+      - type: tile
+        entity: select.sl_bathroom_slot_evening
+        name: Evening
+        icon: mdi:weather-sunset-down
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Bathroom, All Rooms]}]
+      - type: tile
+        entity: select.sl_bathroom_slot_night
+        name: Night
+        icon: mdi:weather-night
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Bathroom, All Rooms]}]
+      - type: heading
+        heading: Kitchen
+        heading_style: subtitle
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: All Rooms}]
+      - type: tile
+        entity: select.sl_kitchen_slot_morning
+        name: Morning
+        icon: mdi:weather-sunset-up
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Kitchen, All Rooms]}]
+      - type: tile
+        entity: select.sl_kitchen_slot_day
+        name: Day
+        icon: mdi:weather-sunny
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Kitchen, All Rooms]}]
+      - type: tile
+        entity: select.sl_kitchen_slot_evening
+        name: Evening
+        icon: mdi:weather-sunset-down
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Kitchen, All Rooms]}]
+      - type: tile
+        entity: select.sl_kitchen_slot_night
+        name: Night
+        icon: mdi:weather-night
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Kitchen, All Rooms]}]
+      - type: heading
+        heading: Hallway
+        heading_style: subtitle
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: All Rooms}]
+      - type: tile
+        entity: select.sl_hallway_slot_morning
+        name: Morning
+        icon: mdi:weather-sunset-up
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Hallway, All Rooms]}]
+      - type: tile
+        entity: select.sl_hallway_slot_day
+        name: Day
+        icon: mdi:weather-sunny
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Hallway, All Rooms]}]
+      - type: tile
+        entity: select.sl_hallway_slot_evening
+        name: Evening
+        icon: mdi:weather-sunset-down
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Hallway, All Rooms]}]
+      - type: tile
+        entity: select.sl_hallway_slot_night
+        name: Night
+        icon: mdi:weather-night
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: [Hallway, All Rooms]}]
