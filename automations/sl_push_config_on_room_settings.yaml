@@ -1,0 +1,46 @@
+alias: "SL: Push Z2M config when the house mode or a room setting changes"
+id: sl_push_config_on_room_settings
+description: >
+  House mode, the room settings (Smart Lighting Config tab) and the Hue dimmer
+  settings reach the Z2M extension only in zigbee2mqtt/sl/config. Push the
+  config 2 s after the last change (restart: a series of +/- presses makes one push).
+mode: restart
+trigger:
+  - platform: state
+    entity_id:
+      - input_select.sl_house_mode
+      - input_boolean.sl_living_room_motion_night
+      - input_boolean.sl_living_room_auto_transition
+      - input_boolean.sl_living_room_smooth_transition
+      - input_number.sl_living_room_smooth_transition_duration
+      - input_boolean.sl_bedroom_motion_night
+      - input_boolean.sl_bedroom_auto_transition
+      - input_boolean.sl_bedroom_smooth_transition
+      - input_number.sl_bedroom_smooth_transition_duration
+      - input_boolean.sl_bathroom_motion_night
+      - input_boolean.sl_bathroom_auto_transition
+      - input_boolean.sl_bathroom_smooth_transition
+      - input_number.sl_bathroom_smooth_transition_duration
+      - input_boolean.sl_kitchen_motion_night
+      - input_boolean.sl_kitchen_auto_transition
+      - input_boolean.sl_kitchen_smooth_transition
+      - input_number.sl_kitchen_smooth_transition_duration
+      - input_boolean.sl_hallway_motion_night
+      - input_boolean.sl_hallway_auto_transition
+      - input_boolean.sl_hallway_smooth_transition
+      - input_number.sl_hallway_smooth_transition_duration
+      - input_number.sl_living_room_brightness_step
+      - input_number.sl_living_room_min_brightness
+      - input_number.sl_bedroom_brightness_step
+      - input_number.sl_bedroom_min_brightness
+      - input_number.sl_bathroom_brightness_step
+      - input_number.sl_bathroom_min_brightness
+      - input_number.sl_kitchen_brightness_step
+      - input_number.sl_kitchen_min_brightness
+      - input_number.sl_hallway_brightness_step
+      - input_number.sl_hallway_min_brightness
+      - input_number.sl_hallway_s2_brightness_step
+      - input_number.sl_hallway_s2_min_brightness
+action:
+  - delay: {seconds: 2}
+  - service: script.sl_push_config
