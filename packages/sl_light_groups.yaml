@@ -12,7 +12,7 @@
 #   "fixtures" is one of them, each name matches ^[a-z][a-z0-9_]*$ and is not
 #   "all", each bulb of the room is in exactly one group.
 # - sensor.sl_light_group_selected, the selects and the switch below edit the
-#   light groups of the room in input_select.sl_room_selector (Hue switches tab).
+#   light groups of the room in input_select.sl_room_selector (Light Groups tab).
 # - select.sl_<switch>_target: the target of each Hue switch (stored in
 #   input_text.sl_<switch>_target, helpers/input_text/sl_switch_targets.yaml).
 # - select.sl_bedroom_dial_b<n>_<short|long>: the button actions of the Tap Dial
