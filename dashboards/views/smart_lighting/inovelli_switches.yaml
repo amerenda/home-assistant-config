@@ -68,6 +68,28 @@ sections:
   - type: grid
     cards:
       - type: heading
+        heading: "Switch to bulbs (binding)"
+        heading_style: title
+        icon: mdi:link-variant
+      - {type: tile, entity: switch.sl_inovelli_bound, name: "Bound to the room bulbs", icon: mdi:link-variant, tap_action: {action: toggle}, grid_options: {columns: 12}, visibility: *v1 }
+      - type: markdown
+        content: |
+          **Switch to bulbs** (locked)
+
+          - Bound to the room bulbs: {{ states('switch.sl_inovelli_bound') }}
+        grid_options: {columns: 12}
+        visibility: *v2
+      - type: markdown
+        content: |
+          **Bound** on: the switch sends On (up 1x), Off (down 1x) and the hold dim directly to the bulbs of its room. They work with Home Assistant and Zigbee2MQTT down.
+          The slots Up 1x, Down 1x, Up Hold and Down Hold are then not used. Up 1x always turns the room on (no house mode gate).
+          The light comes on with the scene of the time window. The other buttons and scenes work as before.
+          **Bound** off: each press goes through Zigbee2MQTT, as before.
+        grid_options:
+          columns: 12
+  - type: grid
+    cards:
+      - type: heading
         heading: "Buttons"
         heading_style: title
         icon: mdi:gesture-tap-button

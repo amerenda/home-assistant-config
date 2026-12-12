@@ -35,7 +35,7 @@ template:
             {% set d = trigger.event.data %}
             {% set all = this.attributes.get('switches', {}) if this.attributes is defined else {} %}
             {% set all = all if all is mapping else {} %}
-            {% set keys = ['room_group', 'brightness_step_pct', 'min_brightness_pct', 'multi_room_groups', 'button_delay', 'smart_bulb_mode',
+            {% set keys = ['room_group', 'brightness_step_pct', 'min_brightness_pct', 'multi_room_groups', 'button_delay', 'smart_bulb_mode', 'bound',
                            'led_on_level', 'led_on_color', 'led_on_brightness', 'led_off_level', 'led_off_color', 'led_off_brightness',
                            'led_on_scene_brightness',
                            'up_single', 'up_double', 'up_triple', 'up_held',
@@ -74,7 +74,7 @@ template:
             {% set sel = sel if sel in ieees else (ieees[0] if ieees else 'none') %}
             {% set stored = (state_attr('sensor.sl_inovelli_config', 'switches') or {}).get(sel, {}) %}
             {{ dict({'room_group': '', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [],
-                     'button_delay': '500ms', 'smart_bulb_mode': true,
+                     'button_delay': '500ms', 'smart_bulb_mode': true, 'bound': false,
                      'led_on_level': true, 'led_on_color': 'Scene', 'led_on_scene_brightness': true, 'led_on_brightness': 50,
                      'led_off_level': false, 'led_off_color': 'Blue', 'led_off_brightness': 15}, **stored) }}
 
@@ -344,6 +344,30 @@ template:
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: smart_bulb_mode
+              value: false
+
+  # Bound (WO-0445): the selected switch is bound to the Zigbee group of its room.
+  # The switch then sends On, Off and the hold dim directly to the bulbs, so the
+  # room works with HA, Zigbee2MQTT and MQTT down. The Z2M extension makes the
+  # binding and keeps the window values in the bulbs while they are off.
+  # Off (default): the switch works as before (each press goes through the extension).
+  - switch:
+      - name: "SL: Inovelli Bound"
+        unique_id: sl_inovelli_bound
+        default_entity_id: switch.sl_inovelli_bound
+        icon: mdi:link-variant
+        state: "{{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('bound', false) }}"
+        turn_on:
+          - event: sl_inovelli_set
+            event_data:
+              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
+              key: bound
+              value: true
+        turn_off:
+          - event: sl_inovelli_set
+            event_data:
+              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
+              key: bound
               value: false
 
   # LED strip of the selected switch (WO-0433, WO-0437). Two groups: bulbs on

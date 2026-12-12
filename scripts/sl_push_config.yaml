@@ -208,7 +208,7 @@ sl_push_config:
           {% for k, v in c.items() if k not in ['local_protection', 'buttons_disabled', 'led_color_morning', 'led_color_day', 'led_color_evening', 'led_color_night', 'led_hue_morning', 'led_hue_day', 'led_hue_evening', 'led_hue_night'] %}
           {% set ns_c.d = dict(ns_c.d, **{k: v}) %}
           {% endfor %}
-          {% set full = dict({'room_group': '', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [], 'button_delay': '500ms', 'smart_bulb_mode': true,
+          {% set full = dict({'room_group': '', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [], 'button_delay': '500ms', 'smart_bulb_mode': true, 'bound': false,
                               'led_on_level': true, 'led_on_color': 'Scene', 'led_on_scene_brightness': true, 'led_on_brightness': 50,
                               'led_off_level': false, 'led_off_color': 'Blue', 'led_off_brightness': 15}, **ns_c.d) %}
           {% set ns_sw.s = dict(ns_sw.s, **{ieee: dict(full, type='inovelli')}) %}
