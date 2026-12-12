@@ -1,0 +1,53 @@
+# Light Groups tab of the Smart Lighting dashboard (WO-0463, parent WO-0457).
+# Included by dashboards/views/smart_lighting.yaml. Layout rules: skill ha-dashboards.
+# Generated layout: one section for each topic, a heading card first, tile cards.
+# The light groups of the room in input_select.sl_room_selector
+# (sensor.sl_light_groups, packages/sl_light_groups.yaml). The target of each
+# switch stays on the Hue switches and Inovelli switches tabs.
+title: Light Groups
+path: light-groups
+icon: mdi:lightbulb-group
+type: sections
+max_columns: 3
+theme: dean
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: "Room"
+        heading_style: title
+        icon: mdi:floor-plan
+      - {type: tile, entity: input_select.sl_room_selector, name: "Room", features: [{"type": "select-options"}], grid_options: {columns: 12}}
+      - {type: tile, entity: input_boolean.sl_switch_settings_locked, name: "Lock settings", icon: mdi:lock, tap_action: {action: toggle}, grid_options: {columns: 12}}
+  - type: grid
+    visibility: [{condition: state, entity: input_select.sl_room_selector, state_not: "All Rooms"}]
+    cards:
+      - type: heading
+        heading: "Light groups"
+        heading_style: title
+        icon: mdi:lightbulb-group
+      - type: markdown
+        content: |
+          {% set r = (state_attr('sensor.sl_light_groups', 'rooms') or {}).get(states('input_select.sl_room_selector'), {}) %}
+          {% set off = r.get('windows_off') or [] %}
+          | Group | Bulbs | Time windows |
+          |---|---|---|
+          {% for g, bulbs in (r.get('groups') or {}).items() -%}
+          | **{{ g }}** | {{ bulbs | join(', ') if bulbs else '(no bulbs)' }} | {{ 'off' if g in off else 'on' }} |
+          {% endfor %}
+        grid_options: {columns: 12}
+      - {type: tile, entity: select.sl_light_group, name: "Group", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &vlg [{"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
+      - {type: tile, entity: switch.sl_light_group_windows, name: "Time windows of the group", icon: mdi:clock-time-four-outline, tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *vlg }
+      - {type: tile, entity: script.sl_light_group_remove, name: "Remove the group", icon: mdi:delete, hide_state: true, tap_action: {action: perform-action, perform_action: script.sl_light_group_remove, confirmation: {text: "Remove the selected group? Only an empty group that no switch controls can be removed."}}, icon_tap_action: {action: none}, grid_options: {columns: 6}, visibility: *vlg }
+      - {type: tile, entity: select.sl_light_group_bulb, name: "Bulb", features: [{"type": "select-options"}], grid_options: {columns: 6}, visibility: *vlg }
+      - {type: tile, entity: select.sl_light_group_bulb_group, name: "Group of the bulb", features: [{"type": "select-options"}], grid_options: {columns: 6}, visibility: *vlg }
+      - {type: tile, entity: input_text.sl_light_group_new, name: "New group name", icon: mdi:form-textbox, grid_options: {columns: 6}, visibility: *vlg }
+      - {type: tile, entity: script.sl_light_group_add, name: "Add the group", icon: mdi:plus, hide_state: true, tap_action: {action: perform-action, perform_action: script.sl_light_group_add}, icon_tap_action: {action: none}, grid_options: {columns: 6}, visibility: *vlg }
+      - type: markdown
+        content: |
+          Each bulb is in one group. **fixtures** is in each room. A switch controls its **Target**: all groups of the room, or one group.
+          Scenes, window scenes and Cycle Scenes always use the full room.
+          **Time windows** off: the bulbs of the group come on at their last values (no window scenes, no fade). Named scenes still set them.
+          Group names: lower case letters, digits and "_". A room has 8 groups at most.
+        grid_options:
+          columns: 12

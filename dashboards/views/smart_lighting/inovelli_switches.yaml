@@ -38,7 +38,7 @@ sections:
       - type: markdown
         content: |
           **Room** None: only the all-rooms, Multi-Room and scene actions work.
-          **Target:** the light groups of the room that the switch controls (all, or fixtures with an other group). Light groups: Hue switches tab.
+          **Target:** the light groups of the room that the switch controls (all, or fixtures with an other group). Light groups: Light Groups tab.
           **Button delay:** shorter = faster 1x, harder 2x and 3x.
           Each switch stays in Smart Bulb Mode: the paddle does not switch the bulb power.
           **Lock settings:** locks the Hue and Inovelli tabs. Scenes stay unlocked.

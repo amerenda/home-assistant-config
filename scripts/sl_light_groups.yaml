@@ -1,5 +1,5 @@
 # Light groups (WO-0461). Add and remove a group of the room in
-# input_select.sl_room_selector (Hue switches tab). The store is
+# input_select.sl_room_selector (Light Groups tab). The store is
 # sensor.sl_light_groups (packages/sl_light_groups.yaml); these scripts only
 # send the event sl_light_groups_set. A refused change makes a notification.
 
