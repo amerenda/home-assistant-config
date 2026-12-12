@@ -1,0 +1,36 @@
+# Smart Lighting - target of each Hue switch (WO-0461): the light groups of its
+# room that the switch controls (Room On, Toggle Room, Power Off Room, the
+# brightness actions and the hold dim). The value is "all" or a comma list of
+# group names ("lamps", "fixtures,lamps"). Empty = Default: "all" for a Hue
+# dimmer, "lamps" for the Tap Dial bedroom_h_dim_1. No "initial": HA keeps the
+# value at a restart. The dashboard shows select.<same id>
+# (packages/sl_light_groups.yaml). script.sl_push_config sends the target.
+# Inovelli switches: key "target" of sensor.sl_inovelli_config.
+sl_living_room_target:
+  name: "SL: LR Target (stored)"
+  min: 0
+  max: 100
+sl_bedroom_target:
+  name: "SL: BR Target (stored)"
+  min: 0
+  max: 100
+sl_bathroom_target:
+  name: "SL: BA Target (stored)"
+  min: 0
+  max: 100
+sl_kitchen_target:
+  name: "SL: KI Target (stored)"
+  min: 0
+  max: 100
+sl_hallway_target:
+  name: "SL: HL Target (stored)"
+  min: 0
+  max: 100
+sl_hallway_s2_target:
+  name: "SL: HL-S2 Target (stored)"
+  min: 0
+  max: 100
+sl_bedroom_dial_target:
+  name: "SL: BR Dial Target (stored)"
+  min: 0
+  max: 100

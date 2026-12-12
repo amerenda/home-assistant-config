@@ -3,6 +3,9 @@
 # Generated layout: one section for each topic, a heading card first, tile cards,
 # per-room cards shown with a visibility condition on input_select.sl_room_selector.
 # Settings of the Hue dimmers only. Window scenes: Time Of Day Lighting tab (WO-0447).
+# WO-0461: the light groups of the selected room (sensor.sl_light_groups,
+# packages/sl_light_groups.yaml), the target of each switch, and the Tap Dial
+# bedroom_h_dim_1 (Bedroom).
 title: Hue switches
 path: hue-switches
 icon: mdi:remote
@@ -24,6 +27,38 @@ sections:
         grid_options:
           columns: 12
   - type: grid
+    visibility: [{condition: state, entity: input_select.sl_room_selector, state_not: "All Rooms"}]
+    cards:
+      - type: heading
+        heading: "Light groups"
+        heading_style: title
+        icon: mdi:lightbulb-group
+      - type: markdown
+        content: |
+          {% set r = (state_attr('sensor.sl_light_groups', 'rooms') or {}).get(states('input_select.sl_room_selector'), {}) %}
+          {% set off = r.get('windows_off') or [] %}
+          | Group | Bulbs | Time windows |
+          |---|---|---|
+          {% for g, bulbs in (r.get('groups') or {}).items() -%}
+          | **{{ g }}** | {{ bulbs | join(', ') if bulbs else '(no bulbs)' }} | {{ 'off' if g in off else 'on' }} |
+          {% endfor %}
+        grid_options: {columns: 12}
+      - {type: tile, entity: select.sl_light_group, name: "Group", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &vlg [{"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
+      - {type: tile, entity: switch.sl_light_group_windows, name: "Time windows of the group", icon: mdi:clock-time-four-outline, tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *vlg }
+      - {type: tile, entity: script.sl_light_group_remove, name: "Remove the group", icon: mdi:delete, hide_state: true, tap_action: {action: perform-action, perform_action: script.sl_light_group_remove, confirmation: {text: "Remove the selected group? Only an empty group that no switch controls can be removed."}}, icon_tap_action: {action: none}, grid_options: {columns: 6}, visibility: *vlg }
+      - {type: tile, entity: select.sl_light_group_bulb, name: "Bulb", features: [{"type": "select-options"}], grid_options: {columns: 6}, visibility: *vlg }
+      - {type: tile, entity: select.sl_light_group_bulb_group, name: "Group of the bulb", features: [{"type": "select-options"}], grid_options: {columns: 6}, visibility: *vlg }
+      - {type: tile, entity: input_text.sl_light_group_new, name: "New group name", icon: mdi:form-textbox, grid_options: {columns: 6}, visibility: *vlg }
+      - {type: tile, entity: script.sl_light_group_add, name: "Add the group", icon: mdi:plus, hide_state: true, tap_action: {action: perform-action, perform_action: script.sl_light_group_add}, icon_tap_action: {action: none}, grid_options: {columns: 6}, visibility: *vlg }
+      - type: markdown
+        content: |
+          Each bulb is in one group. **fixtures** is in each room. A switch controls its **Target**: all groups of the room, or one group.
+          Scenes, window scenes and Cycle Scenes always use the full room.
+          **Time windows** off: the bulbs of the group come on at their last values (no window scenes, no fade). Named scenes still set them.
+          Group names: lower case letters, digits and "_". A room has 8 groups at most.
+        grid_options:
+          columns: 12
+  - type: grid
     cards:
       - type: heading
         heading: "Dimmer"
@@ -32,16 +67,22 @@ sections:
       - {type: tile, entity: input_select.sl_switch_selector, name: "Switch", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Hallway"}] }
       - {type: tile, entity: input_number.sl_living_room_brightness_step, name: "Brightness step (per press)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: &v6 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Living Room"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
       - {type: tile, entity: input_number.sl_living_room_min_brightness, name: "Minimum brightness (long dim)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v6 }
+      - {type: tile, entity: select.sl_living_room_target, name: "Target (light groups)", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v6 }
       - {type: tile, entity: input_number.sl_bedroom_brightness_step, name: "Brightness step (per press)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: &v7 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Bedroom"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
       - {type: tile, entity: input_number.sl_bedroom_min_brightness, name: "Minimum brightness (long dim)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v7 }
+      - {type: tile, entity: select.sl_bedroom_target, name: "Target (light groups)", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v7 }
       - {type: tile, entity: input_number.sl_bathroom_brightness_step, name: "Brightness step (per press)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: &v8 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Bathroom"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
       - {type: tile, entity: input_number.sl_bathroom_min_brightness, name: "Minimum brightness (long dim)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v8 }
+      - {type: tile, entity: select.sl_bathroom_target, name: "Target (light groups)", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v8 }
       - {type: tile, entity: input_number.sl_kitchen_brightness_step, name: "Brightness step (per press)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: &v9 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Kitchen"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
       - {type: tile, entity: input_number.sl_kitchen_min_brightness, name: "Minimum brightness (long dim)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v9 }
+      - {type: tile, entity: select.sl_kitchen_target, name: "Target (light groups)", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v9 }
       - {type: tile, entity: input_number.sl_hallway_brightness_step, name: "Brightness step (per press)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: &v10 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Hallway"}, {"condition": "state", "entity": "input_select.sl_switch_selector", "state": "hallway_s_1"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
       - {type: tile, entity: input_number.sl_hallway_min_brightness, name: "Minimum brightness (long dim)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v10 }
+      - {type: tile, entity: select.sl_hallway_target, name: "Target (light groups)", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v10 }
       - {type: tile, entity: input_number.sl_hallway_s2_brightness_step, name: "Brightness step (per press)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: &v11 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Hallway"}, {"condition": "state", "entity": "input_select.sl_switch_selector", "state": "hallway_s_2"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
       - {type: tile, entity: input_number.sl_hallway_s2_min_brightness, name: "Minimum brightness (long dim)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v11 }
+      - {type: tile, entity: select.sl_hallway_s2_target, name: "Target (light groups)", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v11 }
       - type: heading
         heading: "Multi-Room"
         heading_style: subtitle
@@ -82,6 +123,7 @@ sections:
 
           - Brightness step (per press): {{ states('input_number.sl_living_room_brightness_step') }}
           - Minimum brightness (long dim): {{ states('input_number.sl_living_room_min_brightness') }}
+          - Target (light groups): {{ states('select.sl_living_room_target') }}
           - Multi-Room Living Room: {{ states('input_boolean.sl_living_room_multi_living_room') }}
           - Multi-Room Bedroom: {{ states('input_boolean.sl_living_room_multi_bedroom') }}
           - Multi-Room Bathroom: {{ states('input_boolean.sl_living_room_multi_bathroom') }}
@@ -95,6 +137,7 @@ sections:
 
           - Brightness step (per press): {{ states('input_number.sl_bedroom_brightness_step') }}
           - Minimum brightness (long dim): {{ states('input_number.sl_bedroom_min_brightness') }}
+          - Target (light groups): {{ states('select.sl_bedroom_target') }}
           - Multi-Room Living Room: {{ states('input_boolean.sl_bedroom_multi_living_room') }}
           - Multi-Room Bedroom: {{ states('input_boolean.sl_bedroom_multi_bedroom') }}
           - Multi-Room Bathroom: {{ states('input_boolean.sl_bedroom_multi_bathroom') }}
@@ -108,6 +151,7 @@ sections:
 
           - Brightness step (per press): {{ states('input_number.sl_bathroom_brightness_step') }}
           - Minimum brightness (long dim): {{ states('input_number.sl_bathroom_min_brightness') }}
+          - Target (light groups): {{ states('select.sl_bathroom_target') }}
           - Multi-Room Living Room: {{ states('input_boolean.sl_bathroom_multi_living_room') }}
           - Multi-Room Bedroom: {{ states('input_boolean.sl_bathroom_multi_bedroom') }}
           - Multi-Room Bathroom: {{ states('input_boolean.sl_bathroom_multi_bathroom') }}
@@ -121,6 +165,7 @@ sections:
 
           - Brightness step (per press): {{ states('input_number.sl_kitchen_brightness_step') }}
           - Minimum brightness (long dim): {{ states('input_number.sl_kitchen_min_brightness') }}
+          - Target (light groups): {{ states('select.sl_kitchen_target') }}
           - Multi-Room Living Room: {{ states('input_boolean.sl_kitchen_multi_living_room') }}
           - Multi-Room Bedroom: {{ states('input_boolean.sl_kitchen_multi_bedroom') }}
           - Multi-Room Bathroom: {{ states('input_boolean.sl_kitchen_multi_bathroom') }}
@@ -134,6 +179,7 @@ sections:
 
           - Brightness step (per press): {{ states('input_number.sl_hallway_brightness_step') }}
           - Minimum brightness (long dim): {{ states('input_number.sl_hallway_min_brightness') }}
+          - Target (light groups): {{ states('select.sl_hallway_target') }}
           - Multi-Room Living Room: {{ states('input_boolean.sl_hallway_multi_living_room') }}
           - Multi-Room Bedroom: {{ states('input_boolean.sl_hallway_multi_bedroom') }}
           - Multi-Room Bathroom: {{ states('input_boolean.sl_hallway_multi_bathroom') }}
@@ -147,6 +193,7 @@ sections:
 
           - Brightness step (per press): {{ states('input_number.sl_hallway_s2_brightness_step') }}
           - Minimum brightness (long dim): {{ states('input_number.sl_hallway_s2_min_brightness') }}
+          - Target (light groups): {{ states('select.sl_hallway_s2_target') }}
           - Multi-Room Living Room: {{ states('input_boolean.sl_hallway_s2_multi_living_room') }}
           - Multi-Room Bedroom: {{ states('input_boolean.sl_hallway_s2_multi_bedroom') }}
           - Multi-Room Bathroom: {{ states('input_boolean.sl_hallway_s2_multi_bathroom') }}
@@ -293,3 +340,62 @@ sections:
           - Button 4 (bottom): long press: {{ states('select.sl_hallway_s2_b4_long') }}
         grid_options: {columns: 12}
         visibility: &v29 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Hallway"}, {"condition": "state", "entity": "input_select.sl_switch_selector", "state": "hallway_s_2"}, {"condition": "state", "entity": "input_boolean.sl_show_button_config", "state": "on"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "on"}]
+  - type: grid
+    visibility: [{condition: state, entity: input_select.sl_room_selector, state: "Bedroom"}]
+    cards:
+      - type: heading
+        heading: "Tap Dial"
+        heading_style: title
+        icon: mdi:knob
+      - {type: tile, entity: select.sl_bedroom_dial_target, name: "Target (light groups)", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &vd1 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Bedroom"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
+      - {type: tile, entity: input_number.sl_bedroom_dial_brightness_step, name: "Brightness step (per dial step)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *vd1 }
+      - {type: tile, entity: input_number.sl_bedroom_dial_min_brightness, name: "Minimum brightness", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *vd1 }
+      - type: heading
+        heading: "Multi-Room"
+        heading_style: subtitle
+        icon: mdi:home-group
+      - {type: tile, entity: input_boolean.sl_bedroom_dial_multi_living_room, name: "Living Room", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *vd1 }
+      - {type: tile, entity: input_boolean.sl_bedroom_dial_multi_bedroom, name: "Bedroom", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *vd1 }
+      - {type: tile, entity: input_boolean.sl_bedroom_dial_multi_bathroom, name: "Bathroom", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *vd1 }
+      - {type: tile, entity: input_boolean.sl_bedroom_dial_multi_kitchen, name: "Kitchen", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *vd1 }
+      - {type: tile, entity: input_boolean.sl_bedroom_dial_multi_hallway, name: "Hallway", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *vd1 }
+      - type: heading
+        heading: "Buttons"
+        heading_style: subtitle
+        icon: mdi:gesture-tap-button
+      - {type: tile, entity: select.sl_bedroom_dial_b1_short, name: "Button 1: short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *vd1 }
+      - {type: tile, entity: select.sl_bedroom_dial_b1_long, name: "Button 1: long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *vd1 }
+      - {type: tile, entity: select.sl_bedroom_dial_b2_short, name: "Button 2: short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *vd1 }
+      - {type: tile, entity: select.sl_bedroom_dial_b2_long, name: "Button 2: long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *vd1 }
+      - {type: tile, entity: select.sl_bedroom_dial_b3_short, name: "Button 3: short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *vd1 }
+      - {type: tile, entity: select.sl_bedroom_dial_b3_long, name: "Button 3: long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *vd1 }
+      - {type: tile, entity: select.sl_bedroom_dial_b4_short, name: "Button 4: short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *vd1 }
+      - {type: tile, entity: select.sl_bedroom_dial_b4_long, name: "Button 4: long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *vd1 }
+      - type: markdown
+        content: |
+          **bedroom_h_dim_1** (locked)
+
+          - Target (light groups): {{ states('select.sl_bedroom_dial_target') }}
+          - Brightness step (per dial step): {{ states('input_number.sl_bedroom_dial_brightness_step') }}
+          - Minimum brightness: {{ states('input_number.sl_bedroom_dial_min_brightness') }}
+          - Multi-Room Living Room: {{ states('input_boolean.sl_bedroom_dial_multi_living_room') }}
+          - Multi-Room Bedroom: {{ states('input_boolean.sl_bedroom_dial_multi_bedroom') }}
+          - Multi-Room Bathroom: {{ states('input_boolean.sl_bedroom_dial_multi_bathroom') }}
+          - Multi-Room Kitchen: {{ states('input_boolean.sl_bedroom_dial_multi_kitchen') }}
+          - Multi-Room Hallway: {{ states('input_boolean.sl_bedroom_dial_multi_hallway') }}
+          - Button 1: short press: {{ states('select.sl_bedroom_dial_b1_short') }}
+          - Button 1: long press: {{ states('select.sl_bedroom_dial_b1_long') }}
+          - Button 2: short press: {{ states('select.sl_bedroom_dial_b2_short') }}
+          - Button 2: long press: {{ states('select.sl_bedroom_dial_b2_long') }}
+          - Button 3: short press: {{ states('select.sl_bedroom_dial_b3_short') }}
+          - Button 3: long press: {{ states('select.sl_bedroom_dial_b3_long') }}
+          - Button 4: short press: {{ states('select.sl_bedroom_dial_b4_short') }}
+          - Button 4: long press: {{ states('select.sl_bedroom_dial_b4_long') }}
+        grid_options: {columns: 12}
+        visibility: [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Bedroom"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "on"}]
+      - type: markdown
+        content: |
+          **Dial:** Brightness Up / Down of the target by the brightness step (a fast turn: 2 steps). It has no setting.
+          **Buttons** 1 to 4, from the top. Toggle Room, Power Off Room and the brightness actions use the target. Cycle Scenes and the scenes use the full room.
+        grid_options:
+          columns: 12
