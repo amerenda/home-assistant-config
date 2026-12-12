@@ -55,16 +55,34 @@ strategy:
             room: hallway
         icon_tap_action: *sl_toggle_hallway
       # The room card switches these bulbs; a bulb card would switch one bulb
-      # directly, outside the window path (WO-0430). lamp_1 stays (own lamp).
+      # directly, outside the window path (WO-0430). lamp_1: the Lamps group card (WO-0463).
       light.living_room_1:
         hidden: true
       light.bedroom_1:
         hidden: true
       light.bedroom_2:
         hidden: true
+      light.lamp_1:
+        hidden: true
       light.kitchen_1:
         hidden: true
       light.kitchen_2:
+        hidden: true
+      # Light group lights from Z2M (light.<room>_<group>, WO-0463): they show only
+      # in the Light Groups card of each room (extra_cards), where a tap goes through
+      # script.sl_group_toggle. A strategy card would switch the group directly,
+      # outside the window path (WO-0430). A new group needs a line here.
+      light.living_room_fixtures:
+        hidden: true
+      light.bedroom_fixtures:
+        hidden: true
+      light.bedroom_lamps:
+        hidden: true
+      light.bathroom_fixtures:
+        hidden: true
+      light.kitchen_fixtures:
+        hidden: true
+      light.hallway_fixtures:
         hidden: true
       # Inovelli switch lights: not bulbs (WO-0430)
       light.living_room_inv_s_1:
@@ -470,6 +488,30 @@ strategy:
                 {%- endfor %}
                 {%- endif %}
                 {{ ns.cards }}
+          # Light groups of the room (sensor.sl_light_groups, WO-0463). config.sl_room
+          # = the room. One light card for each group: fixtures first, then the
+          # order of the store. Tap = script.sl_group_toggle (extension path,
+          # WO-0430). The brightness control shows only when the group is on, so
+          # this card never switches a group on with light.turn_on.
+          - type: custom:auto-entities
+            sl_room: Living Room
+            show_empty: false
+            card_param: cards
+            card:
+              type: vertical-stack
+              title: Light Groups
+            filter:
+              template: &sl_light_groups_tpl |-
+                {%- set room = config.sl_room %}
+                {%- set key = room | lower | replace(' ', '_') %}
+                {%- set groups = ((state_attr('sensor.sl_light_groups', 'rooms') or {}).get(room) or {}).get('groups') or {} %}
+                {%- set names = (['fixtures'] if 'fixtures' in groups else []) + (groups | reject('eq', 'fixtures') | list) %}
+                {%- set ns = namespace(cards=[]) %}
+                {%- for g in names %}
+                {%- set tap = {'action': 'perform-action', 'perform_action': 'script.sl_group_toggle', 'data': {'room': room, 'group': g}} %}
+                {%- set ns.cards = ns.cards + [{'type': 'custom:mushroom-light-card', 'entity': 'light.' ~ key ~ '_' ~ g, 'name': g | replace('_', ' ') | title, 'show_brightness_control': true, 'collapsible_controls': true, 'show_color_control': false, 'show_color_temp_control': false, 'tap_action': tap, 'icon_tap_action': tap}] %}
+                {%- endfor %}
+                {{ ns.cards }}
           - type: custom:auto-entities
             sl_room: Living Room
             sl_list: other
@@ -532,6 +574,15 @@ strategy:
               template: *sl_scene_buttons_tpl
           - type: custom:auto-entities
             sl_room: Kitchen
+            show_empty: false
+            card_param: cards
+            card:
+              type: vertical-stack
+              title: Light Groups
+            filter:
+              template: *sl_light_groups_tpl
+          - type: custom:auto-entities
+            sl_room: Kitchen
             sl_list: other
             show_empty: false
             card_param: cards
@@ -592,6 +643,15 @@ strategy:
               template: *sl_scene_buttons_tpl
           - type: custom:auto-entities
             sl_room: Bathroom
+            show_empty: false
+            card_param: cards
+            card:
+              type: vertical-stack
+              title: Light Groups
+            filter:
+              template: *sl_light_groups_tpl
+          - type: custom:auto-entities
+            sl_room: Bathroom
             sl_list: other
             show_empty: false
             card_param: cards
@@ -623,6 +683,15 @@ strategy:
               square: false
             filter:
               template: *sl_scene_buttons_tpl
+          - type: custom:auto-entities
+            sl_room: Bedroom
+            show_empty: false
+            card_param: cards
+            card:
+              type: vertical-stack
+              title: Light Groups
+            filter:
+              template: *sl_light_groups_tpl
           - type: custom:auto-entities
             sl_room: Bedroom
             sl_list: other
@@ -683,6 +752,15 @@ strategy:
               square: false
             filter:
               template: *sl_scene_buttons_tpl
+          - type: custom:auto-entities
+            sl_room: Hallway
+            show_empty: false
+            card_param: cards
+            card:
+              type: vertical-stack
+              title: Light Groups
+            filter:
+              template: *sl_light_groups_tpl
           - type: custom:auto-entities
             sl_room: Hallway
             sl_list: other
