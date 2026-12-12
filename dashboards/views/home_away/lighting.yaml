@@ -1,6 +1,7 @@
 # Lighting tab of the Home & Away dashboard (WO-0434).
 # Included by dashboards/views/home_away.yaml. Layout rules: skill ha-dashboards.
 # Lighting mode (WO-0400). Never changes the Smart Lighting dashboard settings.
+# WO-0454: no Dumb mode (removed from the extension, dean-tofu#511): Simple lighting only.
 title: Lighting
 path: lighting
 icon: mdi:lightbulb-group
@@ -15,18 +16,12 @@ sections:
         heading_style: title
         icon: mdi:lightbulb-auto-outline
       - type: tile
-        entity: input_select.sl_lighting_mode
-        name: Lighting mode
-        features: [{type: select-options}]
-        grid_options: {columns: 12}
-      - type: tile
         entity: input_boolean.sl_simple_mode
         name: Simple lighting
         tap_action: {action: toggle}
-        visibility: [{condition: state, entity: input_select.sl_lighting_mode, state: Smart}]
         grid_options: {columns: 12}
       - type: heading
-        heading: Bright white (Simple and Dumb)
+        heading: Bright white (Simple)
         heading_style: subtitle
       - type: tile
         entity: number.sl_simple_brightness
@@ -40,8 +35,7 @@ sections:
         grid_options: {columns: 6}
       - type: markdown
         content: |
-          **Smart:** the lights work as set on the Smart Lighting dashboard.
-          **Simple lighting** (Smart only): no time-window scenes, no fades and no scheduled light-on. A light comes on in bright white. The switch buttons and scenes still work.
-          **Dumb:** the Inovelli switches work like normal wall switches: up = power on, down = power off. The bulbs come on in bright white. The Hue dimmers work while the bulbs have power.
-          None of these modes change the settings on the Smart Lighting dashboard.
+          **Simple lighting** off: the lights work as set on the Smart Lighting dashboard.
+          **Simple lighting** on: no time-window scenes, no fades and no scheduled light-on. A light comes on in bright white. The switch buttons and scenes still work.
+          Simple lighting does not change the settings on the Smart Lighting dashboard.
         grid_options: {columns: 12}
