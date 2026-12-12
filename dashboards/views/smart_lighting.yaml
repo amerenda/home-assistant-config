@@ -5,6 +5,7 @@ views:
   - !include smart_lighting/scenes.yaml
   - !include smart_lighting/time_of_day.yaml
   - !include smart_lighting/config.yaml
+  - !include smart_lighting/light_groups.yaml
   - !include smart_lighting/hue_switches.yaml
   - !include smart_lighting/inovelli_switches.yaml
   - !include smart_lighting/status.yaml
