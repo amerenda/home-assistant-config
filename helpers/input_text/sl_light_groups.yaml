@@ -1,0 +1,16 @@
+# Light groups (WO-0461). The selections and the new group name of the light
+# groups card on the Hue switches tab. No "initial": HA keeps the values.
+# The store is sensor.sl_light_groups (packages/sl_light_groups.yaml).
+sl_light_group_selected:
+  name: "SL: Selected Light Group (stored)"
+  min: 0
+  max: 32
+sl_light_group_bulb_selected:
+  name: "SL: Selected Light Group Bulb (stored)"
+  min: 0
+  max: 64
+sl_light_group_new:
+  name: "SL: New Light Group Name"
+  min: 0
+  max: 20
+  icon: mdi:form-textbox

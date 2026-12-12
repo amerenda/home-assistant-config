@@ -8,7 +8,8 @@
 #   (state = IEEE), with its config and the defaults (attribute "config").
 # - The selects, numbers and switches below edit the selected switch.
 # script.sl_push_config sends the store in zigbee2mqtt/sl/config
-# (switches.<ieee>, type inovelli). The number of switches does not change
+# (switches.<ieee>, type inovelli). Key "target" (WO-0461): "all" (default) or a
+# list of light groups of the room (sensor.sl_light_groups). The number of switches does not change
 # this file. Do not use YAML merge keys (<<:).
 mqtt:
   sensor:
@@ -35,7 +36,7 @@ template:
             {% set d = trigger.event.data %}
             {% set all = this.attributes.get('switches', {}) if this.attributes is defined else {} %}
             {% set all = all if all is mapping else {} %}
-            {% set keys = ['room_group', 'brightness_step_pct', 'min_brightness_pct', 'multi_room_groups', 'button_delay', 'smart_bulb_mode', 'bound',
+            {% set keys = ['room_group', 'target', 'brightness_step_pct', 'min_brightness_pct', 'multi_room_groups', 'button_delay', 'smart_bulb_mode', 'bound',
                            'led_on_level', 'led_on_color', 'led_on_brightness', 'led_off_level', 'led_off_color', 'led_off_brightness',
                            'led_on_scene_brightness',
                            'up_single', 'up_double', 'up_triple', 'up_held',
@@ -67,13 +68,13 @@ template:
             {{ m[0].name if m else 'none' }}
           # Defaults: the Hue dimmer defaults (step 5 %, minimum 20 %), the
           # Inovelli default button delay and the LED strip defaults (WO-0433).
-          # Slots: no value = Default.
+          # Target (WO-0461): all light groups of the room. Slots: no value = Default.
           config: >-
             {% set ieees = (state_attr('sensor.sl_inovelli_switches', 'switches') or []) | map(attribute='ieee') | list %}
             {% set sel = states('input_text.sl_inovelli_selected') %}
             {% set sel = sel if sel in ieees else (ieees[0] if ieees else 'none') %}
             {% set stored = (state_attr('sensor.sl_inovelli_config', 'switches') or {}).get(sel, {}) %}
-            {{ dict({'room_group': '', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [],
+            {{ dict({'room_group': '', 'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [],
                      'button_delay': '500ms', 'smart_bulb_mode': true, 'bound': false,
                      'led_on_level': true, 'led_on_color': 'Scene', 'led_on_scene_brightness': true, 'led_on_brightness': 50,
                      'led_off_level': false, 'led_off_color': 'Blue', 'led_off_brightness': 15}, **stored) }}
@@ -135,12 +136,48 @@ template:
           {% set r = (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('room_group', '') %}
           {{ r if r else 'None' }}
         options: "{{ ['None', 'Living Room', 'Bedroom', 'Bathroom', 'Kitchen', 'Hallway'] }}"
+        # A new room has other light groups: the target goes back to all (WO-0461).
         select_option:
           - event: sl_inovelli_set
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: room_group
               value: "{{ '' if option == 'None' else option }}"
+          - event: sl_inovelli_set
+            event_data:
+              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
+              key: target
+              value: all
+      # Target (WO-0461): the light groups of the room that the switch controls.
+      # Stored: "all" or a list of groups. An Inovelli target must include
+      # "fixtures" (the binding), so the options are all, fixtures, and
+      # fixtures with one other group. A stored value that is not in the list
+      # stays in it. No room: only all.
+      - name: "SL: Inovelli Target"
+        unique_id: sl_inovelli_target_select
+        default_entity_id: select.sl_inovelli_target
+        icon: mdi:target
+        state: >-
+          {% set t = (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('target', 'all') %}
+          {{ t | join(', ') if t is sequence and t is not string else (t or 'all') }}
+        options: >-
+          {% set cfg = state_attr('sensor.sl_inovelli_selected', 'config') or {} %}
+          {% set room = cfg.get('room_group', '') %}
+          {% set groups = ((state_attr('sensor.sl_light_groups', 'rooms') or {}).get(room, {}).get('groups') or {}).keys() | list %}
+          {% set ns = namespace(o=['all']) %}
+          {% if room and 'fixtures' in groups %}
+          {% set ns.o = ns.o + ['fixtures'] %}
+          {% for g in groups if g != 'fixtures' %}{% set ns.o = ns.o + ['fixtures, ' ~ g] %}{% endfor %}
+          {% endif %}
+          {% set t = cfg.get('target', 'all') %}
+          {% set v = t | join(', ') if t is sequence and t is not string else (t or 'all') %}
+          {{ ns.o if v in ns.o else ns.o + [v] }}
+        select_option:
+          - event: sl_inovelli_set
+            event_data:
+              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
+              key: target
+              value: "{{ 'all' if option == 'all' else option.split(', ') }}"
       - name: "SL: Inovelli Button Delay"
         unique_id: sl_inovelli_button_delay_select
         default_entity_id: select.sl_inovelli_button_delay

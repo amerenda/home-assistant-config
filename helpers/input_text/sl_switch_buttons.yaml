@@ -147,3 +147,29 @@ sl_hallway_s2_b4_short:
 sl_hallway_s2_b4_long:
   name: "SL: HL-S2 Button 4 Long (stored)"
   max: 100
+# Hue Tap Dial bedroom_h_dim_1 (WO-0461). The same rules as above. The
+# dashboard shows select.<same id> (packages/sl_light_groups.yaml).
+sl_bedroom_dial_b1_short:
+  name: "SL: BR Dial Button 1 Short (stored)"
+  max: 100
+sl_bedroom_dial_b1_long:
+  name: "SL: BR Dial Button 1 Long (stored)"
+  max: 100
+sl_bedroom_dial_b2_short:
+  name: "SL: BR Dial Button 2 Short (stored)"
+  max: 100
+sl_bedroom_dial_b2_long:
+  name: "SL: BR Dial Button 2 Long (stored)"
+  max: 100
+sl_bedroom_dial_b3_short:
+  name: "SL: BR Dial Button 3 Short (stored)"
+  max: 100
+sl_bedroom_dial_b3_long:
+  name: "SL: BR Dial Button 3 Long (stored)"
+  max: 100
+sl_bedroom_dial_b4_short:
+  name: "SL: BR Dial Button 4 Short (stored)"
+  max: 100
+sl_bedroom_dial_b4_long:
+  name: "SL: BR Dial Button 4 Long (stored)"
+  max: 100

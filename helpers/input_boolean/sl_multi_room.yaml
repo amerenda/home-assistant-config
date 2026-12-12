@@ -104,3 +104,20 @@ sl_hallway_s2_multi_kitchen:
 sl_hallway_s2_multi_hallway:
   name: "SL: HL-S2 Multi → Hallway"
   icon: mdi:door-open
+
+# Bedroom Tap Dial (bedroom_h_dim_1, WO-0461) includes:
+sl_bedroom_dial_multi_living_room:
+  name: "SL: BR Dial Multi -> Living Room"
+  icon: mdi:sofa
+sl_bedroom_dial_multi_bedroom:
+  name: "SL: BR Dial Multi -> Bedroom"
+  icon: mdi:bed
+sl_bedroom_dial_multi_bathroom:
+  name: "SL: BR Dial Multi -> Bathroom"
+  icon: mdi:shower
+sl_bedroom_dial_multi_kitchen:
+  name: "SL: BR Dial Multi -> Kitchen"
+  icon: mdi:silverware-fork-knife
+sl_bedroom_dial_multi_hallway:
+  name: "SL: BR Dial Multi -> Hallway"
+  icon: mdi:door-open

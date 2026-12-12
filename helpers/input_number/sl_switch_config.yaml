@@ -100,3 +100,22 @@ sl_hallway_s2_min_brightness:
   initial: 20
   unit_of_measurement: "%"
   icon: mdi:brightness-4
+
+# Hue Tap Dial bedroom_h_dim_1 (WO-0461). Step: each dial step and the
+# Brightness Up/Down actions.
+sl_bedroom_dial_brightness_step:
+  name: "SL: Bedroom Dial Brightness Step"
+  min: 1
+  max: 50
+  step: 1
+  initial: 5
+  unit_of_measurement: "%"
+  icon: mdi:brightness-6
+sl_bedroom_dial_min_brightness:
+  name: "SL: Bedroom Dial Min Brightness"
+  min: 1
+  max: 100
+  step: 1
+  initial: 20
+  unit_of_measurement: "%"
+  icon: mdi:brightness-4

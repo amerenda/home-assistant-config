@@ -1,0 +1,371 @@
+# Light groups in a room and switch targets (WO-0461, parent WO-0457).
+# - sensor.sl_light_groups: the store. Attribute "rooms" maps each room to
+#   {groups: {<group>: [bulbs]}, windows_off: [groups]}. HA restores it at each
+#   restart. Only the event sl_light_groups_set {room, key, value} changes it:
+#   key "groups" (value: object of group -> bulbs) or "windows_off" (value: list
+#   of groups whose time windows are off).
+# - The seed below is the bulb list of each room. A room with no stored groups
+#   gets its seed groups. At each update, a bulb that is not in the seed of its
+#   room is removed, and a seed bulb that is in no group goes to "fixtures".
+#   A new bulb: add it to the seed.
+# - Rules of a "groups" value (else the store does not change): 1 to 8 groups,
+#   "fixtures" is one of them, each name matches ^[a-z][a-z0-9_]*$ and is not
+#   "all", each bulb of the room is in exactly one group.
+# - sensor.sl_light_group_selected, the selects and the switch below edit the
+#   light groups of the room in input_select.sl_room_selector (Hue switches tab).
+# - select.sl_<switch>_target: the target of each Hue switch (stored in
+#   input_text.sl_<switch>_target, helpers/input_text/sl_switch_targets.yaml).
+# - select.sl_bedroom_dial_b<n>_<short|long>: the button actions of the Tap Dial
+#   bedroom_h_dim_1 (stored in input_text.<same id>).
+# script.sl_push_config sends the light groups (rooms.<Room>.light_groups,
+# windows_off, lights) and the targets (switches.<id>.target).
+# Do not use YAML merge keys (<<:).
+template:
+  - trigger:
+      - trigger: event
+        event_type: sl_light_groups_set
+        id: set
+      - trigger: homeassistant
+        event: start
+        id: seed
+      - trigger: event
+        event_type: event_template_reloaded
+        id: seed
+    sensor:
+      - name: "SL: Light Groups"
+        unique_id: sl_light_groups
+        default_entity_id: sensor.sl_light_groups
+        icon: mdi:lightbulb-group
+        # Changes only at an sl_light_groups_set event. The push automation
+        # triggers on the state, so a start or a reload does not push.
+        state: "{{ now().isoformat() if trigger.id == 'set' else this.state }}"
+        attributes:
+          rooms: >-
+            {% set seed = {
+              'Living Room': {'fixtures': ['living_room_1']},
+              'Bedroom': {'fixtures': ['bedroom_1', 'bedroom_2'], 'lamps': ['lamp_1']},
+              'Bathroom': {'fixtures': ['bathroom_1']},
+              'Kitchen': {'fixtures': ['kitchen_1', 'kitchen_2']},
+              'Hallway': {'fixtures': ['hallway_1']}
+            } %}
+            {% set old = this.attributes.get('rooms', {}) if this.attributes is defined else {} %}
+            {% set old = old if old is mapping else {} %}
+            {% set d = trigger.event.data if trigger.id == 'set' else {} %}
+            {% set ns = namespace(rooms={}) %}
+            {% for room, sg in seed.items() %}
+            {% set bulbs = sg.values() | sum(start=[]) %}
+            {% set o = old.get(room, {}) %}
+            {% set o = o if o is mapping else {} %}
+            {% set g = o.get('groups') %}
+            {% set g = g if g is mapping and 'fixtures' in g else sg %}
+            {# Keep each seed bulb once, in its first group. #}
+            {% set nr = namespace(g={}, seen=[]) %}
+            {% for name, lst in g.items() %}
+            {% set nb = namespace(l=[]) %}
+            {% for b in (lst if lst is sequence and lst is not string else []) if b in bulbs and b not in nr.seen %}
+            {% set nb.l = nb.l + [b] %}
+            {% set nr.seen = nr.seen + [b] %}
+            {% endfor %}
+            {% set nr.g = dict(nr.g, **{name: nb.l}) %}
+            {% endfor %}
+            {% set nr.g = dict(nr.g, fixtures=nr.g.fixtures + (bulbs | reject('in', nr.seen) | list)) %}
+            {% set wo = o.get('windows_off', []) %}
+            {% set wo = wo if wo is sequence and wo is not string else [] %}
+            {% set wo = wo | select('in', nr.g.keys() | list) | unique | list %}
+            {# The change of the event, if it is valid. #}
+            {% if d.get('room') == room and d.get('key') == 'groups' and d.get('value') is mapping %}
+            {% set v = d.get('value') %}
+            {% set nv = namespace(ok=('fixtures' in v and v | count <= 8), all=[]) %}
+            {% for name, lst in v.items() %}
+            {% if not (name is string and name is match('^[a-z][a-z0-9_]*$') and name != 'all' and lst is sequence and lst is not string) %}
+            {% set nv.ok = false %}
+            {% else %}
+            {% set nv.all = nv.all + (lst | list) %}
+            {% endif %}
+            {% endfor %}
+            {% if nv.ok and nv.all | count == bulbs | count and nv.all | unique | list | count == bulbs | count and nv.all | reject('in', bulbs) | list | count == 0 %}
+            {% set nr.g = v %}
+            {% set wo = wo | select('in', v.keys() | list) | list %}
+            {% endif %}
+            {% elif d.get('room') == room and d.get('key') == 'windows_off' and d.get('value') is sequence and d.get('value') is not string %}
+            {% set wo = d.get('value') | select('in', nr.g.keys() | list) | unique | list %}
+            {% endif %}
+            {% set ns.rooms = dict(ns.rooms, **{room: {'groups': nr.g, 'windows_off': wo}}) %}
+            {% endfor %}
+            {{ ns.rooms }}
+
+  - sensor:
+      - name: "SL: Light Group Selected"
+        unique_id: sl_light_group_selected
+        default_entity_id: sensor.sl_light_group_selected
+        icon: mdi:lightbulb-group-outline
+        # The stored group if the room of input_select.sl_room_selector has it,
+        # else "fixtures", else none (All Rooms).
+        state: >-
+          {% set r = (state_attr('sensor.sl_light_groups', 'rooms') or {}).get(states('input_select.sl_room_selector'), {}) %}
+          {% set groups = (r.get('groups') or {}).keys() | list %}
+          {% set sel = states('input_text.sl_light_group_selected') %}
+          {{ sel if sel in groups else (groups[0] if groups else 'none') }}
+        # The attributes repeat the state logic: "this.state" is the old state.
+        attributes:
+          room: >-
+            {% set room = states('input_select.sl_room_selector') %}
+            {{ room if room in (state_attr('sensor.sl_light_groups', 'rooms') or {}) else '' }}
+          groups: >-
+            {% set r = (state_attr('sensor.sl_light_groups', 'rooms') or {}).get(states('input_select.sl_room_selector'), {}) %}
+            {{ r.get('groups') or {} }}
+          windows_off: >-
+            {% set r = (state_attr('sensor.sl_light_groups', 'rooms') or {}).get(states('input_select.sl_room_selector'), {}) %}
+            {{ r.get('windows_off') or [] }}
+          # The selected bulb: the stored bulb if it is in the room, else the first bulb.
+          bulb: >-
+            {% set r = (state_attr('sensor.sl_light_groups', 'rooms') or {}).get(states('input_select.sl_room_selector'), {}) %}
+            {% set bulbs = (r.get('groups') or {}).values() | sum(start=[]) %}
+            {% set sel = states('input_text.sl_light_group_bulb_selected') %}
+            {{ sel if sel in bulbs else (bulbs[0] if bulbs else 'none') }}
+          bulb_group: >-
+            {% set r = (state_attr('sensor.sl_light_groups', 'rooms') or {}).get(states('input_select.sl_room_selector'), {}) %}
+            {% set groups = r.get('groups') or {} %}
+            {% set bulbs = groups.values() | sum(start=[]) %}
+            {% set sel = states('input_text.sl_light_group_bulb_selected') %}
+            {% set b = sel if sel in bulbs else (bulbs[0] if bulbs else 'none') %}
+            {% set ns = namespace(g='none') %}
+            {% for name, lst in groups.items() if b in lst %}{% set ns.g = name %}{% endfor %}
+            {{ ns.g }}
+
+  - select:
+      - name: "SL: Light Group"
+        unique_id: sl_light_group_select
+        default_entity_id: select.sl_light_group
+        icon: mdi:lightbulb-group
+        state: "{{ states('sensor.sl_light_group_selected') }}"
+        options: >-
+          {% set groups = (state_attr('sensor.sl_light_group_selected', 'groups') or {}).keys() | list %}
+          {{ groups if groups else ['none'] }}
+        select_option:
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.sl_light_group_selected
+            data:
+              value: "{{ option }}"
+      - name: "SL: Light Group Bulb"
+        unique_id: sl_light_group_bulb_select
+        default_entity_id: select.sl_light_group_bulb
+        icon: mdi:lightbulb
+        state: "{{ state_attr('sensor.sl_light_group_selected', 'bulb') or 'none' }}"
+        options: >-
+          {% set bulbs = (state_attr('sensor.sl_light_group_selected', 'groups') or {}).values() | sum(start=[]) %}
+          {{ bulbs if bulbs else ['none'] }}
+        select_option:
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.sl_light_group_bulb_selected
+            data:
+              value: "{{ option }}"
+      # The group of the selected bulb. A selection moves the bulb to that group.
+      - name: "SL: Light Group Of The Bulb"
+        unique_id: sl_light_group_bulb_group_select
+        default_entity_id: select.sl_light_group_bulb_group
+        icon: mdi:arrow-right-bold-box-outline
+        state: "{{ state_attr('sensor.sl_light_group_selected', 'bulb_group') or 'none' }}"
+        options: >-
+          {% set groups = (state_attr('sensor.sl_light_group_selected', 'groups') or {}).keys() | list %}
+          {{ groups if groups else ['none'] }}
+        select_option:
+          - event: sl_light_groups_set
+            event_data:
+              room: "{{ state_attr('sensor.sl_light_group_selected', 'room') }}"
+              key: groups
+              value: >-
+                {% set b = state_attr('sensor.sl_light_group_selected', 'bulb') %}
+                {% set ns = namespace(g={}) %}
+                {% for name, lst in (state_attr('sensor.sl_light_group_selected', 'groups') or {}).items() %}
+                {% set l = lst | reject('eq', b) | list %}
+                {% set ns.g = dict(ns.g, **{name: l + [b] if name == option else l}) %}
+                {% endfor %}
+                {{ ns.g }}
+
+  # Time windows of the selected group. Off: the bulbs of the group come on at
+  # their last values (no window scenes, no fade). Named scenes still set them.
+  - switch:
+      - name: "SL: Light Group Time Windows"
+        unique_id: sl_light_group_windows
+        default_entity_id: switch.sl_light_group_windows
+        icon: mdi:clock-time-four-outline
+        state: >-
+          {{ states('sensor.sl_light_group_selected') not in (state_attr('sensor.sl_light_group_selected', 'windows_off') or []) }}
+        turn_on:
+          - event: sl_light_groups_set
+            event_data:
+              room: "{{ state_attr('sensor.sl_light_group_selected', 'room') }}"
+              key: windows_off
+              value: >-
+                {{ (state_attr('sensor.sl_light_group_selected', 'windows_off') or []) | reject('eq', states('sensor.sl_light_group_selected')) | list }}
+        turn_off:
+          - event: sl_light_groups_set
+            event_data:
+              room: "{{ state_attr('sensor.sl_light_group_selected', 'room') }}"
+              key: windows_off
+              value: >-
+                {% set cur = (state_attr('sensor.sl_light_group_selected', 'windows_off') or []) | list %}
+                {% set g = states('sensor.sl_light_group_selected') %}
+                {{ cur if g in cur else cur + [g] }}
+
+  # Target of each Hue switch. The key is in the entity id: select.sl_<switch>_target
+  # stores its value in input_text.sl_<switch>_target. Options: Default (it shows
+  # its target), all, each group of the room of the switch, and the stored value
+  # if it is not in the list (for example "fixtures,lamps").
+  - select:
+      - name: "SL: LR Target"
+        unique_id: sl_living_room_target_select
+        default_entity_id: select.sl_living_room_target
+        icon: mdi:target
+        state: &sl_target_state >-
+          {% set oid = this.entity_id.split('.')[1] %}
+          {% set sid = oid | regex_replace('^sl_(.*)_target$', '\\1') %}
+          {% set defaults = {'bedroom_dial': 'lamps'} %}
+          {% set v = states('input_text.' ~ oid) | trim %}
+          {{ v if v not in ['', 'unknown', 'unavailable', 'Default'] else 'Default (' ~ defaults.get(sid, 'all') ~ ')' }}
+        options: &sl_target_options >-
+          {% set oid = this.entity_id.split('.')[1] %}
+          {% set sid = oid | regex_replace('^sl_(.*)_target$', '\\1') %}
+          {% set defaults = {'bedroom_dial': 'lamps'} %}
+          {% set rooms = {'living_room': 'Living Room', 'bedroom': 'Bedroom', 'bathroom': 'Bathroom', 'kitchen': 'Kitchen', 'hallway': 'Hallway', 'hallway_s2': 'Hallway', 'bedroom_dial': 'Bedroom'} %}
+          {% set groups = ((state_attr('sensor.sl_light_groups', 'rooms') or {}).get(rooms.get(sid, ''), {}).get('groups') or {}).keys() | list %}
+          {% set o = ['Default (' ~ defaults.get(sid, 'all') ~ ')', 'all'] + groups %}
+          {% set v = states('input_text.' ~ oid) | trim %}
+          {{ o + [v] if v not in ['', 'unknown', 'unavailable', 'Default'] and v not in o else o }}
+        select_option: &sl_target_select
+          - action: input_text.set_value
+            target:
+              entity_id: "input_text.{{ this.entity_id.split('.')[1] }}"
+            data:
+              value: "{{ '' if option.startswith('Default') else option }}"
+      - name: "SL: BR Target"
+        unique_id: sl_bedroom_target_select
+        default_entity_id: select.sl_bedroom_target
+        icon: mdi:target
+        state: *sl_target_state
+        options: *sl_target_options
+        select_option: *sl_target_select
+      - name: "SL: BA Target"
+        unique_id: sl_bathroom_target_select
+        default_entity_id: select.sl_bathroom_target
+        icon: mdi:target
+        state: *sl_target_state
+        options: *sl_target_options
+        select_option: *sl_target_select
+      - name: "SL: KI Target"
+        unique_id: sl_kitchen_target_select
+        default_entity_id: select.sl_kitchen_target
+        icon: mdi:target
+        state: *sl_target_state
+        options: *sl_target_options
+        select_option: *sl_target_select
+      - name: "SL: HL Target"
+        unique_id: sl_hallway_target_select
+        default_entity_id: select.sl_hallway_target
+        icon: mdi:target
+        state: *sl_target_state
+        options: *sl_target_options
+        select_option: *sl_target_select
+      - name: "SL: HL-S2 Target"
+        unique_id: sl_hallway_s2_target_select
+        default_entity_id: select.sl_hallway_s2_target
+        icon: mdi:target
+        state: *sl_target_state
+        options: *sl_target_options
+        select_option: *sl_target_select
+      - name: "SL: BR Dial Target"
+        unique_id: sl_bedroom_dial_target_select
+        default_entity_id: select.sl_bedroom_dial_target
+        icon: mdi:target
+        state: *sl_target_state
+        options: *sl_target_options
+        select_option: *sl_target_select
+
+      # Button actions of the Tap Dial bedroom_h_dim_1. The same rules as the
+      # Hue dimmer buttons (packages/sl_scenes.yaml), with the Tap Dial defaults
+      # (BTN_DEFAULTS of the Tap Dial in the Z2M extension). The dial turns
+      # (Brightness Up/Down) have no setting.
+      - name: "SL: BR Dial Button 1 Short"
+        unique_id: sl_bedroom_dial_b1_short_select
+        default_entity_id: select.sl_bedroom_dial_b1_short
+        icon: mdi:gesture-tap-button
+        state: &sl_dial_btn_state >-
+          {% set oid = this.entity_id.split('.')[1] %}
+          {% set key = oid | regex_replace('^sl_.*_(b[1-4]_(short|long))$', '\\1') %}
+          {% set defaults = {'b1_short': 'Toggle Room', 'b1_long': 'Power Off All', 'b2_short': 'Cycle Scenes', 'b2_long': 'Do Nothing', 'b3_short': 'Brightness Max', 'b3_long': 'Brightness Min', 'b4_short': 'Toggle All Rooms', 'b4_long': 'Do Nothing'} %}
+          {% set v = states('input_text.' ~ oid) %}
+          {{ v if v not in ['', 'unknown', 'unavailable', 'Default'] else 'Default (' ~ defaults.get(key, 'none') ~ ')' }}
+        options: &sl_dial_btn_options >-
+          {% set oid = this.entity_id.split('.')[1] %}
+          {% set key = oid | regex_replace('^sl_.*_(b[1-4]_(short|long))$', '\\1') %}
+          {% set room = 'Bedroom' %}
+          {% set defaults = {'b1_short': 'Toggle Room', 'b1_long': 'Power Off All', 'b2_short': 'Cycle Scenes', 'b2_long': 'Do Nothing', 'b3_short': 'Brightness Max', 'b3_long': 'Brightness Min', 'b4_short': 'Toggle All Rooms', 'b4_long': 'Do Nothing'} %}
+          {% set ns = namespace(o=['Default (' ~ defaults.get(key, 'none') ~ ')', 'Toggle Room', 'Power Off Room', 'Power Off All', 'Brightness Up', 'Brightness Down', 'Brightness Max', 'Brightness Min', 'Dim Up (hold)', 'Dim Down (hold)', 'Cycle Scenes', 'Toggle All Rooms', 'Toggle Multi-Room', 'Multi-Room On', 'Multi-Room Off', 'Do Nothing']) %}
+          {% for s in state_attr('sensor.sl_scenes', 'scenes') or [] %}
+          {% if s.room == room and s.window is not defined %}
+          {% set ns.o = ns.o + ['Scene: ' ~ s.name] %}
+          {% endif %}
+          {% endfor %}
+          {% set v = states('input_text.' ~ oid) %}
+          {% if v not in ['', 'unknown', 'unavailable', 'Default'] and v not in ns.o %}
+          {% set ns.o = ns.o + [v] %}
+          {% endif %}
+          {{ ns.o }}
+        select_option: &sl_dial_btn_select
+          - action: input_text.set_value
+            target:
+              entity_id: "input_text.{{ this.entity_id.split('.')[1] }}"
+            data:
+              value: "{{ 'Default' if option.startswith('Default') else option }}"
+      - name: "SL: BR Dial Button 1 Long"
+        unique_id: sl_bedroom_dial_b1_long_select
+        default_entity_id: select.sl_bedroom_dial_b1_long
+        icon: mdi:gesture-tap-button
+        state: *sl_dial_btn_state
+        options: *sl_dial_btn_options
+        select_option: *sl_dial_btn_select
+      - name: "SL: BR Dial Button 2 Short"
+        unique_id: sl_bedroom_dial_b2_short_select
+        default_entity_id: select.sl_bedroom_dial_b2_short
+        icon: mdi:gesture-tap-button
+        state: *sl_dial_btn_state
+        options: *sl_dial_btn_options
+        select_option: *sl_dial_btn_select
+      - name: "SL: BR Dial Button 2 Long"
+        unique_id: sl_bedroom_dial_b2_long_select
+        default_entity_id: select.sl_bedroom_dial_b2_long
+        icon: mdi:gesture-tap-button
+        state: *sl_dial_btn_state
+        options: *sl_dial_btn_options
+        select_option: *sl_dial_btn_select
+      - name: "SL: BR Dial Button 3 Short"
+        unique_id: sl_bedroom_dial_b3_short_select
+        default_entity_id: select.sl_bedroom_dial_b3_short
+        icon: mdi:gesture-tap-button
+        state: *sl_dial_btn_state
+        options: *sl_dial_btn_options
+        select_option: *sl_dial_btn_select
+      - name: "SL: BR Dial Button 3 Long"
+        unique_id: sl_bedroom_dial_b3_long_select
+        default_entity_id: select.sl_bedroom_dial_b3_long
+        icon: mdi:gesture-tap-button
+        state: *sl_dial_btn_state
+        options: *sl_dial_btn_options
+        select_option: *sl_dial_btn_select
+      - name: "SL: BR Dial Button 4 Short"
+        unique_id: sl_bedroom_dial_b4_short_select
+        default_entity_id: select.sl_bedroom_dial_b4_short
+        icon: mdi:gesture-tap-button
+        state: *sl_dial_btn_state
+        options: *sl_dial_btn_options
+        select_option: *sl_dial_btn_select
+      - name: "SL: BR Dial Button 4 Long"
+        unique_id: sl_bedroom_dial_b4_long_select
+        default_entity_id: select.sl_bedroom_dial_b4_long
+        icon: mdi:gesture-tap-button
+        state: *sl_dial_btn_state
+        options: *sl_dial_btn_options
+        select_option: *sl_dial_btn_select

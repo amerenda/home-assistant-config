@@ -3,6 +3,7 @@
 # Is each Inovelli switch online and does each bulb have power (on the Zigbee network)?
 # Not on/off. Source: binary_sensor.sl_power_<device> (packages/sl_power_status.yaml).
 # Sync section: the Z2M sync values (was the Z2M Sync tab, WO-0451).
+# The bulbs of each room come from the light groups store sensor.sl_light_groups (WO-0461).
 title: Status
 path: status
 icon: mdi:lan-connect
@@ -22,7 +23,8 @@ sections:
           {% if not is_state('binary_sensor.zigbee2mqtt_bridge_connection_state', 'on') %}
           ### ⚠️ Z2M is offline: status is unknown
           {% else %}
-          {% set rooms = [('Living Room', 'living_room_inv_s_1', ['living_room_1']), ('Bedroom', 'bedroom_inv_s_1', ['bedroom_1', 'bedroom_2', 'lamp_1']), ('Bathroom', 'bathroom_inv_s_1', ['bathroom_1']), ('Kitchen', 'kitchen_inv_s_1', ['kitchen_1', 'kitchen_2']), ('Hallway', 'hallway_inv_s_1', ['hallway_1'])] %}
+          {% set rooms = [('Living Room', 'living_room_inv_s_1'), ('Bedroom', 'bedroom_inv_s_1'), ('Bathroom', 'bathroom_inv_s_1'), ('Kitchen', 'kitchen_inv_s_1'), ('Hallway', 'hallway_inv_s_1')] %}
+          {% set lg = state_attr('sensor.sl_light_groups', 'rooms') or {} %}
           {% macro cell(d) -%}
           {%- set e = expand('binary_sensor.sl_power_' ~ d) -%}
           {%- set s = e[0] if e else none -%}
@@ -33,8 +35,9 @@ sections:
           {%- endmacro %}
           | Room | Switch (online) | Bulbs (power) |
           |---|---|---|
-          {% for room, sw, bulbs in rooms -%}
-          | **{{ room }}** | {{ cell(sw) }} | {% for b in bulbs %}{{ cell(b) }}{% if not loop.last %}<br>{% endif %}{% endfor %} |
+          {% for room, sw in rooms -%}
+          {%- set groups = (lg.get(room, {}).get('groups') or {}) -%}
+          | **{{ room }}** | {{ cell(sw) }} | {% for g, bulbs in groups.items() %}{% if groups | count > 1 %}*{{ g }}:* {% endif %}{% for b in bulbs %}{{ cell(b) }}{% if not loop.last %}<br>{% endif %}{% endfor %}{% if not loop.last %}<br>{% endif %}{% endfor %} |
           {% endfor %}
           {% endif %}
         grid_options: {columns: full}

@@ -2,7 +2,7 @@ alias: "SL: Push Z2M config when the house mode or a room setting changes"
 id: sl_push_config_on_room_settings
 description: >
   House mode, the room settings (Smart Lighting Config tab) and the Hue dimmer
-  settings reach the Z2M extension only in zigbee2mqtt/sl/config. Push the
+  and Tap Dial settings reach the Z2M extension only in zigbee2mqtt/sl/config. Push the
   config 2 s after the last change (restart: a series of +/- presses makes one push).
 mode: restart
 trigger:
@@ -41,6 +41,8 @@ trigger:
       - input_number.sl_hallway_min_brightness
       - input_number.sl_hallway_s2_brightness_step
       - input_number.sl_hallway_s2_min_brightness
+      - input_number.sl_bedroom_dial_brightness_step
+      - input_number.sl_bedroom_dial_min_brightness
 action:
   - delay: {seconds: 2}
   - service: script.sl_push_config
