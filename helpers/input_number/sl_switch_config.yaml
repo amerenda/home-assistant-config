@@ -119,3 +119,13 @@ sl_bedroom_dial_min_brightness:
   initial: 20
   unit_of_measurement: "%"
   icon: mdi:brightness-4
+# Dial color mode (WO-0465): back to brightness after this time with no button
+# press and no dial turn.
+sl_bedroom_dial_color_timeout:
+  name: "SL: Bedroom Dial Color Timeout"
+  min: 5
+  max: 300
+  step: 5
+  initial: 30
+  unit_of_measurement: "s"
+  icon: mdi:palette

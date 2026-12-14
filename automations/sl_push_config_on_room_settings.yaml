@@ -43,6 +43,7 @@ trigger:
       - input_number.sl_hallway_s2_min_brightness
       - input_number.sl_bedroom_dial_brightness_step
       - input_number.sl_bedroom_dial_min_brightness
+      - input_number.sl_bedroom_dial_color_timeout
 action:
   - delay: {seconds: 2}
   - service: script.sl_push_config
