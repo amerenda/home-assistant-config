@@ -317,6 +317,7 @@ sections:
       - {type: tile, entity: select.sl_bedroom_dial_target, name: "Target (light groups)", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &vd1 [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Bedroom"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
       - {type: tile, entity: input_number.sl_bedroom_dial_brightness_step, name: "Brightness step (per dial step)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *vd1 }
       - {type: tile, entity: input_number.sl_bedroom_dial_min_brightness, name: "Minimum brightness", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *vd1 }
+      - {type: tile, entity: input_number.sl_bedroom_dial_color_timeout, name: "Color mode timeout", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: *vd1 }
       - type: heading
         heading: "Multi-Room"
         heading_style: subtitle
@@ -345,6 +346,7 @@ sections:
           - Target (light groups): {{ states('select.sl_bedroom_dial_target') }}
           - Brightness step (per dial step): {{ states('input_number.sl_bedroom_dial_brightness_step') }}
           - Minimum brightness: {{ states('input_number.sl_bedroom_dial_min_brightness') }}
+          - Color mode timeout: {{ states('input_number.sl_bedroom_dial_color_timeout') }} s
           - Multi-Room Living Room: {{ states('input_boolean.sl_bedroom_dial_multi_living_room') }}
           - Multi-Room Bedroom: {{ states('input_boolean.sl_bedroom_dial_multi_bedroom') }}
           - Multi-Room Bathroom: {{ states('input_boolean.sl_bedroom_dial_multi_bathroom') }}
@@ -362,7 +364,8 @@ sections:
         visibility: [{"condition": "state", "entity": "input_select.sl_room_selector", "state": "Bedroom"}, {"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "on"}]
       - type: markdown
         content: |
-          **Dial:** Brightness Up / Down of the target by the brightness step (a fast turn: 2 steps). It has no setting.
+          **Dial:** Brightness Up / Down of the target by the brightness step (a fast turn: 2 steps).
+          **Dial Color/Brightness** (a button action): one press, the dial changes the RGB color of the target (15 degrees for each step; a bulb with no RGB color does not change). The next press, or the color mode timeout with no button press and no dial turn: the dial changes the brightness again. A target that is off comes on first.
           **Buttons** 1 to 4, from the top. Toggle Room, Power Off Room and the brightness actions use the target. Cycle Scenes and the scenes use the full room.
         grid_options:
           columns: 12

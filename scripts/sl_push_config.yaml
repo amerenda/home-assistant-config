@@ -230,6 +230,7 @@ sl_push_config:
               'room_key': 'bedroom',
               'brightness_step_pct': states('input_number.sl_bedroom_dial_brightness_step') | float(5),
               'min_brightness_pct': states('input_number.sl_bedroom_dial_min_brightness') | float(20),
+              'dial_color_timeout_s': states('input_number.sl_bedroom_dial_color_timeout') | float(30),
               'multi_room_groups': (['Living Room'] if is_state('input_boolean.sl_bedroom_dial_multi_living_room', 'on') else []) + (['Bedroom'] if is_state('input_boolean.sl_bedroom_dial_multi_bedroom', 'on') else []) + (['Bathroom'] if is_state('input_boolean.sl_bedroom_dial_multi_bathroom', 'on') else []) + (['Kitchen'] if is_state('input_boolean.sl_bedroom_dial_multi_kitchen', 'on') else []) + (['Hallway'] if is_state('input_boolean.sl_bedroom_dial_multi_hallway', 'on') else []),
               'b1_short': btn('sl_bedroom_dial_b1_short'),
               'b1_long': btn('sl_bedroom_dial_b1_long'),

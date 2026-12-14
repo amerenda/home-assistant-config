@@ -287,7 +287,8 @@ template:
       # Button actions of the Tap Dial bedroom_h_dim_1. The same rules as the
       # Hue dimmer buttons (packages/sl_scenes.yaml), with the Tap Dial defaults
       # (BTN_DEFAULTS of the Tap Dial in the Z2M extension). The dial turns
-      # (Brightness Up/Down) have no setting.
+      # (Brightness Up/Down) have no setting. "Dial Color/Brightness" (WO-0465):
+      # the button changes the dial between brightness and RGB color.
       - name: "SL: BR Dial Button 1 Short"
         unique_id: sl_bedroom_dial_b1_short_select
         default_entity_id: select.sl_bedroom_dial_b1_short
@@ -303,7 +304,7 @@ template:
           {% set key = oid | regex_replace('^sl_.*_(b[1-4]_(short|long))$', '\\1') %}
           {% set room = 'Bedroom' %}
           {% set defaults = {'b1_short': 'Toggle Room', 'b1_long': 'Power Off All', 'b2_short': 'Cycle Scenes', 'b2_long': 'Do Nothing', 'b3_short': 'Brightness Max', 'b3_long': 'Brightness Min', 'b4_short': 'Toggle All Rooms', 'b4_long': 'Do Nothing'} %}
-          {% set ns = namespace(o=['Default (' ~ defaults.get(key, 'none') ~ ')', 'Toggle Room', 'Power Off Room', 'Power Off All', 'Brightness Up', 'Brightness Down', 'Brightness Max', 'Brightness Min', 'Dim Up (hold)', 'Dim Down (hold)', 'Cycle Scenes', 'Toggle All Rooms', 'Toggle Multi-Room', 'Multi-Room On', 'Multi-Room Off', 'Do Nothing']) %}
+          {% set ns = namespace(o=['Default (' ~ defaults.get(key, 'none') ~ ')', 'Toggle Room', 'Power Off Room', 'Power Off All', 'Brightness Up', 'Brightness Down', 'Brightness Max', 'Brightness Min', 'Dim Up (hold)', 'Dim Down (hold)', 'Cycle Scenes', 'Toggle All Rooms', 'Toggle Multi-Room', 'Multi-Room On', 'Multi-Room Off', 'Dial Color/Brightness', 'Do Nothing']) %}
           {% for s in state_attr('sensor.sl_scenes', 'scenes') or [] %}
           {% if s.room == room and s.window is not defined %}
           {% set ns.o = ns.o + ['Scene: ' ~ s.name] %}
