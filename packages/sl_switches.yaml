@@ -1,0 +1,571 @@
+# Smart Lighting switches by IEEE (WO-0474). Each switch type: Hue Dimmer
+# Switch (type hue_dimmer), Hue Tap Dial (hue_tap_dial), Inovelli (inovelli).
+# - sensor.sl_switches: the switches that the Z2M extension finds
+#   (zigbee2mqtt/sl/switches, attribute "devices": list of {ieee, name, type}).
+# - sensor.sl_switch_config: the store. Attribute "switches" maps the IEEE
+#   address of each switch to its settings. HA restores it at each restart.
+#   Only the event sl_switch_set changes it: {ieee, key, value} sets one key,
+#   {ieee, values} sets each key of values, {migrated: true} records the
+#   one-time copy (automations/sl_switch_migrate.yaml).
+# - sensor.sl_switch_all: each known switch (found or stored) with its name,
+#   type, room and full config (the defaults of its type, then the stored
+#   values). Room: the HA area of the device if its name is a Smart Lighting
+#   room, else the stored room_group (the copied value), else none.
+#   script.sl_push_config sends it as switches.<ieee>.
+# - Tabs Hue Dimmer Switch and Hue Tap Dial: sensor.sl_hue_dimmer_selected and
+#   sensor.sl_hue_dial_selected (state = IEEE) and the entities below edit the
+#   selected switch. The entity id gives the tab: sl_hue_dimmer_* or sl_hue_dial_*.
+# The number of switches does not change this file. Do not use YAML merge keys (<<:).
+mqtt:
+  sensor:
+    - name: "SL: Switches"
+      unique_id: sl_switches
+      state_topic: "zigbee2mqtt/sl/switches"
+      value_template: "{{ (value_json.devices or []) | count }}"
+      json_attributes_topic: "zigbee2mqtt/sl/switches"
+      json_attributes_template: "{{ value_json | tojson }}"
+      icon: mdi:light-switch
+
+template:
+  - trigger:
+      - trigger: event
+        event_type: sl_switch_set
+    sensor:
+      - name: "SL: Switch Config"
+        unique_id: sl_switch_config
+        default_entity_id: sensor.sl_switch_config
+        icon: mdi:database-cog
+        state: "{{ now().isoformat() }}"
+        attributes:
+          switches: >-
+            {% set d = trigger.event.data %}
+            {% set all = this.attributes.get('switches', {}) if this.attributes is defined else {} %}
+            {% set all = all if all is mapping else {} %}
+            {% set keys = ['type', 'room_group', 'target', 'brightness_step_pct', 'min_brightness_pct', 'multi_room_groups', 'dial_color_timeout_s',
+                           'b1_short', 'b1_long', 'b2_short', 'b2_long', 'b3_short', 'b3_long', 'b4_short', 'b4_long',
+                           'button_delay', 'smart_bulb_mode', 'bound',
+                           'led_on_level', 'led_on_color', 'led_on_brightness', 'led_off_level', 'led_off_color', 'led_off_brightness',
+                           'led_on_scene_brightness',
+                           'up_single', 'up_double', 'up_triple', 'up_held',
+                           'down_single', 'down_double', 'down_triple', 'down_held',
+                           'config_single', 'config_double', 'config_triple', 'config_held'] %}
+            {% set ieee = d.get('ieee') %}
+            {% set vals = d.get('values') %}
+            {% if ieee is string and ieee is match('^0x[0-9a-f]{16}$') and d.get('key') in keys %}
+            {{ dict(all, **{ieee: dict(all.get(ieee, {}), **{d.get('key'): d.get('value')})}) }}
+            {% elif ieee is string and ieee is match('^0x[0-9a-f]{16}$') and vals is mapping %}
+            {% set ns = namespace(v={}) %}
+            {% for k, v in vals.items() if k in keys %}{% set ns.v = dict(ns.v, **{k: v}) %}{% endfor %}
+            {{ dict(all, **{ieee: dict(all.get(ieee, {}), **ns.v)}) }}
+            {% else %}
+            {{ all }}
+            {% endif %}
+          migrated: >-
+            {% set old = this.attributes.get('migrated', false) if this.attributes is defined else false %}
+            {{ true if trigger.event.data.get('migrated') == true else (old == true) }}
+
+  # Each known switch, with its room and full config. Updates at a start, a
+  # reload, a change of the found switches or of the store, and a change of the
+  # HA devices or areas (the room).
+  - trigger:
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+      - trigger: event
+        event_type: device_registry_updated
+      - trigger: event
+        event_type: area_registry_updated
+      - trigger: state
+        entity_id:
+          - sensor.sl_switches
+          - sensor.sl_switch_config
+    sensor:
+      - name: "SL: Switch All"
+        unique_id: sl_switch_all
+        default_entity_id: sensor.sl_switch_all
+        icon: mdi:light-switch
+        state: "{{ now().isoformat() }}"
+        attributes:
+          switches: >-
+            {% set found = state_attr('sensor.sl_switches', 'devices') or [] %}
+            {% set store = state_attr('sensor.sl_switch_config', 'switches') or {} %}
+            {% set store = store if store is mapping else {} %}
+            {% set rooms = ['Living Room', 'Bedroom', 'Bathroom', 'Kitchen', 'Hallway'] %}
+            {# The HA area of each Zigbee2MQTT device (identifier zigbee2mqtt_<ieee>). #}
+            {% set na = namespace(a={}) %}
+            {% for did in integration_entities('mqtt') | map('device_id') | reject('none') | unique %}
+            {% for idt in device_attr(did, 'identifiers') or [] %}
+            {% set ident = idt | list %}
+            {% if ident | count == 2 and ident[1] is string and ident[1].startswith('zigbee2mqtt_0x') %}
+            {% set na.a = dict(na.a, **{ident[1][12:]: area_name(did) or ''}) %}
+            {% endif %}
+            {% endfor %}
+            {% endfor %}
+            {% set btns = {'b1_short': 'Default', 'b1_long': 'Default', 'b2_short': 'Default', 'b2_long': 'Default', 'b3_short': 'Default', 'b3_long': 'Default', 'b4_short': 'Default', 'b4_long': 'Default'} %}
+            {% set defaults = {
+              'hue_dimmer': dict({'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': []}, **btns),
+              'hue_tap_dial': dict({'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [], 'dial_color_timeout_s': 30}, **btns),
+              'inovelli': {'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [], 'button_delay': '500ms', 'smart_bulb_mode': true, 'bound': false,
+                           'led_on_level': true, 'led_on_color': 'Scene', 'led_on_scene_brightness': true, 'led_on_brightness': 50,
+                           'led_off_level': false, 'led_off_color': 'Blue', 'led_off_brightness': 15}
+            } %}
+            {% set ns = namespace(s={}, names={}, types={}) %}
+            {% for f in found if f.ieee is defined %}
+            {% set ns.names = dict(ns.names, **{f.ieee: f.name}) %}
+            {% set ns.types = dict(ns.types, **{f.ieee: f.type}) %}
+            {% endfor %}
+            {% for ieee in (ns.names.keys() | list + store.keys() | list) | unique %}
+            {% set st = store.get(ieee, {}) %}
+            {% set st = st if st is mapping else {} %}
+            {% set type = ns.types.get(ieee) or st.get('type', '') %}
+            {% if type in defaults %}
+            {% set area = na.a.get(ieee, '') %}
+            {% set ns2 = namespace(r='') %}
+            {% for r in rooms if area and (r | lower) == (area | lower | replace('_', ' ')) %}{% set ns2.r = r %}{% endfor %}
+            {% set stored_room = st.get('room_group', '') if st.get('room_group', '') in rooms else '' %}
+            {% set room = ns2.r or stored_room %}
+            {% set source = 'area' if ns2.r else ('stored' if stored_room else 'none') %}
+            {% set cfg = dict(defaults[type], **st) %}
+            {% set cfg = dict(cfg, type=type, room_group=room) %}
+            {% set ns.s = dict(ns.s, **{ieee: {'name': ns.names.get(ieee, ieee), 'type': type, 'room': room, 'room_source': source, 'area': area, 'config': cfg}}) %}
+            {% endif %}
+            {% endfor %}
+            {{ ns.s }}
+
+  # The switch selected on the Hue Dimmer Switch tab and on the Hue Tap Dial tab:
+  # the stored IEEE if that switch exists, else the first switch of the type.
+  # Attributes: name, room, room_source, area, config. The type and the stored
+  # selection come from the entity id (sensor.sl_hue_dimmer_selected,
+  # sensor.sl_hue_dial_selected; input_text.<same id>).
+  - sensor:
+      - name: "SL: Hue Dimmer Selected"
+        unique_id: sl_hue_dimmer_selected
+        default_entity_id: sensor.sl_hue_dimmer_selected
+        icon: mdi:remote
+        state: &sl_hue_sel_state >-
+          {% set oid = this.entity_id.split('.')[1] %}
+          {% set type = {'sl_hue_dimmer_selected': 'hue_dimmer', 'sl_hue_dial_selected': 'hue_tap_dial'}.get(oid, '') %}
+          {% set all = state_attr('sensor.sl_switch_all', 'switches') or {} %}
+          {% set ieees = all.items() | selectattr('1.type', 'eq', type) | map(attribute='0') | list | sort %}
+          {% set sel = states('input_text.' ~ oid) %}
+          {{ sel if sel in ieees else (ieees[0] if ieees else 'none') }}
+        attributes: &sl_hue_sel_attrs
+          name: >-
+            {% set oid = this.entity_id.split('.')[1] %}
+            {% set type = {'sl_hue_dimmer_selected': 'hue_dimmer', 'sl_hue_dial_selected': 'hue_tap_dial'}.get(oid, '') %}
+            {% set all = state_attr('sensor.sl_switch_all', 'switches') or {} %}
+            {% set ieees = all.items() | selectattr('1.type', 'eq', type) | map(attribute='0') | list | sort %}
+            {% set sel = states('input_text.' ~ oid) %}
+            {% set sel = sel if sel in ieees else (ieees[0] if ieees else 'none') %}
+            {{ all.get(sel, {}).get('name', 'none') }}
+          room: >-
+            {% set oid = this.entity_id.split('.')[1] %}
+            {% set type = {'sl_hue_dimmer_selected': 'hue_dimmer', 'sl_hue_dial_selected': 'hue_tap_dial'}.get(oid, '') %}
+            {% set all = state_attr('sensor.sl_switch_all', 'switches') or {} %}
+            {% set ieees = all.items() | selectattr('1.type', 'eq', type) | map(attribute='0') | list | sort %}
+            {% set sel = states('input_text.' ~ oid) %}
+            {% set sel = sel if sel in ieees else (ieees[0] if ieees else 'none') %}
+            {{ all.get(sel, {}).get('room', '') }}
+          room_source: >-
+            {% set oid = this.entity_id.split('.')[1] %}
+            {% set type = {'sl_hue_dimmer_selected': 'hue_dimmer', 'sl_hue_dial_selected': 'hue_tap_dial'}.get(oid, '') %}
+            {% set all = state_attr('sensor.sl_switch_all', 'switches') or {} %}
+            {% set ieees = all.items() | selectattr('1.type', 'eq', type) | map(attribute='0') | list | sort %}
+            {% set sel = states('input_text.' ~ oid) %}
+            {% set sel = sel if sel in ieees else (ieees[0] if ieees else 'none') %}
+            {{ all.get(sel, {}).get('room_source', 'none') }}
+          area: >-
+            {% set oid = this.entity_id.split('.')[1] %}
+            {% set type = {'sl_hue_dimmer_selected': 'hue_dimmer', 'sl_hue_dial_selected': 'hue_tap_dial'}.get(oid, '') %}
+            {% set all = state_attr('sensor.sl_switch_all', 'switches') or {} %}
+            {% set ieees = all.items() | selectattr('1.type', 'eq', type) | map(attribute='0') | list | sort %}
+            {% set sel = states('input_text.' ~ oid) %}
+            {% set sel = sel if sel in ieees else (ieees[0] if ieees else 'none') %}
+            {{ all.get(sel, {}).get('area', '') }}
+          config: >-
+            {% set oid = this.entity_id.split('.')[1] %}
+            {% set type = {'sl_hue_dimmer_selected': 'hue_dimmer', 'sl_hue_dial_selected': 'hue_tap_dial'}.get(oid, '') %}
+            {% set all = state_attr('sensor.sl_switch_all', 'switches') or {} %}
+            {% set ieees = all.items() | selectattr('1.type', 'eq', type) | map(attribute='0') | list | sort %}
+            {% set sel = states('input_text.' ~ oid) %}
+            {% set sel = sel if sel in ieees else (ieees[0] if ieees else 'none') %}
+            {{ all.get(sel, {}).get('config', {}) }}
+      - name: "SL: Hue Dial Selected"
+        unique_id: sl_hue_dial_selected
+        default_entity_id: sensor.sl_hue_dial_selected
+        icon: mdi:knob
+        state: *sl_hue_sel_state
+        attributes: *sl_hue_sel_attrs
+
+  # Edit entities of the selected switch. The tab prefix (hue_dimmer or
+  # hue_dial) is the start of the entity id after "sl_".
+  - select:
+      - name: "SL: Hue Dimmer Switch"
+        unique_id: sl_hue_dimmer_switch_select
+        default_entity_id: select.sl_hue_dimmer_switch
+        icon: mdi:remote
+        state: &sl_hue_switch_state >-
+          {% set p = this.entity_id.split('.')[1].split('_')[1:3] | join('_') %}
+          {{ state_attr('sensor.sl_' ~ p ~ '_selected', 'name') or 'none' }}
+        options: &sl_hue_switch_options >-
+          {% set p = this.entity_id.split('.')[1].split('_')[1:3] | join('_') %}
+          {% set type = {'hue_dimmer': 'hue_dimmer', 'hue_dial': 'hue_tap_dial'}.get(p, '') %}
+          {% set names = (state_attr('sensor.sl_switch_all', 'switches') or {}).values() | selectattr('type', 'eq', type) | map(attribute='name') | list | sort %}
+          {{ names if names else ['none'] }}
+        select_option: &sl_hue_switch_select
+          - action: input_text.set_value
+            target:
+              entity_id: "input_text.sl_{{ this.entity_id.split('.')[1].split('_')[1:3] | join('_') }}_selected"
+            data:
+              value: >-
+                {% set m = (state_attr('sensor.sl_switch_all', 'switches') or {}).items() | selectattr('1.name', 'eq', option) | map(attribute='0') | list %}
+                {{ m[0] if m else '' }}
+      - name: "SL: Hue Dial Switch"
+        unique_id: sl_hue_dial_switch_select
+        default_entity_id: select.sl_hue_dial_switch
+        icon: mdi:knob
+        state: *sl_hue_switch_state
+        options: *sl_hue_switch_options
+        select_option: *sl_hue_switch_select
+
+      # Target: "all" or one light group of the room of the switch. A stored
+      # value that is not in the list stays in it. No room: only all.
+      - name: "SL: Hue Dimmer Target"
+        unique_id: sl_hue_dimmer_target_select
+        default_entity_id: select.sl_hue_dimmer_target
+        icon: mdi:target
+        state: &sl_hue_target_state >-
+          {% set p = this.entity_id.split('.')[1].split('_')[1:3] | join('_') %}
+          {% set t = (state_attr('sensor.sl_' ~ p ~ '_selected', 'config') or {}).get('target', 'all') %}
+          {{ t | join(', ') if t is sequence and t is not string else (t or 'all') }}
+        options: &sl_hue_target_options >-
+          {% set p = this.entity_id.split('.')[1].split('_')[1:3] | join('_') %}
+          {% set room = state_attr('sensor.sl_' ~ p ~ '_selected', 'room') or '' %}
+          {% set groups = ((state_attr('sensor.sl_light_groups', 'rooms') or {}).get(room, {}).get('groups') or {}).keys() | list %}
+          {% set o = ['all'] + groups %}
+          {% set t = (state_attr('sensor.sl_' ~ p ~ '_selected', 'config') or {}).get('target', 'all') %}
+          {% set v = t | join(', ') if t is sequence and t is not string else (t or 'all') %}
+          {{ o if v in o else o + [v] }}
+        select_option: &sl_hue_target_select
+          - event: sl_switch_set
+            event_data:
+              ieee: "{{ states('sensor.sl_' ~ (this.entity_id.split('.')[1].split('_')[1:3] | join('_')) ~ '_selected') }}"
+              key: target
+              value: "{{ 'all' if option == 'all' else option.split(', ') }}"
+      - name: "SL: Hue Dial Target"
+        unique_id: sl_hue_dial_target_select
+        default_entity_id: select.sl_hue_dial_target
+        icon: mdi:target
+        state: *sl_hue_target_state
+        options: *sl_hue_target_options
+        select_option: *sl_hue_target_select
+
+      # Buttons. The key is the end of the entity id (b1_short ... b4_long).
+      # "Default" shows its action (BTN_DEFAULTS of the device in the Z2M
+      # extension); the stored value stays "Default". Scenes: the scenes of the
+      # room of the switch, no window scenes. A stored value that is not in the
+      # list stays in it.
+      - name: "SL: Hue Dimmer Button 1 Short"
+        unique_id: sl_hue_dimmer_b1_short_select
+        default_entity_id: select.sl_hue_dimmer_b1_short
+        icon: mdi:gesture-tap-button
+        state: &sl_hue_btn_state >-
+          {% set oid = this.entity_id.split('.')[1] %}
+          {% set p = oid.split('_')[1:3] | join('_') %}
+          {% set key = oid | regex_replace('^sl_(hue_dimmer|hue_dial)_', '') %}
+          {% set defaults = {'b1_short': 'Toggle Room', 'b1_long': 'Power Off All', 'b2_short': 'Brightness Up', 'b2_long': 'Brightness Max', 'b3_short': 'Brightness Down', 'b3_long': 'Brightness Min', 'b4_short': 'Cycle Scenes', 'b4_long': 'Toggle All Rooms'}
+             if p == 'hue_dimmer' else {'b1_short': 'Toggle Room', 'b1_long': 'Power Off All', 'b2_short': 'Cycle Scenes', 'b2_long': 'Do Nothing', 'b3_short': 'Brightness Max', 'b3_long': 'Brightness Min', 'b4_short': 'Toggle All Rooms', 'b4_long': 'Do Nothing'} %}
+          {% set v = (state_attr('sensor.sl_' ~ p ~ '_selected', 'config') or {}).get(key, '') %}
+          {{ v if v not in ['', 'Default'] else 'Default (' ~ defaults.get(key, 'none') ~ ')' }}
+        options: &sl_hue_btn_options >-
+          {% set oid = this.entity_id.split('.')[1] %}
+          {% set p = oid.split('_')[1:3] | join('_') %}
+          {% set key = oid | regex_replace('^sl_(hue_dimmer|hue_dial)_', '') %}
+          {% set defaults = {'b1_short': 'Toggle Room', 'b1_long': 'Power Off All', 'b2_short': 'Brightness Up', 'b2_long': 'Brightness Max', 'b3_short': 'Brightness Down', 'b3_long': 'Brightness Min', 'b4_short': 'Cycle Scenes', 'b4_long': 'Toggle All Rooms'}
+             if p == 'hue_dimmer' else {'b1_short': 'Toggle Room', 'b1_long': 'Power Off All', 'b2_short': 'Cycle Scenes', 'b2_long': 'Do Nothing', 'b3_short': 'Brightness Max', 'b3_long': 'Brightness Min', 'b4_short': 'Toggle All Rooms', 'b4_long': 'Do Nothing'} %}
+          {% set room = state_attr('sensor.sl_' ~ p ~ '_selected', 'room') or '' %}
+          {% set extra = ['Dial Color/Brightness'] if p == 'hue_dial' else [] %}
+          {% set ns = namespace(o=['Default (' ~ defaults.get(key, 'none') ~ ')', 'Toggle Room', 'Power Off Room', 'Power Off All', 'Brightness Up', 'Brightness Down', 'Brightness Max', 'Brightness Min', 'Dim Up (hold)', 'Dim Down (hold)', 'Cycle Scenes', 'Toggle All Rooms', 'Toggle Multi-Room', 'Multi-Room On', 'Multi-Room Off'] + extra + ['Do Nothing']) %}
+          {% for s in state_attr('sensor.sl_scenes', 'scenes') or [] %}
+          {% if room and s.room == room and s.window is not defined %}
+          {% set ns.o = ns.o + ['Scene: ' ~ s.name] %}
+          {% endif %}
+          {% endfor %}
+          {% set v = (state_attr('sensor.sl_' ~ p ~ '_selected', 'config') or {}).get(key, '') %}
+          {% if v not in ['', 'Default'] and v not in ns.o %}
+          {% set ns.o = ns.o + [v] %}
+          {% endif %}
+          {{ ns.o }}
+        select_option: &sl_hue_btn_select
+          - event: sl_switch_set
+            event_data:
+              ieee: "{{ states('sensor.sl_' ~ (this.entity_id.split('.')[1].split('_')[1:3] | join('_')) ~ '_selected') }}"
+              key: "{{ this.entity_id.split('.')[1] | regex_replace('^sl_(hue_dimmer|hue_dial)_', '') }}"
+              value: "{{ 'Default' if option.startswith('Default') else option }}"
+      - name: "SL: Hue Dimmer Button 1 Long"
+        unique_id: sl_hue_dimmer_b1_long_select
+        default_entity_id: select.sl_hue_dimmer_b1_long
+        icon: mdi:gesture-tap-hold
+        state: *sl_hue_btn_state
+        options: *sl_hue_btn_options
+        select_option: *sl_hue_btn_select
+      - name: "SL: Hue Dimmer Button 2 Short"
+        unique_id: sl_hue_dimmer_b2_short_select
+        default_entity_id: select.sl_hue_dimmer_b2_short
+        icon: mdi:gesture-tap-button
+        state: *sl_hue_btn_state
+        options: *sl_hue_btn_options
+        select_option: *sl_hue_btn_select
+      - name: "SL: Hue Dimmer Button 2 Long"
+        unique_id: sl_hue_dimmer_b2_long_select
+        default_entity_id: select.sl_hue_dimmer_b2_long
+        icon: mdi:gesture-tap-hold
+        state: *sl_hue_btn_state
+        options: *sl_hue_btn_options
+        select_option: *sl_hue_btn_select
+      - name: "SL: Hue Dimmer Button 3 Short"
+        unique_id: sl_hue_dimmer_b3_short_select
+        default_entity_id: select.sl_hue_dimmer_b3_short
+        icon: mdi:gesture-tap-button
+        state: *sl_hue_btn_state
+        options: *sl_hue_btn_options
+        select_option: *sl_hue_btn_select
+      - name: "SL: Hue Dimmer Button 3 Long"
+        unique_id: sl_hue_dimmer_b3_long_select
+        default_entity_id: select.sl_hue_dimmer_b3_long
+        icon: mdi:gesture-tap-hold
+        state: *sl_hue_btn_state
+        options: *sl_hue_btn_options
+        select_option: *sl_hue_btn_select
+      - name: "SL: Hue Dimmer Button 4 Short"
+        unique_id: sl_hue_dimmer_b4_short_select
+        default_entity_id: select.sl_hue_dimmer_b4_short
+        icon: mdi:gesture-tap-button
+        state: *sl_hue_btn_state
+        options: *sl_hue_btn_options
+        select_option: *sl_hue_btn_select
+      - name: "SL: Hue Dimmer Button 4 Long"
+        unique_id: sl_hue_dimmer_b4_long_select
+        default_entity_id: select.sl_hue_dimmer_b4_long
+        icon: mdi:gesture-tap-hold
+        state: *sl_hue_btn_state
+        options: *sl_hue_btn_options
+        select_option: *sl_hue_btn_select
+      - name: "SL: Hue Dial Button 1 Short"
+        unique_id: sl_hue_dial_b1_short_select
+        default_entity_id: select.sl_hue_dial_b1_short
+        icon: mdi:gesture-tap-button
+        state: *sl_hue_btn_state
+        options: *sl_hue_btn_options
+        select_option: *sl_hue_btn_select
+      - name: "SL: Hue Dial Button 1 Long"
+        unique_id: sl_hue_dial_b1_long_select
+        default_entity_id: select.sl_hue_dial_b1_long
+        icon: mdi:gesture-tap-hold
+        state: *sl_hue_btn_state
+        options: *sl_hue_btn_options
+        select_option: *sl_hue_btn_select
+      - name: "SL: Hue Dial Button 2 Short"
+        unique_id: sl_hue_dial_b2_short_select
+        default_entity_id: select.sl_hue_dial_b2_short
+        icon: mdi:gesture-tap-button
+        state: *sl_hue_btn_state
+        options: *sl_hue_btn_options
+        select_option: *sl_hue_btn_select
+      - name: "SL: Hue Dial Button 2 Long"
+        unique_id: sl_hue_dial_b2_long_select
+        default_entity_id: select.sl_hue_dial_b2_long
+        icon: mdi:gesture-tap-hold
+        state: *sl_hue_btn_state
+        options: *sl_hue_btn_options
+        select_option: *sl_hue_btn_select
+      - name: "SL: Hue Dial Button 3 Short"
+        unique_id: sl_hue_dial_b3_short_select
+        default_entity_id: select.sl_hue_dial_b3_short
+        icon: mdi:gesture-tap-button
+        state: *sl_hue_btn_state
+        options: *sl_hue_btn_options
+        select_option: *sl_hue_btn_select
+      - name: "SL: Hue Dial Button 3 Long"
+        unique_id: sl_hue_dial_b3_long_select
+        default_entity_id: select.sl_hue_dial_b3_long
+        icon: mdi:gesture-tap-hold
+        state: *sl_hue_btn_state
+        options: *sl_hue_btn_options
+        select_option: *sl_hue_btn_select
+      - name: "SL: Hue Dial Button 4 Short"
+        unique_id: sl_hue_dial_b4_short_select
+        default_entity_id: select.sl_hue_dial_b4_short
+        icon: mdi:gesture-tap-button
+        state: *sl_hue_btn_state
+        options: *sl_hue_btn_options
+        select_option: *sl_hue_btn_select
+      - name: "SL: Hue Dial Button 4 Long"
+        unique_id: sl_hue_dial_b4_long_select
+        default_entity_id: select.sl_hue_dial_b4_long
+        icon: mdi:gesture-tap-hold
+        state: *sl_hue_btn_state
+        options: *sl_hue_btn_options
+        select_option: *sl_hue_btn_select
+
+  # Numbers of the selected switch. The key is the end of the entity id:
+  # brightness_step -> brightness_step_pct, min_brightness -> min_brightness_pct,
+  # color_timeout -> dial_color_timeout_s (Tap Dial only).
+  - number:
+      - name: "SL: Hue Dimmer Brightness Step"
+        unique_id: sl_hue_dimmer_brightness_step
+        default_entity_id: number.sl_hue_dimmer_brightness_step
+        icon: mdi:brightness-6
+        unit_of_measurement: "%"
+        min: 1
+        max: 50
+        step: 1
+        state: &sl_hue_num_state >-
+          {% set oid = this.entity_id.split('.')[1] %}
+          {% set p = oid.split('_')[1:3] | join('_') %}
+          {% set key = {'brightness_step': 'brightness_step_pct', 'min_brightness': 'min_brightness_pct', 'color_timeout': 'dial_color_timeout_s'}.get(oid | regex_replace('^sl_(hue_dimmer|hue_dial)_', ''), '') %}
+          {{ (state_attr('sensor.sl_' ~ p ~ '_selected', 'config') or {}).get(key, {'brightness_step_pct': 5, 'min_brightness_pct': 20, 'dial_color_timeout_s': 30}.get(key, 0)) }}
+        set_value: &sl_hue_num_set
+          - event: sl_switch_set
+            event_data:
+              ieee: "{{ states('sensor.sl_' ~ (this.entity_id.split('.')[1].split('_')[1:3] | join('_')) ~ '_selected') }}"
+              key: "{{ {'brightness_step': 'brightness_step_pct', 'min_brightness': 'min_brightness_pct', 'color_timeout': 'dial_color_timeout_s'}.get(this.entity_id.split('.')[1] | regex_replace('^sl_(hue_dimmer|hue_dial)_', ''), '') }}"
+              value: "{{ value | int }}"
+      - name: "SL: Hue Dimmer Min Brightness"
+        unique_id: sl_hue_dimmer_min_brightness
+        default_entity_id: number.sl_hue_dimmer_min_brightness
+        icon: mdi:brightness-4
+        unit_of_measurement: "%"
+        min: 1
+        max: 100
+        step: 1
+        state: *sl_hue_num_state
+        set_value: *sl_hue_num_set
+      - name: "SL: Hue Dial Brightness Step"
+        unique_id: sl_hue_dial_brightness_step
+        default_entity_id: number.sl_hue_dial_brightness_step
+        icon: mdi:brightness-6
+        unit_of_measurement: "%"
+        min: 1
+        max: 50
+        step: 1
+        state: *sl_hue_num_state
+        set_value: *sl_hue_num_set
+      - name: "SL: Hue Dial Min Brightness"
+        unique_id: sl_hue_dial_min_brightness
+        default_entity_id: number.sl_hue_dial_min_brightness
+        icon: mdi:brightness-4
+        unit_of_measurement: "%"
+        min: 1
+        max: 100
+        step: 1
+        state: *sl_hue_num_state
+        set_value: *sl_hue_num_set
+      - name: "SL: Hue Dial Color Timeout"
+        unique_id: sl_hue_dial_color_timeout
+        default_entity_id: number.sl_hue_dial_color_timeout
+        icon: mdi:palette
+        unit_of_measurement: "s"
+        min: 5
+        max: 300
+        step: 5
+        state: *sl_hue_num_state
+        set_value: *sl_hue_num_set
+
+  # Multi-Room rooms of the selected switch (the rooms of Toggle Multi-Room).
+  # Entity id: switch.sl_<hue_dimmer|hue_dial>_multi_<room key>.
+  - switch:
+      - name: "SL: Hue Dimmer Multi Living Room"
+        unique_id: sl_hue_dimmer_multi_living_room
+        default_entity_id: switch.sl_hue_dimmer_multi_living_room
+        icon: mdi:sofa
+        state: &sl_hue_multi_state >-
+          {% set oid = this.entity_id.split('.')[1] %}
+          {% set p = oid.split('_')[1:3] | join('_') %}
+          {% set room = oid | regex_replace('^sl_(hue_dimmer|hue_dial)_multi_', '') | replace('_', ' ') | title %}
+          {{ room in (state_attr('sensor.sl_' ~ p ~ '_selected', 'config') or {}).get('multi_room_groups', []) }}
+        turn_on: &sl_hue_multi_on
+          - event: sl_switch_set
+            event_data:
+              ieee: "{{ states('sensor.sl_' ~ (this.entity_id.split('.')[1].split('_')[1:3] | join('_')) ~ '_selected') }}"
+              key: multi_room_groups
+              value: >-
+                {% set oid = this.entity_id.split('.')[1] %}
+                {% set p = oid.split('_')[1:3] | join('_') %}
+                {% set room = oid | regex_replace('^sl_(hue_dimmer|hue_dial)_multi_', '') | replace('_', ' ') | title %}
+                {% set cur = (state_attr('sensor.sl_' ~ p ~ '_selected', 'config') or {}).get('multi_room_groups', []) | list %}
+                {{ cur if room in cur else cur + [room] }}
+        turn_off: &sl_hue_multi_off
+          - event: sl_switch_set
+            event_data:
+              ieee: "{{ states('sensor.sl_' ~ (this.entity_id.split('.')[1].split('_')[1:3] | join('_')) ~ '_selected') }}"
+              key: multi_room_groups
+              value: >-
+                {% set oid = this.entity_id.split('.')[1] %}
+                {% set p = oid.split('_')[1:3] | join('_') %}
+                {% set room = oid | regex_replace('^sl_(hue_dimmer|hue_dial)_multi_', '') | replace('_', ' ') | title %}
+                {{ (state_attr('sensor.sl_' ~ p ~ '_selected', 'config') or {}).get('multi_room_groups', []) | reject('eq', room) | list }}
+      - name: "SL: Hue Dimmer Multi Bedroom"
+        unique_id: sl_hue_dimmer_multi_bedroom
+        default_entity_id: switch.sl_hue_dimmer_multi_bedroom
+        icon: mdi:bed
+        state: *sl_hue_multi_state
+        turn_on: *sl_hue_multi_on
+        turn_off: *sl_hue_multi_off
+      - name: "SL: Hue Dimmer Multi Bathroom"
+        unique_id: sl_hue_dimmer_multi_bathroom
+        default_entity_id: switch.sl_hue_dimmer_multi_bathroom
+        icon: mdi:shower
+        state: *sl_hue_multi_state
+        turn_on: *sl_hue_multi_on
+        turn_off: *sl_hue_multi_off
+      - name: "SL: Hue Dimmer Multi Kitchen"
+        unique_id: sl_hue_dimmer_multi_kitchen
+        default_entity_id: switch.sl_hue_dimmer_multi_kitchen
+        icon: mdi:silverware-fork-knife
+        state: *sl_hue_multi_state
+        turn_on: *sl_hue_multi_on
+        turn_off: *sl_hue_multi_off
+      - name: "SL: Hue Dimmer Multi Hallway"
+        unique_id: sl_hue_dimmer_multi_hallway
+        default_entity_id: switch.sl_hue_dimmer_multi_hallway
+        icon: mdi:door
+        state: *sl_hue_multi_state
+        turn_on: *sl_hue_multi_on
+        turn_off: *sl_hue_multi_off
+      - name: "SL: Hue Dial Multi Living Room"
+        unique_id: sl_hue_dial_multi_living_room
+        default_entity_id: switch.sl_hue_dial_multi_living_room
+        icon: mdi:sofa
+        state: *sl_hue_multi_state
+        turn_on: *sl_hue_multi_on
+        turn_off: *sl_hue_multi_off
+      - name: "SL: Hue Dial Multi Bedroom"
+        unique_id: sl_hue_dial_multi_bedroom
+        default_entity_id: switch.sl_hue_dial_multi_bedroom
+        icon: mdi:bed
+        state: *sl_hue_multi_state
+        turn_on: *sl_hue_multi_on
+        turn_off: *sl_hue_multi_off
+      - name: "SL: Hue Dial Multi Bathroom"
+        unique_id: sl_hue_dial_multi_bathroom
+        default_entity_id: switch.sl_hue_dial_multi_bathroom
+        icon: mdi:shower
+        state: *sl_hue_multi_state
+        turn_on: *sl_hue_multi_on
+        turn_off: *sl_hue_multi_off
+      - name: "SL: Hue Dial Multi Kitchen"
+        unique_id: sl_hue_dial_multi_kitchen
+        default_entity_id: switch.sl_hue_dial_multi_kitchen
+        icon: mdi:silverware-fork-knife
+        state: *sl_hue_multi_state
+        turn_on: *sl_hue_multi_on
+        turn_off: *sl_hue_multi_off
+      - name: "SL: Hue Dial Multi Hallway"
+        unique_id: sl_hue_dial_multi_hallway
+        default_entity_id: switch.sl_hue_dial_multi_hallway
+        icon: mdi:door
+        state: *sl_hue_multi_state
+        turn_on: *sl_hue_multi_on
+        turn_off: *sl_hue_multi_off

@@ -54,29 +54,21 @@ sl_light_group_remove:
   description: >
     Removes the selected group of the selected room. Refused for "fixtures",
     for a group with bulbs (move them first), and for a group that is the
-    target of a switch (change the target first). Default targets: "all" for
-    each Hue dimmer and Inovelli switch, "lamps" for the Tap Dial.
+    target of a switch (change the target first). The default target of each
+    switch is "all".
   mode: single
   sequence:
     - variables:
         room: "{{ state_attr('sensor.sl_light_group_selected', 'room') or '' }}"
         groups: "{{ state_attr('sensor.sl_light_group_selected', 'groups') or {} }}"
         group: "{{ states('sensor.sl_light_group_selected') }}"
-        # The switches that have this group in their target. Hue switches:
-        # input_text.sl_<switch>_target (empty = Default). Inovelli: the store.
+        # The switches that have this group in their target (WO-0474: each
+        # switch of the room, sensor.sl_switch_all).
         users: >-
-          {% set hue = {'living_room': ['Living Room', 'all'], 'bedroom': ['Bedroom', 'all'], 'bathroom': ['Bathroom', 'all'], 'kitchen': ['Kitchen', 'all'], 'hallway': ['Hallway', 'all'], 'hallway_s2': ['Hallway', 'all'], 'bedroom_dial': ['Bedroom', 'lamps']} %}
           {% set ns = namespace(u=[]) %}
-          {% for sid, rd in hue.items() if rd[0] == room %}
-          {% set v = states('input_text.sl_' ~ sid ~ '_target') | trim %}
-          {% set v = v if v not in ['', 'unknown', 'unavailable', 'Default'] else rd[1] %}
-          {% if group in (v.split(',') | map('trim') | list) %}{% set ns.u = ns.u + [sid] %}{% endif %}
-          {% endfor %}
-          {% set sw = state_attr('sensor.sl_inovelli_switches', 'switches') or [] %}
-          {% for ieee, c in (state_attr('sensor.sl_inovelli_config', 'switches') or {}).items() if c.get('room_group', '') == room %}
-          {% set t = c.get('target', 'all') %}
-          {% set m = sw | selectattr('ieee', 'eq', ieee) | list %}
-          {% if t is sequence and t is not string and group in t %}{% set ns.u = ns.u + [m[0].name if m else ieee] %}{% endif %}
+          {% for ieee, sw in (state_attr('sensor.sl_switch_all', 'switches') or {}).items() if sw.room == room %}
+          {% set t = sw.config.get('target', 'all') %}
+          {% if t is sequence and t is not string and group in t %}{% set ns.u = ns.u + [sw.name] %}{% endif %}
           {% endfor %}
           {{ ns.u }}
         problem: >-

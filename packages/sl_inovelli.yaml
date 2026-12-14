@@ -1,16 +1,19 @@
 # Inovelli Blue VZM31-SN switches (WO-0400).
-# - sensor.sl_inovelli_switches: the switches that the Z2M extension finds
-#   (zigbee2mqtt/sl/switches, list of {ieee, name}).
-# - sensor.sl_inovelli_config: the store. Attribute "switches" maps the IEEE
-#   address of each switch to its config. HA restores it at each restart. Only
-#   the event sl_inovelli_set {ieee, key, value} changes it.
+# - sensor.sl_inovelli_switches: the Inovelli switches that the Z2M extension
+#   finds (zigbee2mqtt/sl/switches, list "switches" of {ieee, name}).
+# - WO-0474: the settings of each switch are in the switch store
+#   sensor.sl_switch_config (packages/sl_switches.yaml, event sl_switch_set
+#   {ieee, key, value}). The room is the HA area of the device
+#   (sensor.sl_switch_all); there is no room select.
+# - sensor.sl_inovelli_config: the old store (before WO-0474). Only the one-time
+#   copy (automations/sl_switch_migrate.yaml) reads it. Nothing writes it.
 # - sensor.sl_inovelli_selected: the switch selected on the Inovelli switches tab
 #   (state = IEEE), with its config and the defaults (attribute "config").
 # - The selects, numbers and switches below edit the selected switch.
-# script.sl_push_config sends the store in zigbee2mqtt/sl/config
-# (switches.<ieee>, type inovelli). Key "target" (WO-0461): "all" (default) or a
-# list of light groups of the room (sensor.sl_light_groups). The number of switches does not change
-# this file. Do not use YAML merge keys (<<:).
+# script.sl_push_config sends each switch (sensor.sl_switch_all). Key "target"
+# (WO-0461): "all" (default) or a list of light groups of the room
+# (sensor.sl_light_groups). The number of switches does not change this file.
+# Do not use YAML merge keys (<<:).
 mqtt:
   sensor:
     - name: "SL: Inovelli Switches"
@@ -73,11 +76,18 @@ template:
             {% set ieees = (state_attr('sensor.sl_inovelli_switches', 'switches') or []) | map(attribute='ieee') | list %}
             {% set sel = states('input_text.sl_inovelli_selected') %}
             {% set sel = sel if sel in ieees else (ieees[0] if ieees else 'none') %}
-            {% set stored = (state_attr('sensor.sl_inovelli_config', 'switches') or {}).get(sel, {}) %}
-            {{ dict({'room_group': '', 'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [],
+            {# WO-0474: the full config of sensor.sl_switch_all (defaults, store, room). #}
+            {{ (state_attr('sensor.sl_switch_all', 'switches') or {}).get(sel, {}).get('config', {'room_group': '', 'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [],
                      'button_delay': '500ms', 'smart_bulb_mode': true, 'bound': false,
                      'led_on_level': true, 'led_on_color': 'Scene', 'led_on_scene_brightness': true, 'led_on_brightness': 50,
-                     'led_off_level': false, 'led_off_color': 'Blue', 'led_off_brightness': 15}, **stored) }}
+                     'led_off_level': false, 'led_off_color': 'Blue', 'led_off_brightness': 15}) }}
+          # WO-0474: where the room comes from: area (the HA area of the device),
+          # stored (the copied value: set the HA area), none.
+          room_source: >-
+            {% set ieees = (state_attr('sensor.sl_inovelli_switches', 'switches') or []) | map(attribute='ieee') | list %}
+            {% set sel = states('input_text.sl_inovelli_selected') %}
+            {% set sel = sel if sel in ieees else (ieees[0] if ieees else 'none') %}
+            {{ (state_attr('sensor.sl_switch_all', 'switches') or {}).get(sel, {}).get('room_source', 'none') }}
 
   - number:
       - name: "SL: Inovelli Brightness Step"
@@ -90,7 +100,7 @@ template:
         step: 1
         state: "{{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('brightness_step_pct', 5) }}"
         set_value:
-          - event: sl_inovelli_set
+          - event: sl_switch_set
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: brightness_step_pct
@@ -105,7 +115,7 @@ template:
         step: 1
         state: "{{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('min_brightness_pct', 20) }}"
         set_value:
-          - event: sl_inovelli_set
+          - event: sl_switch_set
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: min_brightness_pct
@@ -128,26 +138,6 @@ template:
               value: >-
                 {% set m = (state_attr('sensor.sl_inovelli_switches', 'switches') or []) | selectattr('name', 'eq', option) | list %}
                 {{ m[0].ieee if m else '' }}
-      - name: "SL: Inovelli Room"
-        unique_id: sl_inovelli_room_select
-        default_entity_id: select.sl_inovelli_room
-        icon: mdi:floor-plan
-        state: >-
-          {% set r = (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('room_group', '') %}
-          {{ r if r else 'None' }}
-        options: "{{ ['None', 'Living Room', 'Bedroom', 'Bathroom', 'Kitchen', 'Hallway'] }}"
-        # A new room has other light groups: the target goes back to all (WO-0461).
-        select_option:
-          - event: sl_inovelli_set
-            event_data:
-              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
-              key: room_group
-              value: "{{ '' if option == 'None' else option }}"
-          - event: sl_inovelli_set
-            event_data:
-              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
-              key: target
-              value: all
       # Target (WO-0461): the light groups of the room that the switch controls.
       # Stored: "all" or a list of groups. An Inovelli target must include
       # "fixtures" (the binding), so the options are all, fixtures, and
@@ -173,7 +163,7 @@ template:
           {% set v = t | join(', ') if t is sequence and t is not string else (t or 'all') %}
           {{ ns.o if v in ns.o else ns.o + [v] }}
         select_option:
-          - event: sl_inovelli_set
+          - event: sl_switch_set
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: target
@@ -185,7 +175,7 @@ template:
         state: "{{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('button_delay', '500ms') }}"
         options: "{{ ['100ms', '200ms', '300ms', '400ms', '500ms', '600ms', '700ms', '800ms', '900ms'] }}"
         select_option:
-          - event: sl_inovelli_set
+          - event: sl_switch_set
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: button_delay
@@ -222,7 +212,7 @@ template:
           {% endif %}
           {{ ns.o }}
         select_option: &sl_inovelli_btn_select
-          - event: sl_inovelli_set
+          - event: sl_switch_set
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: "{{ this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') }}"
@@ -316,7 +306,7 @@ template:
           {% set room = this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_multi_', '') | replace('_', ' ') | title %}
           {{ room in (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('multi_room_groups', []) }}
         turn_on: &sl_inovelli_multi_on
-          - event: sl_inovelli_set
+          - event: sl_switch_set
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: multi_room_groups
@@ -325,7 +315,7 @@ template:
                 {% set cur = (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('multi_room_groups', []) | list %}
                 {{ cur if room in cur else cur + [room] }}
         turn_off: &sl_inovelli_multi_off
-          - event: sl_inovelli_set
+          - event: sl_switch_set
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: multi_room_groups
@@ -371,13 +361,13 @@ template:
         icon: mdi:lightbulb-auto
         state: "{{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('smart_bulb_mode', true) }}"
         turn_on:
-          - event: sl_inovelli_set
+          - event: sl_switch_set
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: smart_bulb_mode
               value: true
         turn_off:
-          - event: sl_inovelli_set
+          - event: sl_switch_set
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: smart_bulb_mode
@@ -395,13 +385,13 @@ template:
         icon: mdi:link-variant
         state: "{{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('bound', false) }}"
         turn_on:
-          - event: sl_inovelli_set
+          - event: sl_switch_set
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: bound
               value: true
         turn_off:
-          - event: sl_inovelli_set
+          - event: sl_switch_set
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: bound
@@ -421,13 +411,13 @@ template:
           {% set key = this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') %}
           {{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get(key, key == 'led_on_level') }}
         turn_on: &sl_inovelli_led_level_on
-          - event: sl_inovelli_set
+          - event: sl_switch_set
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: "{{ this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') }}"
               value: true
         turn_off: &sl_inovelli_led_level_off
-          - event: sl_inovelli_set
+          - event: sl_switch_set
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: "{{ this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') }}"
@@ -454,7 +444,7 @@ template:
           {{ 'Scene' if v == 'Time window' else v }}
         options: "{{ ['Scene', 'Red', 'Orange', 'Yellow', 'Green', 'Cyan', 'Blue', 'Violet', 'Pink', 'White'] }}"
         select_option: &sl_inovelli_led_color_select
-          - event: sl_inovelli_set
+          - event: sl_switch_set
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: "{{ this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') }}"
@@ -478,13 +468,13 @@ template:
         icon: mdi:brightness-auto
         state: "{{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('led_on_scene_brightness', true) }}"
         turn_on:
-          - event: sl_inovelli_set
+          - event: sl_switch_set
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: led_on_scene_brightness
               value: true
         turn_off:
-          - event: sl_inovelli_set
+          - event: sl_switch_set
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: led_on_scene_brightness
@@ -503,7 +493,7 @@ template:
           {% set key = this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') %}
           {{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get(key, 50 if key == 'led_on_brightness' else 15) }}
         set_value: &sl_inovelli_led_bright_set
-          - event: sl_inovelli_set
+          - event: sl_switch_set
             event_data:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: "{{ this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') }}"

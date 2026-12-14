@@ -1,11 +1,11 @@
-alias: "SL: Push Z2M config when the lighting mode, an Inovelli switch config or a light group changes"
+alias: "SL: Push Z2M config when the lighting mode, a switch config or a light group changes"
 id: sl_push_config_on_lighting_mode
 description: >
   WO-0400. The Z2M extension reads the lighting mode (input_select.sl_lighting_mode,
-  input_boolean.sl_simple_mode, the Simple white) and the Inovelli switch config
-  (sensor.sl_inovelli_config, attribute switches) only from zigbee2mqtt/sl/config.
-  Push the config at each change. sensor.sl_inovelli_config: any state or
-  attribute change. WO-0461: the light groups store sensor.sl_light_groups
+  input_boolean.sl_simple_mode, the Simple white) and the switch config
+  only from zigbee2mqtt/sl/config. Push the config at each change. WO-0474:
+  sensor.sl_switch_all (each switch by IEEE, with its room and config): any
+  state or attribute change. WO-0461: the light groups store sensor.sl_light_groups
   (attribute rooms). Its state changes only at an sl_light_groups_set event,
   so "to: ~" ignores the attribute updates at start and at a reload.
 mode: queued
@@ -18,7 +18,7 @@ trigger:
       - input_text.sl_simple_brightness
       - input_text.sl_simple_color_temp
   - platform: state
-    entity_id: sensor.sl_inovelli_config
+    entity_id: sensor.sl_switch_all
   - platform: state
     entity_id: sensor.sl_light_groups
     to: ~
