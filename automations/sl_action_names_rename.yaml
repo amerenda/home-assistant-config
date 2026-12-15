@@ -1,9 +1,10 @@
 alias: "SL: Rename the old action names in the switch store"
 id: sl_action_names_rename
 description: >
-  WO-0492. Each stored button value with an old action name gets the new name:
-  Room On -> Group On, Toggle Room -> Group Toggle, Power Off Room -> Group
-  Off (sensor.sl_switch_config, event sl_switch_set {ieee, values}). Runs at a
+  WO-0492, WO-0500. Each stored button value with an old action name gets the
+  new name: Room On -> Group On, Toggle Room -> Group Toggle, Power Off Room ->
+  Group Off, Dial Color/Brightness -> Brightness/Color Toggle
+  (sensor.sl_switch_config, event sl_switch_set {ieee, values}). Runs at a
   start and after a reload (git-sync reloads the YAML), only while the store has
   an old name; then it has nothing to do. The 15 s delay lets a reload set up
   the store first.
@@ -16,7 +17,7 @@ trigger:
   - platform: event
     event_type: event_template_reloaded
 variables:
-  names: {"Room On": "Group On", "Toggle Room": "Group Toggle", "Power Off Room": "Group Off"}
+  names: {"Room On": "Group On", "Toggle Room": "Group Toggle", "Power Off Room": "Group Off", "Dial Color/Brightness": "Brightness/Color Toggle"}
 action:
   - delay: {seconds: 15}
   - variables:
@@ -43,4 +44,4 @@ action:
     data:
       level: warning
       logger: smart_lighting
-      message: "WO-0492 action names: renamed the old names of {{ changes | count }} switches."
+      message: "Action names (WO-0492, WO-0500): renamed the old names of {{ changes | count }} switches."
