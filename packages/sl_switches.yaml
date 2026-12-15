@@ -285,7 +285,11 @@ template:
           {% set defaults = {'b1_short': 'Toggle Room', 'b1_long': 'Power Off All', 'b2_short': 'Brightness Up', 'b2_long': 'Brightness Max', 'b3_short': 'Brightness Down', 'b3_long': 'Brightness Min', 'b4_short': 'Cycle Scenes', 'b4_long': 'Toggle All Rooms'}
              if p == 'hue_dimmer' else {'b1_short': 'Toggle Room', 'b1_long': 'Power Off All', 'b2_short': 'Cycle Scenes', 'b2_long': 'Do Nothing', 'b3_short': 'Brightness Max', 'b3_long': 'Brightness Min', 'b4_short': 'Toggle All Rooms', 'b4_long': 'Do Nothing'} %}
           {% set room = state_attr('sensor.sl_' ~ p ~ '_selected', 'room') or '' %}
-          {% set extra = ['Dial Color/Brightness'] if p == 'hue_dial' else [] %}
+          {# WO-0488: color mode, the effect cycle and one effect, on each switch type. #}
+          {% set all_fx = ['candle', 'fireplace', 'colorloop', 'sunset', 'sunrise', 'sparkle', 'opal', 'glisten', 'underwater', 'cosmos', 'sunbeam', 'enchant', 'breathe'] %}
+          {% set fx = states('input_text.sl_effect_cycle').split(',') | map('trim') | select('in', all_fx) | list %}
+          {% set fx = fx if fx else all_fx %}
+          {% set extra = ['Dial Color/Brightness', 'Cycle Effects', 'Effect: None'] + fx | map('regex_replace', '^', 'Effect: ') | list %}
           {% set ns = namespace(o=['Default (' ~ defaults.get(key, 'none') ~ ')', 'Toggle Room', 'Power Off Room', 'Power Off All', 'Brightness Up', 'Brightness Down', 'Brightness Max', 'Brightness Min', 'Dim Up (hold)', 'Dim Down (hold)', 'Cycle Scenes', 'Toggle All Rooms', 'Toggle Multi-Room', 'Multi-Room On', 'Multi-Room Off'] + extra + ['Do Nothing']) %}
           {% for s in state_attr('sensor.sl_scenes', 'scenes') or [] %}
           {% if room and s.room == room and s.window is not defined %}
@@ -440,6 +444,16 @@ template:
         min: 1
         max: 100
         step: 1
+        state: *sl_hue_num_state
+        set_value: *sl_hue_num_set
+      - name: "SL: Hue Dimmer Color Timeout"
+        unique_id: sl_hue_dimmer_color_timeout
+        default_entity_id: number.sl_hue_dimmer_color_timeout
+        icon: mdi:palette
+        unit_of_measurement: "s"
+        min: 5
+        max: 300
+        step: 5
         state: *sl_hue_num_state
         set_value: *sl_hue_num_set
       - name: "SL: Hue Dial Brightness Step"
