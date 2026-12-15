@@ -5,8 +5,8 @@
 # - sensor.sl_switch_config: the store. Attribute "switches" maps the IEEE
 #   address of each switch to its settings. HA restores it at each restart.
 #   Only the event sl_switch_set changes it: {ieee, key, value} sets one key,
-#   {ieee, values} sets each key of values, {migrated: true} records the
-#   one-time copy (automations/sl_switch_migrate.yaml).
+#   {ieee, values} sets each key of values. The attribute "migrated" records
+#   the one-time copy of WO-0474 (done; the copy automation is removed).
 # - sensor.sl_switch_all: each known switch (found or stored) with its name,
 #   type, room and full config (the defaults of its type, then the stored
 #   values). Room: the HA area of the device if its name is a Smart Lighting

@@ -139,11 +139,6 @@ sl_push_config:
     # The extension keeps the last good config (WO-0461).
     - condition: template
       value_template: "{{ (state_attr('sensor.sl_light_groups', 'rooms') or {}) | count > 0 }}"
-    # The switch store has not got the one-time copy yet (WO-0474,
-    # automations/sl_switch_migrate.yaml): no push, so that no switch gets the
-    # defaults. The extension keeps the last good config.
-    - condition: template
-      value_template: "{{ state_attr('sensor.sl_switch_config', 'migrated') == true }}"
     - service: mqtt.publish
       data:
         topic: "zigbee2mqtt/sl/config"

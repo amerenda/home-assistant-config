@@ -5,8 +5,6 @@
 #   sensor.sl_switch_config (packages/sl_switches.yaml, event sl_switch_set
 #   {ieee, key, value}). The room is the HA area of the device
 #   (sensor.sl_switch_all); there is no room select.
-# - sensor.sl_inovelli_config: the old store (before WO-0474). Only the one-time
-#   copy (automations/sl_switch_migrate.yaml) reads it. Nothing writes it.
 # - sensor.sl_inovelli_selected: the switch selected on the Inovelli switches tab
 #   (state = IEEE), with its config and the defaults (attribute "config").
 # - The selects, numbers and switches below edit the selected switch.
@@ -25,32 +23,6 @@ mqtt:
       icon: mdi:light-switch
 
 template:
-  - trigger:
-      - trigger: event
-        event_type: sl_inovelli_set
-    sensor:
-      - name: "SL: Inovelli Config"
-        unique_id: sl_inovelli_config
-        default_entity_id: sensor.sl_inovelli_config
-        icon: mdi:database-cog
-        state: "{{ now().isoformat() }}"
-        attributes:
-          switches: >-
-            {% set d = trigger.event.data %}
-            {% set all = this.attributes.get('switches', {}) if this.attributes is defined else {} %}
-            {% set all = all if all is mapping else {} %}
-            {% set keys = ['room_group', 'target', 'brightness_step_pct', 'min_brightness_pct', 'multi_room_groups', 'button_delay', 'smart_bulb_mode', 'bound',
-                           'led_on_level', 'led_on_color', 'led_on_brightness', 'led_off_level', 'led_off_color', 'led_off_brightness',
-                           'led_on_scene_brightness',
-                           'up_single', 'up_double', 'up_triple', 'up_held',
-                           'down_single', 'down_double', 'down_triple', 'down_held',
-                           'config_single', 'config_double', 'config_triple', 'config_held'] %}
-            {% if d.ieee is string and d.ieee is match('^0x[0-9a-f]{16}$') and d.key in keys %}
-            {{ dict(all, **{d.ieee: dict(all.get(d.ieee, {}), **{d.key: d.value})}) }}
-            {% else %}
-            {{ all }}
-            {% endif %}
-
   - sensor:
       - name: "SL: Inovelli Selected"
         unique_id: sl_inovelli_selected
