@@ -41,7 +41,7 @@ template:
             {% set d = trigger.event.data %}
             {% set all = this.attributes.get('switches', {}) if this.attributes is defined else {} %}
             {% set all = all if all is mapping else {} %}
-            {% set keys = ['type', 'room_group', 'target', 'brightness_step_pct', 'min_brightness_pct', 'multi_room_groups', 'dial_color_timeout_s',
+            {% set keys = ['type', 'room_group', 'target', 'brightness_step_pct', 'min_brightness_pct', 'multi_room_groups', 'dial_color_timeout_s', 'step_fade_s',
                            'b1_short', 'b1_long', 'b2_short', 'b2_long', 'b3_short', 'b3_long', 'b4_short', 'b4_long',
                            'button_delay', 'smart_bulb_mode', 'bound',
                            'led_on_level', 'led_on_color', 'led_on_brightness', 'led_off_level', 'led_off_color', 'led_off_brightness',
@@ -104,9 +104,9 @@ template:
             {% endfor %}
             {% set btns = {'b1_short': 'Default', 'b1_long': 'Default', 'b2_short': 'Default', 'b2_long': 'Default', 'b3_short': 'Default', 'b3_long': 'Default', 'b4_short': 'Default', 'b4_long': 'Default'} %}
             {% set defaults = {
-              'hue_dimmer': dict({'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': []}, **btns),
-              'hue_tap_dial': dict({'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [], 'dial_color_timeout_s': 30}, **btns),
-              'inovelli': {'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [], 'button_delay': '500ms', 'smart_bulb_mode': true, 'bound': false,
+              'hue_dimmer': dict({'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [], 'step_fade_s': 0.4}, **btns),
+              'hue_tap_dial': dict({'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [], 'dial_color_timeout_s': 30, 'step_fade_s': 0.4}, **btns),
+              'inovelli': {'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [], 'step_fade_s': 0.4, 'button_delay': '500ms', 'smart_bulb_mode': true, 'bound': false,
                            'led_on_level': true, 'led_on_color': 'Scene', 'led_on_scene_brightness': true, 'led_on_brightness': 50,
                            'led_off_level': false, 'led_off_color': 'Blue', 'led_off_brightness': 15}
             } %}
@@ -415,7 +415,8 @@ template:
 
   # Numbers of the selected switch. The key is the end of the entity id:
   # brightness_step -> brightness_step_pct, min_brightness -> min_brightness_pct,
-  # color_timeout -> dial_color_timeout_s (Tap Dial only).
+  # color_timeout -> dial_color_timeout_s, step_fade -> step_fade_s (WO-0507: the
+  # fade time of Brightness Up/Down/Max/Min, default 0.4 s).
   - number:
       - name: "SL: Hue Dimmer Brightness Step"
         unique_id: sl_hue_dimmer_brightness_step
@@ -428,14 +429,14 @@ template:
         state: &sl_hue_num_state >-
           {% set oid = this.entity_id.split('.')[1] %}
           {% set p = oid.split('_')[1:3] | join('_') %}
-          {% set key = {'brightness_step': 'brightness_step_pct', 'min_brightness': 'min_brightness_pct', 'color_timeout': 'dial_color_timeout_s'}.get(oid | regex_replace('^sl_(hue_dimmer|hue_dial)_', ''), '') %}
-          {{ (state_attr('sensor.sl_' ~ p ~ '_selected', 'config') or {}).get(key, {'brightness_step_pct': 5, 'min_brightness_pct': 20, 'dial_color_timeout_s': 30}.get(key, 0)) }}
+          {% set key = {'brightness_step': 'brightness_step_pct', 'min_brightness': 'min_brightness_pct', 'color_timeout': 'dial_color_timeout_s', 'step_fade': 'step_fade_s'}.get(oid | regex_replace('^sl_(hue_dimmer|hue_dial)_', ''), '') %}
+          {{ (state_attr('sensor.sl_' ~ p ~ '_selected', 'config') or {}).get(key, {'brightness_step_pct': 5, 'min_brightness_pct': 20, 'dial_color_timeout_s': 30, 'step_fade_s': 0.4}.get(key, 0)) }}
         set_value: &sl_hue_num_set
           - event: sl_switch_set
             event_data:
               ieee: "{{ states('sensor.sl_' ~ (this.entity_id.split('.')[1].split('_')[1:3] | join('_')) ~ '_selected') }}"
-              key: "{{ {'brightness_step': 'brightness_step_pct', 'min_brightness': 'min_brightness_pct', 'color_timeout': 'dial_color_timeout_s'}.get(this.entity_id.split('.')[1] | regex_replace('^sl_(hue_dimmer|hue_dial)_', ''), '') }}"
-              value: "{{ value | int }}"
+              key: "{{ {'brightness_step': 'brightness_step_pct', 'min_brightness': 'min_brightness_pct', 'color_timeout': 'dial_color_timeout_s', 'step_fade': 'step_fade_s'}.get(this.entity_id.split('.')[1] | regex_replace('^sl_(hue_dimmer|hue_dial)_', ''), '') }}"
+              value: "{{ (value | float) if this.entity_id.endswith('_step_fade') else (value | int) }}"
       - name: "SL: Hue Dimmer Min Brightness"
         unique_id: sl_hue_dimmer_min_brightness
         default_entity_id: number.sl_hue_dimmer_min_brightness
@@ -454,6 +455,26 @@ template:
         min: 5
         max: 300
         step: 5
+        state: *sl_hue_num_state
+        set_value: *sl_hue_num_set
+      - name: "SL: Hue Dimmer Fade Time"
+        unique_id: sl_hue_dimmer_step_fade
+        default_entity_id: number.sl_hue_dimmer_step_fade
+        icon: mdi:transition
+        unit_of_measurement: "s"
+        min: 0
+        max: 2
+        step: 0.1
+        state: *sl_hue_num_state
+        set_value: *sl_hue_num_set
+      - name: "SL: Hue Dial Fade Time"
+        unique_id: sl_hue_dial_step_fade
+        default_entity_id: number.sl_hue_dial_step_fade
+        icon: mdi:transition
+        unit_of_measurement: "s"
+        min: 0
+        max: 2
+        step: 0.1
         state: *sl_hue_num_state
         set_value: *sl_hue_num_set
       - name: "SL: Hue Dial Brightness Step"

@@ -29,6 +29,7 @@ sections:
       - {type: tile, entity: select.sl_inovelli_button_delay, name: "Button delay", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
       - {type: tile, entity: number.sl_inovelli_brightness_step, name: "Brightness step (per press)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v1 }
       - {type: tile, entity: number.sl_inovelli_min_brightness, name: "Minimum brightness", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v1 }
+      - {type: tile, entity: number.sl_inovelli_step_fade, name: "Fade time (brightness steps)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: *v1 }
       - {type: tile, entity: number.sl_inovelli_color_timeout, name: "Color mode timeout", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: *v1 }
       - type: markdown
         content: |
@@ -38,6 +39,7 @@ sections:
           - Button delay: {{ states('select.sl_inovelli_button_delay') }}
           - Brightness step (per press): {{ states('number.sl_inovelli_brightness_step') }}
           - Minimum brightness: {{ states('number.sl_inovelli_min_brightness') }}
+          - Fade time: {{ states('number.sl_inovelli_step_fade') }} s
           - Color mode timeout: {{ states('number.sl_inovelli_color_timeout') }} s
         grid_options: {columns: 12}
         visibility: &v2 [{"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "on"}]
