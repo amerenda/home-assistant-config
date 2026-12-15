@@ -220,7 +220,7 @@ template:
           {% set all_fx = ['candle', 'fireplace', 'colorloop', 'sunset', 'sunrise', 'sparkle', 'opal', 'glisten', 'underwater', 'cosmos', 'sunbeam', 'enchant', 'breathe'] %}
           {% set fx = states('input_text.sl_effect_cycle').split(',') | map('trim') | select('in', all_fx) | list %}
           {% set fx = fx if fx else all_fx %}
-          {% set extra = ['Dial Color/Brightness', 'Cycle Effects', 'Effect: None'] + fx | map('regex_replace', '^', 'Effect: ') | list %}
+          {% set extra = ['Brightness/Color Toggle', 'Brightness Select', 'Color Select', 'Cycle Effects', 'Effect: None'] + fx | map('regex_replace', '^', 'Effect: ') | list %}
           {% set ns = namespace(o=['Default (' ~ defaults.get(key, 'none') ~ ')', 'Group Toggle', 'Group On', 'Group Off', 'Power Off All', 'Brightness Up', 'Brightness Down', 'Brightness Max', 'Brightness Min', 'Dim Up (hold)', 'Dim Down (hold)', 'Cycle Scenes', 'Toggle All Rooms', 'Toggle Multi-Room', 'Multi-Room On', 'Multi-Room Off'] + extra + ['Do Nothing']) %}
           {% for s in state_attr('sensor.sl_scenes', 'scenes') or [] %}
           {% if room and s.room == room and s.window is not defined %}
