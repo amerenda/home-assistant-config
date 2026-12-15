@@ -1,0 +1,8 @@
+# Button effects (WO-0488): the effects of "Cycle Effects" and of the "Effect: <name>"
+# options, in this order. A comma list of effect names (candle, fireplace, colorloop,
+# sunset, sunrise, sparkle, opal, glisten, underwater, cosmos, sunbeam, enchant,
+# breathe). Empty: all 13. script.sl_push_config sends it as effect_cycle.
+# No "initial": HA keeps it.
+sl_effect_cycle:
+  name: "SL: Button Effects"
+  max: 255

@@ -323,3 +323,17 @@ sections:
         features: [{type: numeric-input, style: buttons}]
         visibility: [{condition: state, entity: input_select.sl_room_selector, state: Hallway}]
         grid_options: {columns: 12}
+  - type: grid
+    cards:
+      - type: heading
+        heading: Button effects
+        heading_style: title
+        icon: mdi:auto-fix
+      - type: tile
+        entity: input_text.sl_effect_cycle
+        name: "Effects (comma list; empty = all)"
+        grid_options: {columns: 12}
+      - type: markdown
+        content: |
+          The effects of the button actions **Cycle Effects** and **Effect: <name>** (each switch tab), in this order. Names: candle, fireplace, colorloop, sunset, sunrise, sparkle, opal, glisten, underwater, cosmos, sunbeam, enchant, breathe. Empty: all 13. An unknown name is skipped. A bulb skips an effect that it cannot run (fireplace and colorloop: color bulbs only).
+        grid_options: {columns: 12}

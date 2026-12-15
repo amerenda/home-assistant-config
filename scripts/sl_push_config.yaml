@@ -131,7 +131,8 @@ sl_push_config:
             'simple': is_state('input_boolean.sl_simple_mode', 'on'),
             'simple_white': {'brightness': (wb * 254 / 100) | round(0) | int, 'color_temp': (1000000 / wk) | round(0) | int},
             'rooms': rooms,
-            'switches': ns_sw.s
+            'switches': ns_sw.s,
+            'effect_cycle': states('input_text.sl_effect_cycle').split(',') | map('trim') | reject('in', ['', 'unknown', 'unavailable']) | list
           } | tojson }}
     # The light group store is not ready (first start, before the seed): no push.
     # The extension keeps the last good config (WO-0461).

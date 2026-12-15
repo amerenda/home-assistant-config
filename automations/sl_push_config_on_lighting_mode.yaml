@@ -17,6 +17,7 @@ trigger:
       - input_boolean.sl_simple_mode
       - input_text.sl_simple_brightness
       - input_text.sl_simple_color_temp
+      - input_text.sl_effect_cycle
   - platform: state
     entity_id: sensor.sl_switch_all
   - platform: state

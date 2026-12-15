@@ -105,6 +105,22 @@ template:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: brightness_step_pct
               value: "{{ value | int }}"
+      # Color mode (WO-0488): back to brightness after this time with no press.
+      - name: "SL: Inovelli Color Timeout"
+        unique_id: sl_inovelli_color_timeout
+        default_entity_id: number.sl_inovelli_color_timeout
+        icon: mdi:palette
+        unit_of_measurement: "s"
+        min: 5
+        max: 300
+        step: 5
+        state: "{{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('dial_color_timeout_s', 30) }}"
+        set_value:
+          - event: sl_switch_set
+            event_data:
+              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
+              key: dial_color_timeout_s
+              value: "{{ value | int }}"
       - name: "SL: Inovelli Min Brightness"
         unique_id: sl_inovelli_min_brightness
         default_entity_id: number.sl_inovelli_min_brightness
@@ -200,7 +216,12 @@ template:
           {% set defaults = {'up_single': 'Room On', 'up_double': 'Brightness Max', 'up_triple': 'Do Nothing', 'up_held': 'Dim Up (hold)', 'down_single': 'Power Off Room', 'down_double': 'Brightness Min', 'down_triple': 'Power Off All', 'down_held': 'Dim Down (hold)', 'config_single': 'Cycle Scenes', 'config_double': 'Do Nothing', 'config_triple': 'Do Nothing', 'config_held': 'Room On'} %}
           {% set cfg = state_attr('sensor.sl_inovelli_selected', 'config') or {} %}
           {% set room = cfg.get('room_group', '') %}
-          {% set ns = namespace(o=['Default (' ~ defaults.get(key, 'none') ~ ')', 'Room On', 'Toggle Room', 'Power Off Room', 'Power Off All', 'Brightness Up', 'Brightness Down', 'Brightness Max', 'Brightness Min', 'Dim Up (hold)', 'Dim Down (hold)', 'Cycle Scenes', 'Toggle All Rooms', 'Toggle Multi-Room', 'Multi-Room On', 'Multi-Room Off', 'Do Nothing']) %}
+          {# WO-0488: color mode, the effect cycle and one effect. #}
+          {% set all_fx = ['candle', 'fireplace', 'colorloop', 'sunset', 'sunrise', 'sparkle', 'opal', 'glisten', 'underwater', 'cosmos', 'sunbeam', 'enchant', 'breathe'] %}
+          {% set fx = states('input_text.sl_effect_cycle').split(',') | map('trim') | select('in', all_fx) | list %}
+          {% set fx = fx if fx else all_fx %}
+          {% set extra = ['Dial Color/Brightness', 'Cycle Effects', 'Effect: None'] + fx | map('regex_replace', '^', 'Effect: ') | list %}
+          {% set ns = namespace(o=['Default (' ~ defaults.get(key, 'none') ~ ')', 'Room On', 'Toggle Room', 'Power Off Room', 'Power Off All', 'Brightness Up', 'Brightness Down', 'Brightness Max', 'Brightness Min', 'Dim Up (hold)', 'Dim Down (hold)', 'Cycle Scenes', 'Toggle All Rooms', 'Toggle Multi-Room', 'Multi-Room On', 'Multi-Room Off'] + extra + ['Do Nothing']) %}
           {% for s in state_attr('sensor.sl_scenes', 'scenes') or [] %}
           {% if room and s.room == room and s.window is not defined %}
           {% set ns.o = ns.o + ['Scene: ' ~ s.name] %}
