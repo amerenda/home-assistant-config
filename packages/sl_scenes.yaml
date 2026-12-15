@@ -2,6 +2,42 @@
 # sensor.sl_scenes (packages/core.yaml) shows zigbee2mqtt/sl/scenes, and the
 # scripts in scripts/sl_scenes.yaml send commands to zigbee2mqtt/sl/scene/<op>.
 template:
+  - select:
+      # Scene list of the Scene Config tab: the scenes with the home room of
+      # input_select.sl_scene_config_room (All Rooms: all scenes). A selection
+      # applies the scene and fills the form (script.sl_scene_load, WO-0439).
+      - name: "SL: Selected Scene"
+        unique_id: sl_scene_selected_select
+        default_entity_id: select.sl_scene_selected
+        icon: mdi:palette
+        state: >-
+          {% set room = states('input_select.sl_scene_config_room') %}
+          {% set ns = namespace(o=[]) %}
+          {% for s in state_attr('sensor.sl_scenes', 'scenes') or [] %}
+          {% if room == 'All Rooms' or s.room == room %}{% set ns.o = ns.o + [s.name] %}{% endif %}
+          {% endfor %}
+          {% set v = states('input_text.sl_scene_selected') %}
+          {{ v if v in ns.o else (ns.o[0] if ns.o else '(no scenes)') }}
+        options: >-
+          {% set room = states('input_select.sl_scene_config_room') %}
+          {% set ns = namespace(o=[]) %}
+          {% for s in state_attr('sensor.sl_scenes', 'scenes') or [] %}
+          {% if room == 'All Rooms' or s.room == room %}{% set ns.o = ns.o + [s.name] %}{% endif %}
+          {% endfor %}
+          {{ ns.o if ns.o else ['(no scenes)'] }}
+        select_option:
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.sl_scene_selected
+            data:
+              value: "{{ option }}"
+          - action: script.turn_on
+            target:
+              entity_id: script.sl_scene_load
+            data:
+              variables:
+                scene_name: "{{ option }}"
+
   - binary_sensor:
       # WO-0450: on when the selected scene of the Scene Config tab is a window
       # scene ('<Room> <Window>'). The Restore Default tile and the "Default
