@@ -1,0 +1,9 @@
+# Switches by IEEE (WO-0474). The IEEE address of the switch selected on the
+# Hue Dimmer Switch tab and on the Hue Tap Dial tab (select.sl_hue_dimmer_switch,
+# select.sl_hue_dial_switch). No "initial": HA keeps it.
+sl_hue_dimmer_selected:
+  name: "SL: Hue Dimmer Selected Switch (stored)"
+  max: 32
+sl_hue_dial_selected:
+  name: "SL: Hue Dial Selected Switch (stored)"
+  max: 32

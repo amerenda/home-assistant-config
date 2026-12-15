@@ -1,6 +1,6 @@
 sl_push_config:
   alias: "SL: Push Config to Z2M"
-  description: "Reads schedule + scene helpers + light groups + switch maps + targets + Inovelli store + lighting mode, publishes to zigbee2mqtt/sl/config (retained)"
+  description: "Reads schedule + scene helpers + light groups + the switches by IEEE (sensor.sl_switch_all) + lighting mode, publishes to zigbee2mqtt/sl/config (retained)"
   mode: single
   sequence:
     - variables:
@@ -55,26 +55,11 @@ sl_push_config:
               {"brightness": {{ b }}}
             {% endif %}
           {% endmacro %}
-          {# Button action of one dimmer button: the stored value of
-             input_text.<id> (set through select.<id>), or Default when empty. #}
-          {%- macro btn(id) -%}
-            {%- set v = states('input_text.' ~ id) -%}
-            {{- v if v not in ['', 'unknown', 'unavailable'] else 'Default' -}}
-          {%- endmacro -%}
           {# Window scene slot (WO-0274): the scene name in
              input_text.sl_<room>_slot_<window>, or Default when empty. #}
           {%- macro slot(room_key, window) -%}
             {%- set v = states('input_text.sl_' ~ room_key ~ '_slot_' ~ window) -%}
             {{- v if v not in ['', 'unknown', 'unavailable'] else 'Default' -}}
-          {%- endmacro -%}
-          {# Target of a Hue switch (WO-0461): input_text.sl_<sid>_target is
-             "all" or a comma list of light groups; empty = the default of the
-             switch. Sends "all" or a list of group names. #}
-          {%- macro tgt(sid, default) -%}
-            {%- set v = states('input_text.sl_' ~ sid ~ '_target') | trim -%}
-            {%- set v = v if v not in ['', 'unknown', 'unavailable', 'Default'] else default -%}
-            {%- set l = v.split(',') | map('trim') | reject('eq', '') | list -%}
-            {{- ('all' if (l | count == 0 or 'all' in l) else l) | tojson -}}
           {%- endmacro -%}
           {# Light groups of a room (WO-0461): the store sensor.sl_light_groups.
              lights = the union of the groups, in group order. windows_off = the
@@ -117,146 +102,21 @@ sl_push_config:
             'Kitchen': room_config('kitchen', 'Kitchen') | from_json,
             'Hallway': room_config('hallway', 'Hallway') | from_json
           } %}
-          {# Hue switches, keyed by the Z2M name. bedroom_h_dim_1 is a Hue Tap
-             Dial (WO-0461): type hue_tap_dial, 4 buttons, the dial is not set here. #}
-          {% set switches = {
-            'living_room_s_1': {
-              'sid': 'living_room',
-              'target': tgt('living_room', 'all') | from_json,
-              'room_group': 'Living Room',
-              'room_key': 'living_room',
-              'brightness_step_pct': states('input_number.sl_living_room_brightness_step') | float(20),
-              'min_brightness_pct': states('input_number.sl_living_room_min_brightness') | float(20),
-              'multi_room_groups': (['Living Room'] if is_state('input_boolean.sl_living_room_multi_living_room', 'on') else []) + (['Bedroom'] if is_state('input_boolean.sl_living_room_multi_bedroom', 'on') else []) + (['Bathroom'] if is_state('input_boolean.sl_living_room_multi_bathroom', 'on') else []) + (['Kitchen'] if is_state('input_boolean.sl_living_room_multi_kitchen', 'on') else []) + (['Hallway'] if is_state('input_boolean.sl_living_room_multi_hallway', 'on') else []),
-              'b1_short': btn('sl_living_room_b1_short'),
-              'b1_long': btn('sl_living_room_b1_long'),
-              'b2_short': btn('sl_living_room_b2_short'),
-              'b2_long': btn('sl_living_room_b2_long'),
-              'b3_short': btn('sl_living_room_b3_short'),
-              'b3_long': btn('sl_living_room_b3_long'),
-              'b4_short': btn('sl_living_room_b4_short'),
-              'b4_long': btn('sl_living_room_b4_long')
-            },
-            'bedroom_s_1': {
-              'sid': 'bedroom',
-              'target': tgt('bedroom', 'all') | from_json,
-              'room_group': 'Bedroom',
-              'room_key': 'bedroom',
-              'brightness_step_pct': states('input_number.sl_bedroom_brightness_step') | float(20),
-              'min_brightness_pct': states('input_number.sl_bedroom_min_brightness') | float(20),
-              'multi_room_groups': (['Living Room'] if is_state('input_boolean.sl_bedroom_multi_living_room', 'on') else []) + (['Bedroom'] if is_state('input_boolean.sl_bedroom_multi_bedroom', 'on') else []) + (['Bathroom'] if is_state('input_boolean.sl_bedroom_multi_bathroom', 'on') else []) + (['Kitchen'] if is_state('input_boolean.sl_bedroom_multi_kitchen', 'on') else []) + (['Hallway'] if is_state('input_boolean.sl_bedroom_multi_hallway', 'on') else []),
-              'b1_short': btn('sl_bedroom_b1_short'),
-              'b1_long': btn('sl_bedroom_b1_long'),
-              'b2_short': btn('sl_bedroom_b2_short'),
-              'b2_long': btn('sl_bedroom_b2_long'),
-              'b3_short': btn('sl_bedroom_b3_short'),
-              'b3_long': btn('sl_bedroom_b3_long'),
-              'b4_short': btn('sl_bedroom_b4_short'),
-              'b4_long': btn('sl_bedroom_b4_long')
-            },
-            'bathroom_s_1': {
-              'sid': 'bathroom',
-              'target': tgt('bathroom', 'all') | from_json,
-              'room_group': 'Bathroom',
-              'room_key': 'bathroom',
-              'brightness_step_pct': states('input_number.sl_bathroom_brightness_step') | float(20),
-              'min_brightness_pct': states('input_number.sl_bathroom_min_brightness') | float(20),
-              'multi_room_groups': (['Living Room'] if is_state('input_boolean.sl_bathroom_multi_living_room', 'on') else []) + (['Bedroom'] if is_state('input_boolean.sl_bathroom_multi_bedroom', 'on') else []) + (['Bathroom'] if is_state('input_boolean.sl_bathroom_multi_bathroom', 'on') else []) + (['Kitchen'] if is_state('input_boolean.sl_bathroom_multi_kitchen', 'on') else []) + (['Hallway'] if is_state('input_boolean.sl_bathroom_multi_hallway', 'on') else []),
-              'b1_short': btn('sl_bathroom_b1_short'),
-              'b1_long': btn('sl_bathroom_b1_long'),
-              'b2_short': btn('sl_bathroom_b2_short'),
-              'b2_long': btn('sl_bathroom_b2_long'),
-              'b3_short': btn('sl_bathroom_b3_short'),
-              'b3_long': btn('sl_bathroom_b3_long'),
-              'b4_short': btn('sl_bathroom_b4_short'),
-              'b4_long': btn('sl_bathroom_b4_long')
-            },
-            'kitchen_s_1': {
-              'sid': 'kitchen',
-              'target': tgt('kitchen', 'all') | from_json,
-              'room_group': 'Kitchen',
-              'room_key': 'kitchen',
-              'brightness_step_pct': states('input_number.sl_kitchen_brightness_step') | float(20),
-              'min_brightness_pct': states('input_number.sl_kitchen_min_brightness') | float(20),
-              'multi_room_groups': (['Living Room'] if is_state('input_boolean.sl_kitchen_multi_living_room', 'on') else []) + (['Bedroom'] if is_state('input_boolean.sl_kitchen_multi_bedroom', 'on') else []) + (['Bathroom'] if is_state('input_boolean.sl_kitchen_multi_bathroom', 'on') else []) + (['Kitchen'] if is_state('input_boolean.sl_kitchen_multi_kitchen', 'on') else []) + (['Hallway'] if is_state('input_boolean.sl_kitchen_multi_hallway', 'on') else []),
-              'b1_short': btn('sl_kitchen_b1_short'),
-              'b1_long': btn('sl_kitchen_b1_long'),
-              'b2_short': btn('sl_kitchen_b2_short'),
-              'b2_long': btn('sl_kitchen_b2_long'),
-              'b3_short': btn('sl_kitchen_b3_short'),
-              'b3_long': btn('sl_kitchen_b3_long'),
-              'b4_short': btn('sl_kitchen_b4_short'),
-              'b4_long': btn('sl_kitchen_b4_long')
-            },
-            'hallway_s_1': {
-              'sid': 'hallway',
-              'target': tgt('hallway', 'all') | from_json,
-              'room_group': 'Hallway',
-              'room_key': 'hallway',
-              'brightness_step_pct': states('input_number.sl_hallway_brightness_step') | float(20),
-              'min_brightness_pct': states('input_number.sl_hallway_min_brightness') | float(20),
-              'multi_room_groups': (['Living Room'] if is_state('input_boolean.sl_hallway_multi_living_room', 'on') else []) + (['Bedroom'] if is_state('input_boolean.sl_hallway_multi_bedroom', 'on') else []) + (['Bathroom'] if is_state('input_boolean.sl_hallway_multi_bathroom', 'on') else []) + (['Kitchen'] if is_state('input_boolean.sl_hallway_multi_kitchen', 'on') else []) + (['Hallway'] if is_state('input_boolean.sl_hallway_multi_hallway', 'on') else []),
-              'b1_short': btn('sl_hallway_b1_short'),
-              'b1_long': btn('sl_hallway_b1_long'),
-              'b2_short': btn('sl_hallway_b2_short'),
-              'b2_long': btn('sl_hallway_b2_long'),
-              'b3_short': btn('sl_hallway_b3_short'),
-              'b3_long': btn('sl_hallway_b3_long'),
-              'b4_short': btn('sl_hallway_b4_short'),
-              'b4_long': btn('sl_hallway_b4_long')
-            },
-            'hallway_s_2': {
-              'sid': 'hallway_s2',
-              'target': tgt('hallway_s2', 'all') | from_json,
-              'room_group': 'Hallway',
-              'room_key': 'hallway',
-              'brightness_step_pct': states('input_number.sl_hallway_s2_brightness_step') | float(20),
-              'min_brightness_pct': states('input_number.sl_hallway_s2_min_brightness') | float(20),
-              'multi_room_groups': (['Living Room'] if is_state('input_boolean.sl_hallway_s2_multi_living_room', 'on') else []) + (['Bedroom'] if is_state('input_boolean.sl_hallway_s2_multi_bedroom', 'on') else []) + (['Bathroom'] if is_state('input_boolean.sl_hallway_s2_multi_bathroom', 'on') else []) + (['Kitchen'] if is_state('input_boolean.sl_hallway_s2_multi_kitchen', 'on') else []) + (['Hallway'] if is_state('input_boolean.sl_hallway_s2_multi_hallway', 'on') else []),
-              'b1_short': btn('sl_hallway_s2_b1_short'),
-              'b1_long': btn('sl_hallway_s2_b1_long'),
-              'b2_short': btn('sl_hallway_s2_b2_short'),
-              'b2_long': btn('sl_hallway_s2_b2_long'),
-              'b3_short': btn('sl_hallway_s2_b3_short'),
-              'b3_long': btn('sl_hallway_s2_b3_long'),
-              'b4_short': btn('sl_hallway_s2_b4_short'),
-              'b4_long': btn('sl_hallway_s2_b4_long')
-            },
-            'bedroom_h_dim_1': {
-              'sid': 'bedroom_dial',
-              'type': 'hue_tap_dial',
-              'target': tgt('bedroom_dial', 'lamps') | from_json,
-              'room_group': 'Bedroom',
-              'room_key': 'bedroom',
-              'brightness_step_pct': states('input_number.sl_bedroom_dial_brightness_step') | float(5),
-              'min_brightness_pct': states('input_number.sl_bedroom_dial_min_brightness') | float(20),
-              'dial_color_timeout_s': states('input_number.sl_bedroom_dial_color_timeout') | float(30),
-              'multi_room_groups': (['Living Room'] if is_state('input_boolean.sl_bedroom_dial_multi_living_room', 'on') else []) + (['Bedroom'] if is_state('input_boolean.sl_bedroom_dial_multi_bedroom', 'on') else []) + (['Bathroom'] if is_state('input_boolean.sl_bedroom_dial_multi_bathroom', 'on') else []) + (['Kitchen'] if is_state('input_boolean.sl_bedroom_dial_multi_kitchen', 'on') else []) + (['Hallway'] if is_state('input_boolean.sl_bedroom_dial_multi_hallway', 'on') else []),
-              'b1_short': btn('sl_bedroom_dial_b1_short'),
-              'b1_long': btn('sl_bedroom_dial_b1_long'),
-              'b2_short': btn('sl_bedroom_dial_b2_short'),
-              'b2_long': btn('sl_bedroom_dial_b2_long'),
-              'b3_short': btn('sl_bedroom_dial_b3_short'),
-              'b3_long': btn('sl_bedroom_dial_b3_long'),
-              'b4_short': btn('sl_bedroom_dial_b4_short'),
-              'b4_long': btn('sl_bedroom_dial_b4_long')
-            }
-          } %}
-          {# Inovelli switches (WO-0400): the store sensor.sl_inovelli_config,
-             keyed by IEEE address, with the defaults of the Button Config tab.
-             A slot with no value is Default in the extension. Target (WO-0461):
-             "all" (default) or the stored list of light groups. #}
-          {% set ns_sw = namespace(s=switches) %}
-          {% for ieee, c in (state_attr('sensor.sl_inovelli_config', 'switches') or {}).items() %}
-          {# Removed settings are not sent: Lock paddle, Disable buttons (WO-0433), the color key (WO-0437). #}
+          {# Switches by IEEE (WO-0474): sensor.sl_switch_all, each known switch
+             with its type, room and full config (the defaults of its type, then
+             the store sensor.sl_switch_config). A Hue Dimmer Switch or Hue Tap Dial
+             with no room is not sent (it does nothing). An Inovelli is sent also
+             with no room (its LED and settings). Removed Inovelli settings are not
+             sent: Lock paddle, Disable buttons (WO-0433), the color key (WO-0437). #}
+          {% set ns_sw = namespace(s={}) %}
+          {% for ieee, sw in (state_attr('sensor.sl_switch_all', 'switches') or {}).items() %}
+          {% if sw.type == 'inovelli' or sw.room %}
           {% set ns_c = namespace(d={}) %}
-          {% for k, v in c.items() if k not in ['local_protection', 'buttons_disabled', 'led_color_morning', 'led_color_day', 'led_color_evening', 'led_color_night', 'led_hue_morning', 'led_hue_day', 'led_hue_evening', 'led_hue_night'] %}
+          {% for k, v in sw.config.items() if k not in ['local_protection', 'buttons_disabled', 'led_color_morning', 'led_color_day', 'led_color_evening', 'led_color_night', 'led_hue_morning', 'led_hue_day', 'led_hue_evening', 'led_hue_night'] %}
           {% set ns_c.d = dict(ns_c.d, **{k: v}) %}
           {% endfor %}
-          {% set full = dict({'room_group': '', 'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [], 'button_delay': '500ms', 'smart_bulb_mode': true, 'bound': false,
-                              'led_on_level': true, 'led_on_color': 'Scene', 'led_on_scene_brightness': true, 'led_on_brightness': 50,
-                              'led_off_level': false, 'led_off_color': 'Blue', 'led_off_brightness': 15}, **ns_c.d) %}
-          {% set ns_sw.s = dict(ns_sw.s, **{ieee: dict(full, type='inovelli')}) %}
+          {% set ns_sw.s = dict(ns_sw.s, **{ieee: ns_c.d}) %}
+          {% endif %}
           {% endfor %}
           {# Lighting mode (WO-0400). Simple white: input_text, empty = 100 % and 4000 K. #}
           {% set wb = [[states('input_text.sl_simple_brightness') | int(100), 1] | max, 100] | min %}
@@ -277,6 +137,11 @@ sl_push_config:
     # The extension keeps the last good config (WO-0461).
     - condition: template
       value_template: "{{ (state_attr('sensor.sl_light_groups', 'rooms') or {}) | count > 0 }}"
+    # The switch store has not got the one-time copy yet (WO-0474,
+    # automations/sl_switch_migrate.yaml): no push, so that no switch gets the
+    # defaults. The extension keeps the last good config.
+    - condition: template
+      value_template: "{{ state_attr('sensor.sl_switch_config', 'migrated') == true }}"
     - service: mqtt.publish
       data:
         topic: "zigbee2mqtt/sl/config"
