@@ -39,18 +39,6 @@ sl_scene_type:
   initial: Ambiance
   icon: mdi:lightbulb-group
 
-sl_switch_selector:
-  name: "SL: Switch"
-  options:
-    - living_room_s_1
-    - bedroom_s_1
-    - bathroom_s_1
-    - kitchen_s_1
-    - hallway_s_1
-    - hallway_s_2
-  initial: living_room_s_1
-  icon: mdi:light-switch
-
 sl_room_selector:
   name: "SL: Room"
   options:

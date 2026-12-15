@@ -1,80 +1,15 @@
-alias: "SL: Push Z2M config when a button action, a window scene slot, a multi-room room or a switch target changes"
+alias: "SL: Push Z2M config when a window scene slot changes"
 id: sl_push_config_on_button_change
 description: >
-  A button action (input_text.sl_<switch>_b<n>_<short|long>, set through
-  select.<same id> on the Switches tab) reaches the Z2M extension only in
-  zigbee2mqtt/sl/config. Push the config at each change. The same for a window
-  scene slot (input_text.sl_<room>_slot_<window>, WO-0274), for a
-  multi-room room (input_boolean.sl_<switch>_multi_<room>, WO-0277) and for
-  the target of a Hue switch (input_text.sl_<switch>_target, WO-0461). The
-  Tap Dial bedroom_h_dim_1 uses the switch id bedroom_dial.
+  A window scene slot (input_text.sl_<room>_slot_<window>, WO-0274) reaches
+  the Z2M extension only in zigbee2mqtt/sl/config. Push the config at each
+  change. The switch settings (buttons, targets, Multi-Room) are in the switch
+  store sensor.sl_switch_config (WO-0474); a change there pushes through
+  automations/sl_push_config_on_lighting_mode.yaml.
 mode: single
 trigger:
   - platform: state
     entity_id:
-      - input_text.sl_living_room_b1_short
-      - input_text.sl_living_room_b1_long
-      - input_text.sl_living_room_b2_short
-      - input_text.sl_living_room_b2_long
-      - input_text.sl_living_room_b3_short
-      - input_text.sl_living_room_b3_long
-      - input_text.sl_living_room_b4_short
-      - input_text.sl_living_room_b4_long
-      - input_text.sl_bedroom_b1_short
-      - input_text.sl_bedroom_b1_long
-      - input_text.sl_bedroom_b2_short
-      - input_text.sl_bedroom_b2_long
-      - input_text.sl_bedroom_b3_short
-      - input_text.sl_bedroom_b3_long
-      - input_text.sl_bedroom_b4_short
-      - input_text.sl_bedroom_b4_long
-      - input_text.sl_bathroom_b1_short
-      - input_text.sl_bathroom_b1_long
-      - input_text.sl_bathroom_b2_short
-      - input_text.sl_bathroom_b2_long
-      - input_text.sl_bathroom_b3_short
-      - input_text.sl_bathroom_b3_long
-      - input_text.sl_bathroom_b4_short
-      - input_text.sl_bathroom_b4_long
-      - input_text.sl_kitchen_b1_short
-      - input_text.sl_kitchen_b1_long
-      - input_text.sl_kitchen_b2_short
-      - input_text.sl_kitchen_b2_long
-      - input_text.sl_kitchen_b3_short
-      - input_text.sl_kitchen_b3_long
-      - input_text.sl_kitchen_b4_short
-      - input_text.sl_kitchen_b4_long
-      - input_text.sl_hallway_b1_short
-      - input_text.sl_hallway_b1_long
-      - input_text.sl_hallway_b2_short
-      - input_text.sl_hallway_b2_long
-      - input_text.sl_hallway_b3_short
-      - input_text.sl_hallway_b3_long
-      - input_text.sl_hallway_b4_short
-      - input_text.sl_hallway_b4_long
-      - input_text.sl_hallway_s2_b1_short
-      - input_text.sl_hallway_s2_b1_long
-      - input_text.sl_hallway_s2_b2_short
-      - input_text.sl_hallway_s2_b2_long
-      - input_text.sl_hallway_s2_b3_short
-      - input_text.sl_hallway_s2_b3_long
-      - input_text.sl_hallway_s2_b4_short
-      - input_text.sl_hallway_s2_b4_long
-      - input_text.sl_bedroom_dial_b1_short
-      - input_text.sl_bedroom_dial_b1_long
-      - input_text.sl_bedroom_dial_b2_short
-      - input_text.sl_bedroom_dial_b2_long
-      - input_text.sl_bedroom_dial_b3_short
-      - input_text.sl_bedroom_dial_b3_long
-      - input_text.sl_bedroom_dial_b4_short
-      - input_text.sl_bedroom_dial_b4_long
-      - input_text.sl_living_room_target
-      - input_text.sl_bedroom_target
-      - input_text.sl_bathroom_target
-      - input_text.sl_kitchen_target
-      - input_text.sl_hallway_target
-      - input_text.sl_hallway_s2_target
-      - input_text.sl_bedroom_dial_target
       - input_text.sl_living_room_slot_morning
       - input_text.sl_living_room_slot_day
       - input_text.sl_living_room_slot_evening
@@ -95,40 +30,5 @@ trigger:
       - input_text.sl_hallway_slot_day
       - input_text.sl_hallway_slot_evening
       - input_text.sl_hallway_slot_night
-      - input_boolean.sl_living_room_multi_living_room
-      - input_boolean.sl_living_room_multi_bedroom
-      - input_boolean.sl_living_room_multi_bathroom
-      - input_boolean.sl_living_room_multi_kitchen
-      - input_boolean.sl_living_room_multi_hallway
-      - input_boolean.sl_bedroom_multi_living_room
-      - input_boolean.sl_bedroom_multi_bedroom
-      - input_boolean.sl_bedroom_multi_bathroom
-      - input_boolean.sl_bedroom_multi_kitchen
-      - input_boolean.sl_bedroom_multi_hallway
-      - input_boolean.sl_bathroom_multi_living_room
-      - input_boolean.sl_bathroom_multi_bedroom
-      - input_boolean.sl_bathroom_multi_bathroom
-      - input_boolean.sl_bathroom_multi_kitchen
-      - input_boolean.sl_bathroom_multi_hallway
-      - input_boolean.sl_kitchen_multi_living_room
-      - input_boolean.sl_kitchen_multi_bedroom
-      - input_boolean.sl_kitchen_multi_bathroom
-      - input_boolean.sl_kitchen_multi_kitchen
-      - input_boolean.sl_kitchen_multi_hallway
-      - input_boolean.sl_hallway_multi_living_room
-      - input_boolean.sl_hallway_multi_bedroom
-      - input_boolean.sl_hallway_multi_bathroom
-      - input_boolean.sl_hallway_multi_kitchen
-      - input_boolean.sl_hallway_multi_hallway
-      - input_boolean.sl_hallway_s2_multi_living_room
-      - input_boolean.sl_hallway_s2_multi_bedroom
-      - input_boolean.sl_hallway_s2_multi_bathroom
-      - input_boolean.sl_hallway_s2_multi_kitchen
-      - input_boolean.sl_hallway_s2_multi_hallway
-      - input_boolean.sl_bedroom_dial_multi_living_room
-      - input_boolean.sl_bedroom_dial_multi_bedroom
-      - input_boolean.sl_bedroom_dial_multi_bathroom
-      - input_boolean.sl_bedroom_dial_multi_kitchen
-      - input_boolean.sl_bedroom_dial_multi_hallway
 action:
   - service: script.sl_push_config
