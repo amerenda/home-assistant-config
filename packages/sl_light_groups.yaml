@@ -332,15 +332,15 @@ template:
         state: &sl_dial_btn_state >-
           {% set oid = this.entity_id.split('.')[1] %}
           {% set key = oid | regex_replace('^sl_.*_(b[1-4]_(short|long))$', '\\1') %}
-          {% set defaults = {'b1_short': 'Toggle Room', 'b1_long': 'Power Off All', 'b2_short': 'Cycle Scenes', 'b2_long': 'Do Nothing', 'b3_short': 'Brightness Max', 'b3_long': 'Brightness Min', 'b4_short': 'Toggle All Rooms', 'b4_long': 'Do Nothing'} %}
+          {% set defaults = {'b1_short': 'Group Toggle', 'b1_long': 'Power Off All', 'b2_short': 'Cycle Scenes', 'b2_long': 'Do Nothing', 'b3_short': 'Brightness Max', 'b3_long': 'Brightness Min', 'b4_short': 'Toggle All Rooms', 'b4_long': 'Do Nothing'} %}
           {% set v = states('input_text.' ~ oid) %}
           {{ v if v not in ['', 'unknown', 'unavailable', 'Default'] else 'Default (' ~ defaults.get(key, 'none') ~ ')' }}
         options: &sl_dial_btn_options >-
           {% set oid = this.entity_id.split('.')[1] %}
           {% set key = oid | regex_replace('^sl_.*_(b[1-4]_(short|long))$', '\\1') %}
           {% set room = 'Bedroom' %}
-          {% set defaults = {'b1_short': 'Toggle Room', 'b1_long': 'Power Off All', 'b2_short': 'Cycle Scenes', 'b2_long': 'Do Nothing', 'b3_short': 'Brightness Max', 'b3_long': 'Brightness Min', 'b4_short': 'Toggle All Rooms', 'b4_long': 'Do Nothing'} %}
-          {% set ns = namespace(o=['Default (' ~ defaults.get(key, 'none') ~ ')', 'Toggle Room', 'Power Off Room', 'Power Off All', 'Brightness Up', 'Brightness Down', 'Brightness Max', 'Brightness Min', 'Dim Up (hold)', 'Dim Down (hold)', 'Cycle Scenes', 'Toggle All Rooms', 'Toggle Multi-Room', 'Multi-Room On', 'Multi-Room Off', 'Dial Color/Brightness', 'Do Nothing']) %}
+          {% set defaults = {'b1_short': 'Group Toggle', 'b1_long': 'Power Off All', 'b2_short': 'Cycle Scenes', 'b2_long': 'Do Nothing', 'b3_short': 'Brightness Max', 'b3_long': 'Brightness Min', 'b4_short': 'Toggle All Rooms', 'b4_long': 'Do Nothing'} %}
+          {% set ns = namespace(o=['Default (' ~ defaults.get(key, 'none') ~ ')', 'Group Toggle', 'Group On', 'Group Off', 'Power Off All', 'Brightness Up', 'Brightness Down', 'Brightness Max', 'Brightness Min', 'Dim Up (hold)', 'Dim Down (hold)', 'Cycle Scenes', 'Toggle All Rooms', 'Toggle Multi-Room', 'Multi-Room On', 'Multi-Room Off', 'Dial Color/Brightness', 'Do Nothing']) %}
           {% for s in state_attr('sensor.sl_scenes', 'scenes') or [] %}
           {% if s.room == room and s.window is not defined %}
           {% set ns.o = ns.o + ['Scene: ' ~ s.name] %}

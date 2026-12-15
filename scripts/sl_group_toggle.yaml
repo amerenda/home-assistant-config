@@ -1,11 +1,11 @@
 sl_group_toggle:
   alias: "SL: Light Group Toggle"
   description: >
-    WO-0463. Toggle Room for one light group of a room: the group turns off if
+    WO-0463. Group Toggle for one light group of a room: the group turns off if
     a bulb of the group is on, else it comes on as a switch with this target
     does (window values, or the last values when the time windows of the group
     are off). The Z2M extension does it with the same code as a dimmer button
-    (zigbee2mqtt/sl/scene/room, action "Toggle Room", target [group]). Every
+    (zigbee2mqtt/sl/scene/room, action "Group Toggle", target [group]). Every
     HA light on and off goes through this command; do not add a light.turn_on
     path here.
   mode: parallel
@@ -24,4 +24,4 @@ sl_group_toggle:
     - action: mqtt.publish
       data:
         topic: zigbee2mqtt/sl/scene/room
-        payload: "{{ {'room': room, 'action': 'Toggle Room', 'target': [group]} | tojson }}"
+        payload: "{{ {'room': room, 'action': 'Group Toggle', 'target': [group]} | tojson }}"

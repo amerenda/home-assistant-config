@@ -17,7 +17,7 @@ strategy:
         hidden: true
       light.hallway_1:
         hidden: true
-      # Room light cards use the extension path (WO-0430): tap = Room On
+      # Room light cards use the extension path (WO-0430): tap = Group Toggle
       # (current window scene) or Room Off, as a wall switch press.
       light.living_room:
         tap_action: &sl_toggle_living_room
