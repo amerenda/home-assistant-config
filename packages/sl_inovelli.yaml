@@ -208,12 +208,12 @@ template:
         icon: mdi:gesture-tap-button
         state: &sl_inovelli_btn_state >-
           {% set key = this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') %}
-          {% set defaults = {'up_single': 'Room On', 'up_double': 'Brightness Max', 'up_triple': 'Do Nothing', 'up_held': 'Dim Up (hold)', 'down_single': 'Power Off Room', 'down_double': 'Brightness Min', 'down_triple': 'Power Off All', 'down_held': 'Dim Down (hold)', 'config_single': 'Cycle Scenes', 'config_double': 'Do Nothing', 'config_triple': 'Do Nothing', 'config_held': 'Room On'} %}
+          {% set defaults = {'up_single': 'Group On', 'up_double': 'Brightness Max', 'up_triple': 'Do Nothing', 'up_held': 'Dim Up (hold)', 'down_single': 'Group Off', 'down_double': 'Brightness Min', 'down_triple': 'Power Off All', 'down_held': 'Dim Down (hold)', 'config_single': 'Cycle Scenes', 'config_double': 'Do Nothing', 'config_triple': 'Do Nothing', 'config_held': 'Group On'} %}
           {% set v = (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get(key, '') %}
           {{ v if v not in ['', 'Default'] else 'Default (' ~ defaults.get(key, 'none') ~ ')' }}
         options: &sl_inovelli_btn_options >-
           {% set key = this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') %}
-          {% set defaults = {'up_single': 'Room On', 'up_double': 'Brightness Max', 'up_triple': 'Do Nothing', 'up_held': 'Dim Up (hold)', 'down_single': 'Power Off Room', 'down_double': 'Brightness Min', 'down_triple': 'Power Off All', 'down_held': 'Dim Down (hold)', 'config_single': 'Cycle Scenes', 'config_double': 'Do Nothing', 'config_triple': 'Do Nothing', 'config_held': 'Room On'} %}
+          {% set defaults = {'up_single': 'Group On', 'up_double': 'Brightness Max', 'up_triple': 'Do Nothing', 'up_held': 'Dim Up (hold)', 'down_single': 'Group Off', 'down_double': 'Brightness Min', 'down_triple': 'Power Off All', 'down_held': 'Dim Down (hold)', 'config_single': 'Cycle Scenes', 'config_double': 'Do Nothing', 'config_triple': 'Do Nothing', 'config_held': 'Group On'} %}
           {% set cfg = state_attr('sensor.sl_inovelli_selected', 'config') or {} %}
           {% set room = cfg.get('room_group', '') %}
           {# WO-0488: color mode, the effect cycle and one effect. #}
@@ -221,7 +221,7 @@ template:
           {% set fx = states('input_text.sl_effect_cycle').split(',') | map('trim') | select('in', all_fx) | list %}
           {% set fx = fx if fx else all_fx %}
           {% set extra = ['Dial Color/Brightness', 'Cycle Effects', 'Effect: None'] + fx | map('regex_replace', '^', 'Effect: ') | list %}
-          {% set ns = namespace(o=['Default (' ~ defaults.get(key, 'none') ~ ')', 'Room On', 'Toggle Room', 'Power Off Room', 'Power Off All', 'Brightness Up', 'Brightness Down', 'Brightness Max', 'Brightness Min', 'Dim Up (hold)', 'Dim Down (hold)', 'Cycle Scenes', 'Toggle All Rooms', 'Toggle Multi-Room', 'Multi-Room On', 'Multi-Room Off'] + extra + ['Do Nothing']) %}
+          {% set ns = namespace(o=['Default (' ~ defaults.get(key, 'none') ~ ')', 'Group Toggle', 'Group On', 'Group Off', 'Power Off All', 'Brightness Up', 'Brightness Down', 'Brightness Max', 'Brightness Min', 'Dim Up (hold)', 'Dim Down (hold)', 'Cycle Scenes', 'Toggle All Rooms', 'Toggle Multi-Room', 'Multi-Room On', 'Multi-Room Off'] + extra + ['Do Nothing']) %}
           {% for s in state_attr('sensor.sl_scenes', 'scenes') or [] %}
           {% if room and s.room == room and s.window is not defined %}
           {% set ns.o = ns.o + ['Scene: ' ~ s.name] %}

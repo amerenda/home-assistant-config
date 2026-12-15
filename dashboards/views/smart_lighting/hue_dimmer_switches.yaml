@@ -46,7 +46,7 @@ sections:
           **Target:** the light groups of the room that the switch controls. Light groups: Light Groups tab.
           **Dial Color/Brightness** (a button action): one press, Brightness Up and Brightness Down change the RGB color of the target (15 degrees for each press; a bulb with no RGB color does not change). The next press, or the color mode timeout with no press: brightness again.
           **Effects:** Cycle Effects = the next effect of the list on the target; after the last: no effect (back to the window values). Effect: <name> starts that effect; Effect: None stops it. A target that is off comes on first. The list: Smart Lighting Config tab, Button effects.
-          **Buttons:** Toggle Room, Power Off Room and the brightness actions use the target. Cycle Scenes and the scenes use the full room.
+          **Buttons:** Group Toggle, Group On, Group Off and the brightness actions use the target. Group On also sets the window scene on lights that are on. Cycle Scenes and the scenes use the full room.
           **Lock settings:** locks the switch tabs. Scenes stay unlocked.
         grid_options:
           columns: 12

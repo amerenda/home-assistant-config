@@ -1,5 +1,5 @@
 # Smart Lighting - target of each Hue switch (WO-0461): the light groups of its
-# room that the switch controls (Room On, Toggle Room, Power Off Room, the
+# room that the switch controls (Group On, Group Toggle, Group Off, the
 # brightness actions and the hold dim). The value is "all" or a comma list of
 # group names ("lamps", "fixtures,lamps"). Empty = Default: "all" for a Hue
 # dimmer, "lamps" for the Tap Dial bedroom_h_dim_1. No "initial": HA keeps the

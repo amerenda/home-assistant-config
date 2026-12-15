@@ -274,23 +274,23 @@ template:
           {% set oid = this.entity_id.split('.')[1] %}
           {% set p = oid.split('_')[1:3] | join('_') %}
           {% set key = oid | regex_replace('^sl_(hue_dimmer|hue_dial)_', '') %}
-          {% set defaults = {'b1_short': 'Toggle Room', 'b1_long': 'Power Off All', 'b2_short': 'Brightness Up', 'b2_long': 'Brightness Max', 'b3_short': 'Brightness Down', 'b3_long': 'Brightness Min', 'b4_short': 'Cycle Scenes', 'b4_long': 'Toggle All Rooms'}
-             if p == 'hue_dimmer' else {'b1_short': 'Toggle Room', 'b1_long': 'Power Off All', 'b2_short': 'Cycle Scenes', 'b2_long': 'Do Nothing', 'b3_short': 'Brightness Max', 'b3_long': 'Brightness Min', 'b4_short': 'Toggle All Rooms', 'b4_long': 'Do Nothing'} %}
+          {% set defaults = {'b1_short': 'Group Toggle', 'b1_long': 'Power Off All', 'b2_short': 'Brightness Up', 'b2_long': 'Brightness Max', 'b3_short': 'Brightness Down', 'b3_long': 'Brightness Min', 'b4_short': 'Cycle Scenes', 'b4_long': 'Toggle All Rooms'}
+             if p == 'hue_dimmer' else {'b1_short': 'Group Toggle', 'b1_long': 'Power Off All', 'b2_short': 'Cycle Scenes', 'b2_long': 'Do Nothing', 'b3_short': 'Brightness Max', 'b3_long': 'Brightness Min', 'b4_short': 'Toggle All Rooms', 'b4_long': 'Do Nothing'} %}
           {% set v = (state_attr('sensor.sl_' ~ p ~ '_selected', 'config') or {}).get(key, '') %}
           {{ v if v not in ['', 'Default'] else 'Default (' ~ defaults.get(key, 'none') ~ ')' }}
         options: &sl_hue_btn_options >-
           {% set oid = this.entity_id.split('.')[1] %}
           {% set p = oid.split('_')[1:3] | join('_') %}
           {% set key = oid | regex_replace('^sl_(hue_dimmer|hue_dial)_', '') %}
-          {% set defaults = {'b1_short': 'Toggle Room', 'b1_long': 'Power Off All', 'b2_short': 'Brightness Up', 'b2_long': 'Brightness Max', 'b3_short': 'Brightness Down', 'b3_long': 'Brightness Min', 'b4_short': 'Cycle Scenes', 'b4_long': 'Toggle All Rooms'}
-             if p == 'hue_dimmer' else {'b1_short': 'Toggle Room', 'b1_long': 'Power Off All', 'b2_short': 'Cycle Scenes', 'b2_long': 'Do Nothing', 'b3_short': 'Brightness Max', 'b3_long': 'Brightness Min', 'b4_short': 'Toggle All Rooms', 'b4_long': 'Do Nothing'} %}
+          {% set defaults = {'b1_short': 'Group Toggle', 'b1_long': 'Power Off All', 'b2_short': 'Brightness Up', 'b2_long': 'Brightness Max', 'b3_short': 'Brightness Down', 'b3_long': 'Brightness Min', 'b4_short': 'Cycle Scenes', 'b4_long': 'Toggle All Rooms'}
+             if p == 'hue_dimmer' else {'b1_short': 'Group Toggle', 'b1_long': 'Power Off All', 'b2_short': 'Cycle Scenes', 'b2_long': 'Do Nothing', 'b3_short': 'Brightness Max', 'b3_long': 'Brightness Min', 'b4_short': 'Toggle All Rooms', 'b4_long': 'Do Nothing'} %}
           {% set room = state_attr('sensor.sl_' ~ p ~ '_selected', 'room') or '' %}
           {# WO-0488: color mode, the effect cycle and one effect, on each switch type. #}
           {% set all_fx = ['candle', 'fireplace', 'colorloop', 'sunset', 'sunrise', 'sparkle', 'opal', 'glisten', 'underwater', 'cosmos', 'sunbeam', 'enchant', 'breathe'] %}
           {% set fx = states('input_text.sl_effect_cycle').split(',') | map('trim') | select('in', all_fx) | list %}
           {% set fx = fx if fx else all_fx %}
           {% set extra = ['Dial Color/Brightness', 'Cycle Effects', 'Effect: None'] + fx | map('regex_replace', '^', 'Effect: ') | list %}
-          {% set ns = namespace(o=['Default (' ~ defaults.get(key, 'none') ~ ')', 'Toggle Room', 'Power Off Room', 'Power Off All', 'Brightness Up', 'Brightness Down', 'Brightness Max', 'Brightness Min', 'Dim Up (hold)', 'Dim Down (hold)', 'Cycle Scenes', 'Toggle All Rooms', 'Toggle Multi-Room', 'Multi-Room On', 'Multi-Room Off'] + extra + ['Do Nothing']) %}
+          {% set ns = namespace(o=['Default (' ~ defaults.get(key, 'none') ~ ')', 'Group Toggle', 'Group On', 'Group Off', 'Power Off All', 'Brightness Up', 'Brightness Down', 'Brightness Max', 'Brightness Min', 'Dim Up (hold)', 'Dim Down (hold)', 'Cycle Scenes', 'Toggle All Rooms', 'Toggle Multi-Room', 'Multi-Room On', 'Multi-Room Off'] + extra + ['Do Nothing']) %}
           {% for s in state_attr('sensor.sl_scenes', 'scenes') or [] %}
           {% if room and s.room == room and s.window is not defined %}
           {% set ns.o = ns.o + ['Scene: ' ~ s.name] %}
