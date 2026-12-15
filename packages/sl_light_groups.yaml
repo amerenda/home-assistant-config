@@ -1,9 +1,10 @@
 # Light groups in a room and switch targets (WO-0461, parent WO-0457).
 # - sensor.sl_light_groups: the store. Attribute "rooms" maps each room to
-#   {groups: {<group>: [bulbs]}, windows_off: [groups]}. HA restores it at each
-#   restart. Only the event sl_light_groups_set {room, key, value} changes it:
-#   key "groups" (value: object of group -> bulbs) or "windows_off" (value: list
-#   of groups whose time windows are off).
+#   {groups: {<group>: [bulbs]}, windows_off: [groups], scene_hold_off: [groups]}.
+#   HA restores it at each restart. Only the event sl_light_groups_set
+#   {room, key, value} changes it: key "groups" (value: object of group ->
+#   bulbs), "windows_off" (value: list of groups whose time windows are off) or
+#   "scene_hold_off" (value: list of groups with Scene Hold off, WO-0493).
 # - The seed below is the bulb list of each room. A room with no stored groups
 #   gets its seed groups. At each update, a bulb that is not in the seed of its
 #   room is removed, and a seed bulb that is in no group goes to "fixtures".
@@ -18,7 +19,7 @@
 # - select.sl_bedroom_dial_b<n>_<short|long>: the button actions of the Tap Dial
 #   bedroom_h_dim_1 (stored in input_text.<same id>).
 # script.sl_push_config sends the light groups (rooms.<Room>.light_groups,
-# windows_off, lights) and the targets (switches.<id>.target).
+# windows_off, scene_hold_off, lights) and the targets (switches.<id>.target).
 # Do not use YAML merge keys (<<:).
 template:
   - trigger:
@@ -72,6 +73,9 @@ template:
             {% set wo = o.get('windows_off', []) %}
             {% set wo = wo if wo is sequence and wo is not string else [] %}
             {% set wo = wo | select('in', nr.g.keys() | list) | unique | list %}
+            {% set sh = o.get('scene_hold_off', []) %}
+            {% set sh = sh if sh is sequence and sh is not string else [] %}
+            {% set sh = sh | select('in', nr.g.keys() | list) | unique | list %}
             {# The change of the event, if it is valid. #}
             {% if d.get('room') == room and d.get('key') == 'groups' and d.get('value') is mapping %}
             {% set v = d.get('value') %}
@@ -86,11 +90,14 @@ template:
             {% if nv.ok and nv.all | count == bulbs | count and nv.all | unique | list | count == bulbs | count and nv.all | reject('in', bulbs) | list | count == 0 %}
             {% set nr.g = v %}
             {% set wo = wo | select('in', v.keys() | list) | list %}
+            {% set sh = sh | select('in', v.keys() | list) | list %}
             {% endif %}
             {% elif d.get('room') == room and d.get('key') == 'windows_off' and d.get('value') is sequence and d.get('value') is not string %}
             {% set wo = d.get('value') | select('in', nr.g.keys() | list) | unique | list %}
+            {% elif d.get('room') == room and d.get('key') == 'scene_hold_off' and d.get('value') is sequence and d.get('value') is not string %}
+            {% set sh = d.get('value') | select('in', nr.g.keys() | list) | unique | list %}
             {% endif %}
-            {% set ns.rooms = dict(ns.rooms, **{room: {'groups': nr.g, 'windows_off': wo}}) %}
+            {% set ns.rooms = dict(ns.rooms, **{room: {'groups': nr.g, 'windows_off': wo, 'scene_hold_off': sh}}) %}
             {% endfor %}
             {{ ns.rooms }}
 
@@ -117,6 +124,9 @@ template:
           windows_off: >-
             {% set r = (state_attr('sensor.sl_light_groups', 'rooms') or {}).get(states('input_select.sl_room_selector'), {}) %}
             {{ r.get('windows_off') or [] }}
+          scene_hold_off: >-
+            {% set r = (state_attr('sensor.sl_light_groups', 'rooms') or {}).get(states('input_select.sl_room_selector'), {}) %}
+            {{ r.get('scene_hold_off') or [] }}
           # The selected bulb: the stored bulb if it is in the room, else the first bulb.
           bulb: >-
             {% set r = (state_attr('sensor.sl_light_groups', 'rooms') or {}).get(states('input_select.sl_room_selector'), {}) %}
@@ -208,6 +218,32 @@ template:
               key: windows_off
               value: >-
                 {% set cur = (state_attr('sensor.sl_light_group_selected', 'windows_off') or []) | list %}
+                {% set g = states('sensor.sl_light_group_selected') %}
+                {{ cur if g in cur else cur + [g] }}
+
+  # Scene Hold of the selected group (WO-0493). On (default): at a window
+  # change, the bulbs of the group keep a custom scene until it is switched.
+  - switch:
+      - name: "SL: Light Group Scene Hold"
+        unique_id: sl_light_group_scene_hold
+        default_entity_id: switch.sl_light_group_scene_hold
+        icon: mdi:pause-circle-outline
+        state: >-
+          {{ states('sensor.sl_light_group_selected') not in (state_attr('sensor.sl_light_group_selected', 'scene_hold_off') or []) }}
+        turn_on:
+          - event: sl_light_groups_set
+            event_data:
+              room: "{{ state_attr('sensor.sl_light_group_selected', 'room') }}"
+              key: scene_hold_off
+              value: >-
+                {{ (state_attr('sensor.sl_light_group_selected', 'scene_hold_off') or []) | reject('eq', states('sensor.sl_light_group_selected')) | list }}
+        turn_off:
+          - event: sl_light_groups_set
+            event_data:
+              room: "{{ state_attr('sensor.sl_light_group_selected', 'room') }}"
+              key: scene_hold_off
+              value: >-
+                {% set cur = (state_attr('sensor.sl_light_group_selected', 'scene_hold_off') or []) | list %}
                 {% set g = states('sensor.sl_light_group_selected') %}
                 {{ cur if g in cur else cur + [g] }}
 
