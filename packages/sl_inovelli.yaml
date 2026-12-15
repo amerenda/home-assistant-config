@@ -49,7 +49,7 @@ template:
             {% set sel = states('input_text.sl_inovelli_selected') %}
             {% set sel = sel if sel in ieees else (ieees[0] if ieees else 'none') %}
             {# WO-0474: the full config of sensor.sl_switch_all (defaults, store, room). #}
-            {{ (state_attr('sensor.sl_switch_all', 'switches') or {}).get(sel, {}).get('config', {'room_group': '', 'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [],
+            {{ (state_attr('sensor.sl_switch_all', 'switches') or {}).get(sel, {}).get('config', {'room_group': '', 'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [], 'step_fade_s': 0.4,
                      'button_delay': '500ms', 'smart_bulb_mode': true, 'bound': false,
                      'led_on_level': true, 'led_on_color': 'Scene', 'led_on_scene_brightness': true, 'led_on_brightness': 50,
                      'led_off_level': false, 'led_off_color': 'Blue', 'led_off_brightness': 15}) }}
@@ -77,6 +77,22 @@ template:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: brightness_step_pct
               value: "{{ value | int }}"
+      # Fade time (WO-0507) of Brightness Up/Down/Max/Min, default 0.4 s.
+      - name: "SL: Inovelli Fade Time"
+        unique_id: sl_inovelli_step_fade
+        default_entity_id: number.sl_inovelli_step_fade
+        icon: mdi:transition
+        unit_of_measurement: "s"
+        min: 0
+        max: 2
+        step: 0.1
+        state: "{{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('step_fade_s', 0.4) }}"
+        set_value:
+          - event: sl_switch_set
+            event_data:
+              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
+              key: step_fade_s
+              value: "{{ value | float }}"
       # Color mode (WO-0488): back to brightness after this time with no press.
       - name: "SL: Inovelli Color Timeout"
         unique_id: sl_inovelli_color_timeout

@@ -29,6 +29,7 @@ sections:
       - {type: tile, entity: select.sl_hue_dimmer_target, name: "Target (light groups)", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &v1 [{"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
       - {type: tile, entity: number.sl_hue_dimmer_brightness_step, name: "Brightness step", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v1 }
       - {type: tile, entity: number.sl_hue_dimmer_min_brightness, name: "Minimum brightness", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v1 }
+      - {type: tile, entity: number.sl_hue_dimmer_step_fade, name: "Fade time (brightness steps)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: *v1 }
       - {type: tile, entity: number.sl_hue_dimmer_color_timeout, name: "Color mode timeout", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: *v1 }
       - type: markdown
         content: |
@@ -37,6 +38,7 @@ sections:
           - Target (light groups): {{ states('select.sl_hue_dimmer_target') }}
           - Brightness step: {{ states('number.sl_hue_dimmer_brightness_step') }}
           - Minimum brightness: {{ states('number.sl_hue_dimmer_min_brightness') }}
+          - Fade time: {{ states('number.sl_hue_dimmer_step_fade') }} s
           - Color mode timeout: {{ states('number.sl_hue_dimmer_color_timeout') }} s
         grid_options: {columns: 12}
         visibility: &v2 [{"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "on"}]
