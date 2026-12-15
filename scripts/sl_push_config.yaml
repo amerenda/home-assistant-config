@@ -6,6 +6,19 @@ sl_push_config:
     - variables:
         house_mode: "{{ states('input_select.sl_house_mode') }}"
         is_guest: "{{ house_mode == 'Guest' }}"
+        # True when the store and the view have switches and each stored switch
+        # in the view has each stored value (room_group comes from the HA area:
+        # not compared; a stored switch that is not in the view, for example a
+        # removed device, is skipped).
+        switches_ok: >-
+          {% set st = state_attr('sensor.sl_switch_config', 'switches') or {} %}
+          {% set all = state_attr('sensor.sl_switch_all', 'switches') or {} %}
+          {% set ns = namespace(ok=(st | count > 0 and all | count > 0)) %}
+          {% for ieee, c in st.items() if ns.ok and ieee in all and c is mapping %}
+          {% set cfg = all[ieee].get('config') or {} %}
+          {% for k, v in c.items() if k != 'room_group' and cfg.get(k) != v %}{% set ns.ok = false %}{% endfor %}
+          {% endfor %}
+          {{ ns.ok }}
         config: >
           {% set profiles = {
             'weekday': {
@@ -139,6 +152,14 @@ sl_push_config:
     # The extension keeps the last good config (WO-0461).
     - condition: template
       value_template: "{{ (state_attr('sensor.sl_light_groups', 'rooms') or {}) | count > 0 }}"
+    # The switches of the config must agree with the store (WO-0474). During a
+    # YAML reload the store and the view are made again; for a moment the view can
+    # have no stored values, and a push then sends each switch with its defaults
+    # (Inovelli settings, an unbind of a bound switch). switches_ok is rendered
+    # with config (same moment). No push when it is false; the extension keeps
+    # the last good config.
+    - condition: template
+      value_template: "{{ switches_ok }}"
     - service: mqtt.publish
       data:
         topic: "zigbee2mqtt/sl/config"
