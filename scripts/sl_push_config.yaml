@@ -77,6 +77,7 @@ sl_push_config:
               "lights": {{ lights | tojson }},
               "light_groups": {{ groups | tojson }},
               "windows_off": {{ (lg.get('windows_off') or []) | tojson }},
+              "scene_hold_off": {{ (lg.get('scene_hold_off') or []) | tojson }},
               "smart_power_on": {{ spo | tojson }},
               "auto_transition": {{ auto_t | tojson }},
               "transition_secs": {{ trans_secs }},
