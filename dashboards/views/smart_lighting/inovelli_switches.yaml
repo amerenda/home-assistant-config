@@ -31,6 +31,7 @@ sections:
       - {type: tile, entity: number.sl_inovelli_min_brightness, name: "Minimum brightness", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v1 }
       - {type: tile, entity: number.sl_inovelli_step_fade, name: "Fade time (brightness steps)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: *v1 }
       - {type: tile, entity: number.sl_inovelli_color_timeout, name: "Color mode timeout", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: number.sl_inovelli_max_level, name: "Maximum level (no neutral)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: *v1 }
       - type: markdown
         content: |
           **Switch** (locked)
@@ -41,6 +42,7 @@ sections:
           - Minimum brightness: {{ states('number.sl_inovelli_min_brightness') }}
           - Fade time: {{ states('number.sl_inovelli_step_fade') }} s
           - Color mode timeout: {{ states('number.sl_inovelli_color_timeout') }} s
+          - Maximum level: {{ states('number.sl_inovelli_max_level') }}
         grid_options: {columns: 12}
         visibility: &v2 [{"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "on"}]
       - type: markdown
@@ -51,6 +53,7 @@ sections:
           **Brightness Select** and **Color Select** (button actions): always brightness, or always color (no toggle). The color mode timeout also applies after Color Select.
           **Effects:** Cycle Effects = the next effect of the list on the target; after the last: no effect (back to the window values). Effect: <name> starts that effect; Effect: None stops it. A target that is off comes on first. The list: Smart Lighting Config tab, Button effects.
           **Button delay:** shorter = faster 1x, harder 2x and 3x.
+          **Maximum level:** the output limit of the switch (255 = full). With no neutral wire, a lower value can keep the switch alive while its bulbs are off.
           Each switch stays in Smart Bulb Mode: the paddle does not switch the bulb power.
           **Lock settings:** locks the Hue and Inovelli tabs. Scenes stay unlocked.
         grid_options:
