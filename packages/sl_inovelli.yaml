@@ -50,7 +50,7 @@ template:
             {% set sel = sel if sel in ieees else (ieees[0] if ieees else 'none') %}
             {# WO-0474: the full config of sensor.sl_switch_all (defaults, store, room). #}
             {{ (state_attr('sensor.sl_switch_all', 'switches') or {}).get(sel, {}).get('config', {'room_group': '', 'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [], 'step_fade_s': 0.4,
-                     'button_delay': '500ms', 'smart_bulb_mode': true, 'bound': false,
+                     'button_delay': '500ms', 'smart_bulb_mode': true, 'bound': false, 'max_level': 255,
                      'led_on_level': true, 'led_on_color': 'Scene', 'led_on_scene_brightness': true, 'led_on_brightness': 50,
                      'led_off_level': false, 'led_off_color': 'Blue', 'led_off_brightness': 15}) }}
           # WO-0474: where the room comes from: area (the HA area of the device),
@@ -517,3 +517,20 @@ template:
         step: 5
         state: *sl_inovelli_led_bright_state
         set_value: *sl_inovelli_led_bright_set
+      # WO-0520: Maximum Level (P10) of the switch output, 255 = full. No neutral: a lower
+      # value leaves more power for the switch (Inovelli advisory for fw 3.04).
+      - name: "SL: Inovelli Maximum Level"
+        unique_id: sl_inovelli_max_level
+        default_entity_id: number.sl_inovelli_max_level
+        icon: mdi:flash-triangle-outline
+        min: 5
+        max: 255
+        step: 5
+        state: >-
+          {{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('max_level', 255) }}
+        set_value:
+          - event: sl_switch_set
+            event_data:
+              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
+              key: max_level
+              value: "{{ value | int }}"
