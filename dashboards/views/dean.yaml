@@ -424,8 +424,8 @@ strategy:
         order: 1
         extra_cards:
           # Scene buttons (sensor.sl_scenes). config.sl_room = the room. config.sl_list:
-          # windows = one button for each time window (the scene of its slot,
-          # select.sl_<room>_slot_<window>); other = the other scenes of the room.
+          # windows = one button for each time window (its window scene: the store
+          # sensor.sl_windows, WO-0511); other = the other scenes of the room.
           - type: custom:auto-entities
             sl_room: Living Room
             sl_list: windows
@@ -468,15 +468,17 @@ strategy:
                 {%- set all = state_attr('sensor.sl_scenes', 'scenes') or [] %}
                 {%- set scenes = all | selectattr('room', 'eq', room) | list %}
                 {%- set ns = namespace(cards=[], slots=[]) %}
-                {%- for w in ['morning', 'day', 'evening', 'night'] %}
-                {%- set slot = states('select.sl_' ~ key ~ '_slot_' ~ w) %}
+                {%- set win = state_attr('sensor.sl_windows', 'data') or {} %}
+                {%- set ws = (win.get('window_scenes') or {}).get(room) or {} %}
+                {%- for w in win.get('windows') or ['morning', 'day', 'evening', 'night'] %}
+                {%- set slot = ws.get(w, '') %}
                 {%- set named = all | selectattr('name', 'eq', slot) | list %}
                 {%- set own = scenes | selectattr('window', 'defined') | selectattr('window', 'eq', w) | list %}
-                {%- set s = named[0] if slot != 'Default' and named else (own[0] if own else none) %}
+                {%- set s = named[0] if slot and named else (own[0] if own else none) %}
                 {%- if s %}
                 {%- set ns.slots = ns.slots + [s.name] %}
                 {%- if config.sl_list == 'windows' %}
-                {%- set c = {'type': 'custom:mushroom-template-card', 'primary': w | title, 'icon': icons[w], 'color': 'accent' if w == cur else 'disabled', 'vertical': true, 'tap_action': {'action': 'perform-action', 'perform_action': 'script.sl_scene_apply_name', 'data': {'name': s.name}}} %}
+                {%- set c = {'type': 'custom:mushroom-template-card', 'primary': w | title, 'icon': icons.get(w, 'mdi:clock-outline'), 'color': 'accent' if w == cur else 'disabled', 'vertical': true, 'tap_action': {'action': 'perform-action', 'perform_action': 'script.sl_scene_apply_name', 'data': {'name': s.name}}} %}
                 {%- set ns.cards = ns.cards + [dict(c, badge_icon='mdi:check', badge_color='green') if is_active(s) == 'y' else c] %}
                 {%- endif %}
                 {%- endif %}

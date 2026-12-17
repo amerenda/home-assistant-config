@@ -1,25 +1,5 @@
-# Smart Lighting v2 — House mode
-sl_house_mode:
-  name: "SL: House Mode"
-  options:
-    - Home
-    - Away
-    - Sleep
-    - Guest
-  initial: Home
-  icon: mdi:home-account
-
-# WO-0257: with Smart Lighting off (input_boolean.sl_enabled), each room uses
-# the scene of this window all day, with no window changes. No initial: the
-# value stays after an HA restart. Day first, so a new helper starts on Day.
-sl_off_window:
-  name: "SL: Window When Smart Lighting Is Off"
-  options:
-    - Day
-    - Morning
-    - Evening
-    - Night
-  icon: mdi:weather-sunny
+# Smart Lighting: house mode and the window of Smart Lighting off are removed
+# (WO-0511 decision 2, WO-0509).
 
 sl_scene_window:
   name: "SL: Scene Window"

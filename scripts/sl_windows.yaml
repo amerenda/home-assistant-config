@@ -1,0 +1,99 @@
+# Time windows store editor (WO-0511). The store is sensor.sl_windows
+# (packages/sl_windows.yaml); these scripts only send the event sl_windows_set.
+# The start comes from the editor: input_select.sl_win_start_type (Time,
+# Sunrise, Sunset), input_datetime.sl_win_start_time and
+# input_number.sl_win_start_offset. A refused change makes a notification.
+
+sl_windows_save_start:
+  alias: "SL: Windows - save the start"
+  description: >
+    Sets the start of the selected window (select.sl_win_window) in the
+    selected profile (select.sl_win_profile) to the start of the editor.
+  mode: single
+  sequence:
+    - event: sl_windows_set
+      event_data:
+        key: start
+        profile: "{{ states('select.sl_win_profile') }}"
+        window: "{{ states('select.sl_win_window') }}"
+        value: &sl_win_start >-
+          {% set type = states('input_select.sl_win_start_type') %}
+          {% if type in ['Sunrise', 'Sunset'] %}
+          {{ {'sun': type | lower, 'offset_min': states('input_number.sl_win_start_offset') | float(0) | int} }}
+          {% else %}
+          {{ states('input_datetime.sl_win_start_time')[:5] }}
+          {% endif %}
+
+sl_windows_add_window:
+  alias: "SL: Windows - add a window"
+  description: >
+    Adds a window with the name in input_text.sl_win_new_window. Its start in
+    each profile is the start of the editor. Then set the start of each profile.
+  mode: single
+  sequence:
+    - variables:
+        name: "{{ states('input_text.sl_win_new_window') | trim | lower }}"
+        problem: >-
+          {% set ws = (state_attr('sensor.sl_windows', 'data') or {}).get('windows') or [] %}
+          {% if not (name is match('^[a-z][a-z0-9_]*$')) %}The name "{{ name }}" is not correct. Use lower case letters, digits and "_", and start with a letter.
+          {% elif name in ws %}The window "{{ name }}" exists already.
+          {% endif %}
+    - if:
+        - condition: template
+          value_template: "{{ problem | trim != '' }}"
+      then:
+        - action: persistent_notification.create
+          data:
+            notification_id: sl_windows
+            title: Smart Lighting
+            message: "The window is not added. {{ problem | trim }}"
+        - stop: "Window name refused"
+    - event: sl_windows_set
+      event_data:
+        key: add_window
+        name: "{{ name }}"
+        value: *sl_win_start
+
+sl_windows_remove_window:
+  alias: "SL: Windows - remove the window"
+  description: Removes the selected window (select.sl_win_window). The last window stays.
+  mode: single
+  sequence:
+    - if:
+        - condition: template
+          value_template: "{{ ((state_attr('sensor.sl_windows', 'data') or {}).get('windows') or []) | count < 2 }}"
+      then:
+        - action: persistent_notification.create
+          data:
+            notification_id: sl_windows
+            title: Smart Lighting
+            message: "The window is not removed. A schedule has 1 window or more."
+        - stop: "Last window"
+    - event: sl_windows_set
+      event_data:
+        key: remove_window
+        name: "{{ states('select.sl_win_window') }}"
+
+sl_windows_date_set:
+  alias: "SL: Windows - set a date override"
+  description: >
+    The date in input_datetime.sl_win_date uses the selected profile
+    (select.sl_win_profile), not the profile of its day (holidays, guests).
+  mode: single
+  sequence:
+    - event: sl_windows_set
+      event_data:
+        key: date
+        date: "{{ states('input_datetime.sl_win_date') }}"
+        profile: "{{ states('select.sl_win_profile') }}"
+
+sl_windows_date_remove:
+  alias: "SL: Windows - remove a date override"
+  description: The date in input_datetime.sl_win_date uses the profile of its day again.
+  mode: single
+  sequence:
+    - event: sl_windows_set
+      event_data:
+        key: date
+        date: "{{ states('input_datetime.sl_win_date') }}"
+        profile: ""

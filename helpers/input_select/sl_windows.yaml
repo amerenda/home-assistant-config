@@ -1,0 +1,19 @@
+# Editor of the time windows store (WO-0511, packages/sl_windows.yaml).
+sl_win_start_type:
+  name: "SL: Window start type"
+  options:
+    - Time
+    - Sunrise
+    - Sunset
+  icon: mdi:weather-sunset
+sl_win_day:
+  name: "SL: Day (edit)"
+  options:
+    - monday
+    - tuesday
+    - wednesday
+    - thursday
+    - friday
+    - saturday
+    - sunday
+  icon: mdi:calendar-today

@@ -57,31 +57,7 @@ template:
 
 
              or is_state('group.guests', 'home') }}
-  # Smart Lighting v2 — template sensor for current time window
-  - sensor:
-      - name: "SL: Current Window"
-        unique_id: sl_current_window
-        icon: mdi:clock-time-four-outline
-        state: >
-          {% set day_names = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'] %} {% set today = day_names[now().weekday()] %} {% set profile = states('input_select.sl_profile_' ~ today) | default('weekday') %} {% set morning = states('input_datetime.sl_morning_start_' ~ profile) | default('06:00:00') %} {% set day_start = states('input_datetime.sl_day_start_' ~ profile) | default('09:00:00') %} {% set evening = states('input_datetime.sl_evening_start_' ~ profile) | default('17:00:00') %} {% set night = states('input_datetime.sl_night_start_' ~ profile) | default('22:00:00') %} {% set t = now().strftime('%H:%M:%S') %} {% if morning <= t < day_start %}morning {% elif day_start <= t < evening %}day {% elif evening <= t < night %}evening {% else %}night{% endif %}
-
-        attributes:
-          profile: >
-            {% set day_names = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'] %} {% set today = day_names[now().weekday()] %} {{ states('input_select.sl_profile_' ~ today) | default('weekday') }}
-
-          next_transition: >
-            {% set day_names = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'] %} {% set today = day_names[now().weekday()] %} {% set profile = states('input_select.sl_profile_' ~ today) | default('weekday') %} {% set times = {
-
-
-
-
-
-              'morning': states('input_datetime.sl_morning_start_' ~ profile),
-              'day': states('input_datetime.sl_day_start_' ~ profile),
-              'evening': states('input_datetime.sl_evening_start_' ~ profile),
-              'night': states('input_datetime.sl_night_start_' ~ profile)
-            } %} {% set t = now().strftime('%H:%M:%S') %} {% set upcoming = times | dictsort(by='value') | selectattr('1', 'gt', t) | first | default(none) %} {{ upcoming[1] if upcoming else times.values() | sort | first }}
-
+  # Smart Lighting: sensor.sl_current_window is in packages/sl_windows.yaml (WO-0511).
 
 zone:
   - name: Nearby

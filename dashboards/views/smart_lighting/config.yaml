@@ -1,6 +1,6 @@
 # Smart Lighting Config tab of the Smart Lighting dashboard (WO-0434).
 # Included by dashboards/views/smart_lighting.yaml. Layout rules: skill ha-dashboards.
-# Status, schedule (day profiles and window start times), room settings.
+# Status, schedule (the time windows store sensor.sl_windows, WO-0511), room settings.
 title: Smart Lighting Config
 path: schedule
 icon: mdi:cog
@@ -15,14 +15,19 @@ sections:
         heading_style: title
         icon: mdi:information-outline
       - type: tile
-        entity: input_boolean.sl_enabled
-        name: "Smart Lighting (off = no time windows)"
+        entity: input_boolean.sl_simple_mode
+        name: Global Simple Mode
         tap_action: {action: toggle}
-        grid_options: {columns: 12}
+        grid_options: {columns: 6}
       - type: tile
-        entity: input_select.sl_off_window
-        name: Window when Smart Lighting is off
-        features: [{type: select-options}]
+        entity: input_boolean.sl_enabled
+        name: Smart Lighting
+        tap_action: {action: toggle}
+        grid_options: {columns: 6}
+      - type: markdown
+        content: |
+          **Global Simple Mode**: Every group uses its Simple scene
+          **Smart Lighting**: Off: lights come on as they were
         grid_options: {columns: 12}
       - type: tile
         entity: sensor.sl_current_window
@@ -32,17 +37,26 @@ sections:
         entity: sensor.sl_z2m_sync_status
         name: Z2M Sync
         grid_options: {columns: 6}
-      - type: tile
-        entity: input_select.sl_house_mode
-        name: House Mode
-        features: [{type: select-options}]
-        grid_options: {columns: 12}
   - type: grid
     cards:
       - type: heading
         heading: Schedule
         heading_style: title
         icon: mdi:clock-outline
+      - type: markdown
+        content: |
+          {% set win = state_attr('sensor.sl_windows', 'data') or {} %}
+          {% set ws = win.get('windows') or [] %}
+          {% macro start(s) %}{% set o = s.offset_min | int(0) if s is mapping else 0 %}{{ s if s is string else ((s.sun | title) ~ ((' ' ~ ('+' if o > 0 else '') ~ o ~ ' min') if o else '')) }}{% endmacro %}
+          | Profile | {{ ws | map('title') | join(' | ') }} |
+          |---|{% for w in ws %}---|{% endfor %}
+          {% for p, starts in (win.get('profiles') or {}).items() -%}
+          | **{{ p }}** | {% for w in ws %}{{ start(starts.get(w, '')) }} | {% endfor %}
+          {% endfor %}
+          **Days**: {% for d, p in (win.get('day_assignments') or {}).items() %}{{ d[:3] | title }} {{ p }}{{ ', ' if not loop.last }}{% endfor %}
+          {% set dt = win.get('date_assignments') or {} %}{% if dt %}
+          **Dates**: {% for d, p in dt.items() %}{{ d }} {{ p }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}
+        grid_options: {columns: 12}
       - type: tile
         entity: input_boolean.sl_show_schedule
         name: Edit Schedule
@@ -50,147 +64,35 @@ sections:
         icon: mdi:clock-edit-outline
         grid_options: {columns: 12}
       - type: heading
+        heading: Window start
+        heading_style: subtitle
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+      - {type: tile, entity: select.sl_win_profile, name: Profile, features: [{type: select-options}], grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]}
+      - {type: tile, entity: select.sl_win_window, name: Window, features: [{type: select-options}], grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]}
+      - {type: tile, entity: input_select.sl_win_start_type, name: Start, features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]}
+      - {type: tile, entity: input_datetime.sl_win_start_time, name: Time, grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]}
+      - {type: tile, entity: input_number.sl_win_start_offset, name: "Offset (min)", features: [{type: numeric-input, style: buttons}], grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]}
+      - {type: tile, entity: script.sl_windows_save_start, name: Save the start, icon: mdi:content-save, hide_state: true, tap_action: {action: perform-action, perform_action: script.sl_windows_save_start}, icon_tap_action: {action: none}, grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]}
+      - type: heading
+        heading: Windows
+        heading_style: subtitle
+        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
+      - {type: tile, entity: input_text.sl_win_new_window, name: New window name, grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]}
+      - {type: tile, entity: script.sl_windows_add_window, name: Add the window, icon: mdi:plus, hide_state: true, tap_action: {action: perform-action, perform_action: script.sl_windows_add_window}, icon_tap_action: {action: none}, grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]}
+      - {type: tile, entity: script.sl_windows_remove_window, name: Remove the selected window, icon: mdi:delete, hide_state: true, tap_action: {action: perform-action, perform_action: script.sl_windows_remove_window, confirmation: {text: "Remove the selected window from each profile?"}}, icon_tap_action: {action: none}, grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]}
+      - type: heading
         heading: Day profiles
         heading_style: subtitle
         visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-      - type: tile
-        entity: input_select.sl_profile_monday
-        name: Monday
-        features: [{type: select-options}]
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_select.sl_profile_tuesday
-        name: Tuesday
-        features: [{type: select-options}]
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_select.sl_profile_wednesday
-        name: Wednesday
-        features: [{type: select-options}]
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_select.sl_profile_thursday
-        name: Thursday
-        features: [{type: select-options}]
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_select.sl_profile_friday
-        name: Friday
-        features: [{type: select-options}]
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_select.sl_profile_saturday
-        name: Saturday
-        features: [{type: select-options}]
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_select.sl_profile_sunday
-        name: Sunday
-        features: [{type: select-options}]
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
+      - {type: tile, entity: input_select.sl_win_day, name: Day, features: [{type: select-options}], grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]}
+      - {type: tile, entity: select.sl_win_day_profile, name: Profile of the day, features: [{type: select-options}], grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]}
       - type: heading
-        heading: Weekday profile
+        heading: Date overrides
         heading_style: subtitle
         visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-      - type: tile
-        entity: input_datetime.sl_morning_start_weekday
-        name: Morning
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_datetime.sl_day_start_weekday
-        name: Day
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_datetime.sl_evening_start_weekday
-        name: Evening
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_datetime.sl_night_start_weekday
-        name: Night
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
-      - type: heading
-        heading: Friday profile
-        heading_style: subtitle
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-      - type: tile
-        entity: input_datetime.sl_morning_start_friday
-        name: Morning
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_datetime.sl_day_start_friday
-        name: Day
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_datetime.sl_evening_start_friday
-        name: Evening
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_datetime.sl_night_start_friday
-        name: Night
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
-      - type: heading
-        heading: Saturday profile
-        heading_style: subtitle
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-      - type: tile
-        entity: input_datetime.sl_morning_start_saturday
-        name: Morning
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_datetime.sl_day_start_saturday
-        name: Day
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_datetime.sl_evening_start_saturday
-        name: Evening
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_datetime.sl_night_start_saturday
-        name: Night
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
-      - type: heading
-        heading: Sunday profile
-        heading_style: subtitle
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-      - type: tile
-        entity: input_datetime.sl_morning_start_sunday
-        name: Morning
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_datetime.sl_day_start_sunday
-        name: Day
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_datetime.sl_evening_start_sunday
-        name: Evening
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
-      - type: tile
-        entity: input_datetime.sl_night_start_sunday
-        name: Night
-        visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]
-        grid_options: {columns: 6}
+      - {type: tile, entity: input_datetime.sl_win_date, name: Date, grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]}
+      - {type: tile, entity: script.sl_windows_date_set, name: Use the selected profile, icon: mdi:calendar-check, hide_state: true, tap_action: {action: perform-action, perform_action: script.sl_windows_date_set}, icon_tap_action: {action: none}, grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]}
+      - {type: tile, entity: script.sl_windows_date_remove, name: Remove the date, icon: mdi:calendar-remove, hide_state: true, tap_action: {action: perform-action, perform_action: script.sl_windows_date_remove}, icon_tap_action: {action: none}, grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: "on"}]}
   - type: grid
     cards:
       - type: heading
@@ -204,14 +106,14 @@ sections:
         icon: mdi:floor-plan
         grid_options: {columns: 12}
       - type: tile
-        entity: input_boolean.sl_living_room_motion_night
-        name: Switch Room On in Sleep mode
-        tap_action: {action: toggle}
-        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Living Room}]
-        grid_options: {columns: 12}
-      - type: tile
         entity: input_boolean.sl_living_room_auto_transition
         name: Auto Transition
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Living Room}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_boolean.sl_living_room_hold_changed
+        name: Hold if window scene changes
         tap_action: {action: toggle}
         visibility: [{condition: state, entity: input_select.sl_room_selector, state: Living Room}]
         grid_options: {columns: 6}
@@ -228,14 +130,14 @@ sections:
         visibility: [{condition: state, entity: input_select.sl_room_selector, state: Living Room}]
         grid_options: {columns: 12}
       - type: tile
-        entity: input_boolean.sl_bedroom_motion_night
-        name: Switch Room On in Sleep mode
-        tap_action: {action: toggle}
-        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bedroom}]
-        grid_options: {columns: 12}
-      - type: tile
         entity: input_boolean.sl_bedroom_auto_transition
         name: Auto Transition
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bedroom}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_boolean.sl_bedroom_hold_changed
+        name: Hold if window scene changes
         tap_action: {action: toggle}
         visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bedroom}]
         grid_options: {columns: 6}
@@ -252,14 +154,14 @@ sections:
         visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bedroom}]
         grid_options: {columns: 12}
       - type: tile
-        entity: input_boolean.sl_bathroom_motion_night
-        name: Switch Room On in Sleep mode
-        tap_action: {action: toggle}
-        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bathroom}]
-        grid_options: {columns: 12}
-      - type: tile
         entity: input_boolean.sl_bathroom_auto_transition
         name: Auto Transition
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bathroom}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_boolean.sl_bathroom_hold_changed
+        name: Hold if window scene changes
         tap_action: {action: toggle}
         visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bathroom}]
         grid_options: {columns: 6}
@@ -276,14 +178,14 @@ sections:
         visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bathroom}]
         grid_options: {columns: 12}
       - type: tile
-        entity: input_boolean.sl_kitchen_motion_night
-        name: Switch Room On in Sleep mode
-        tap_action: {action: toggle}
-        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Kitchen}]
-        grid_options: {columns: 12}
-      - type: tile
         entity: input_boolean.sl_kitchen_auto_transition
         name: Auto Transition
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Kitchen}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_boolean.sl_kitchen_hold_changed
+        name: Hold if window scene changes
         tap_action: {action: toggle}
         visibility: [{condition: state, entity: input_select.sl_room_selector, state: Kitchen}]
         grid_options: {columns: 6}
@@ -300,14 +202,14 @@ sections:
         visibility: [{condition: state, entity: input_select.sl_room_selector, state: Kitchen}]
         grid_options: {columns: 12}
       - type: tile
-        entity: input_boolean.sl_hallway_motion_night
-        name: Switch Room On in Sleep mode
-        tap_action: {action: toggle}
-        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Hallway}]
-        grid_options: {columns: 12}
-      - type: tile
         entity: input_boolean.sl_hallway_auto_transition
         name: Auto Transition
+        tap_action: {action: toggle}
+        visibility: [{condition: state, entity: input_select.sl_room_selector, state: Hallway}]
+        grid_options: {columns: 6}
+      - type: tile
+        entity: input_boolean.sl_hallway_hold_changed
+        name: Hold if window scene changes
         tap_action: {action: toggle}
         visibility: [{condition: state, entity: input_select.sl_room_selector, state: Hallway}]
         grid_options: {columns: 6}

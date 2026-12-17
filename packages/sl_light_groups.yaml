@@ -1,23 +1,25 @@
 # Light groups in a room and switch targets (WO-0461, parent WO-0457).
 # - sensor.sl_light_groups: the store. Attribute "rooms" maps each room to
-#   {groups: {<group>: [bulbs]}, windows_off: [groups], scene_hold_off: [groups]}.
+#   {groups: {<group>: [bulbs]}, modes: {<group>: mode}}. Mode (WO-0509
+#   decision 9): time_windows (default), simple or last_state.
 #   HA restores it at each restart. Only the event sl_light_groups_set
 #   {room, key, value} changes it: key "groups" (value: object of group ->
-#   bulbs), "windows_off" (value: list of groups whose time windows are off) or
-#   "scene_hold_off" (value: list of groups with Scene Hold off, WO-0493).
+#   bulbs) or "mode" (value: {group, mode}).
+#   Migration: a group in the old windows_off gets last_state. Scene Hold is
+#   always on for a named scene (old scene_hold_off is dropped).
 # - The seed below is the bulb list of each room. A room with no stored groups
 #   gets its seed groups. At each update, a bulb that is not in the seed of its
 #   room is removed, and a seed bulb that is in no group goes to "fixtures".
 #   A new bulb: add it to the seed.
-# - Rules of a "groups" value (else the store does not change): 1 to 8 groups,
-#   "fixtures" is one of them, each name matches ^[a-z][a-z0-9_]*$ and is not
-#   "all", each bulb of the room is in exactly one group.
+# - Rules of a "groups" value (else the store does not change): 1 group or
+#   more, "fixtures" is one of them (an Inovelli is bound to it), each name
+#   matches ^[a-z][a-z0-9_]*$ and is not "all", each bulb of the room is in
+#   exactly one group.
 # - sensor.sl_light_group_selected, the selects and the switch below edit the
 #   light groups of the room in input_select.sl_room_selector (Light Groups tab).
 # - The target of each switch is in the switch store (packages/sl_switches.yaml,
 #   WO-0474), set on the switch tabs.
-# script.sl_push_config sends the light groups (rooms.<Room>.light_groups,
-# windows_off, scene_hold_off, lights).
+# script.sl_push_config sends them as rooms.<Room>.groups.<group> {lights, mode}.
 # Do not use YAML merge keys (<<:).
 template:
   - trigger:
@@ -68,16 +70,20 @@ template:
             {% set nr.g = dict(nr.g, **{name: nb.l}) %}
             {% endfor %}
             {% set nr.g = dict(nr.g, fixtures=nr.g.fixtures + (bulbs | reject('in', nr.seen) | list)) %}
+            {# Modes: the stored modes, else the old windows_off (last_state). #}
+            {% set modes_ok = ['time_windows', 'simple', 'last_state'] %}
+            {% set om = o.get('modes') %}
             {% set wo = o.get('windows_off', []) %}
             {% set wo = wo if wo is sequence and wo is not string else [] %}
-            {% set wo = wo | select('in', nr.g.keys() | list) | unique | list %}
-            {% set sh = o.get('scene_hold_off', []) %}
-            {% set sh = sh if sh is sequence and sh is not string else [] %}
-            {% set sh = sh | select('in', nr.g.keys() | list) | unique | list %}
+            {% set nm = namespace(m={}) %}
+            {% for name in nr.g.keys() %}
+            {% set m = om.get(name) if om is mapping else ('last_state' if name in wo else 'time_windows') %}
+            {% set nm.m = dict(nm.m, **{name: m if m in modes_ok else 'time_windows'}) %}
+            {% endfor %}
             {# The change of the event, if it is valid. #}
             {% if d.get('room') == room and d.get('key') == 'groups' and d.get('value') is mapping %}
             {% set v = d.get('value') %}
-            {% set nv = namespace(ok=('fixtures' in v and v | count <= 8), all=[]) %}
+            {% set nv = namespace(ok=('fixtures' in v), all=[]) %}
             {% for name, lst in v.items() %}
             {% if not (name is string and name is match('^[a-z][a-z0-9_]*$') and name != 'all' and lst is sequence and lst is not string) %}
             {% set nv.ok = false %}
@@ -87,15 +93,17 @@ template:
             {% endfor %}
             {% if nv.ok and nv.all | count == bulbs | count and nv.all | unique | list | count == bulbs | count and nv.all | reject('in', bulbs) | list | count == 0 %}
             {% set nr.g = v %}
-            {% set wo = wo | select('in', v.keys() | list) | list %}
-            {% set sh = sh | select('in', v.keys() | list) | list %}
+            {% set nm2 = namespace(m={}) %}
+            {% for name in v.keys() %}{% set nm2.m = dict(nm2.m, **{name: nm.m.get(name, 'time_windows')}) %}{% endfor %}
+            {% set nm.m = nm2.m %}
             {% endif %}
-            {% elif d.get('room') == room and d.get('key') == 'windows_off' and d.get('value') is sequence and d.get('value') is not string %}
-            {% set wo = d.get('value') | select('in', nr.g.keys() | list) | unique | list %}
-            {% elif d.get('room') == room and d.get('key') == 'scene_hold_off' and d.get('value') is sequence and d.get('value') is not string %}
-            {% set sh = d.get('value') | select('in', nr.g.keys() | list) | unique | list %}
+            {% elif d.get('room') == room and d.get('key') == 'mode' and d.get('value') is mapping %}
+            {% set v = d.get('value') %}
+            {% if v.get('group') in nr.g.keys() | list and v.get('mode') in modes_ok %}
+            {% set nm.m = dict(nm.m, **{v.get('group'): v.get('mode')}) %}
             {% endif %}
-            {% set ns.rooms = dict(ns.rooms, **{room: {'groups': nr.g, 'windows_off': wo, 'scene_hold_off': sh}}) %}
+            {% endif %}
+            {% set ns.rooms = dict(ns.rooms, **{room: {'groups': nr.g, 'modes': nm.m}}) %}
             {% endfor %}
             {{ ns.rooms }}
 
@@ -119,12 +127,9 @@ template:
           groups: >-
             {% set r = (state_attr('sensor.sl_light_groups', 'rooms') or {}).get(states('input_select.sl_room_selector'), {}) %}
             {{ r.get('groups') or {} }}
-          windows_off: >-
+          modes: >-
             {% set r = (state_attr('sensor.sl_light_groups', 'rooms') or {}).get(states('input_select.sl_room_selector'), {}) %}
-            {{ r.get('windows_off') or [] }}
-          scene_hold_off: >-
-            {% set r = (state_attr('sensor.sl_light_groups', 'rooms') or {}).get(states('input_select.sl_room_selector'), {}) %}
-            {{ r.get('scene_hold_off') or [] }}
+            {{ r.get('modes') or {} }}
           # The selected bulb: the stored bulb if it is in the room, else the first bulb.
           bulb: >-
             {% set r = (state_attr('sensor.sl_light_groups', 'rooms') or {}).get(states('input_select.sl_room_selector'), {}) %}
@@ -193,54 +198,22 @@ template:
                 {% endfor %}
                 {{ ns.g }}
 
-  # Time windows of the selected group. Off: the bulbs of the group come on at
-  # their last values (no window scenes, no fade). Named scenes still set them.
-  - switch:
-      - name: "SL: Light Group Time Windows"
-        unique_id: sl_light_group_windows
-        default_entity_id: switch.sl_light_group_windows
+      # The mode of the selected group (WO-0509 decision 9). The options are the
+      # dashboard names; the store has time_windows, simple, last_state.
+      - name: "SL: Light Group Mode"
+        unique_id: sl_light_group_mode_select
+        default_entity_id: select.sl_light_group_mode
         icon: mdi:clock-time-four-outline
         state: >-
-          {{ states('sensor.sl_light_group_selected') not in (state_attr('sensor.sl_light_group_selected', 'windows_off') or []) }}
-        turn_on:
+          {% set names = {'time_windows': 'Time Windows', 'simple': 'Simple Mode', 'last_state': 'Last State'} %}
+          {% set m = (state_attr('sensor.sl_light_group_selected', 'modes') or {}).get(states('sensor.sl_light_group_selected'), 'time_windows') %}
+          {{ names.get(m, 'Time Windows') }}
+        options: "{{ ['Time Windows', 'Simple Mode', 'Last State'] }}"
+        select_option:
           - event: sl_light_groups_set
             event_data:
               room: "{{ state_attr('sensor.sl_light_group_selected', 'room') }}"
-              key: windows_off
+              key: mode
               value: >-
-                {{ (state_attr('sensor.sl_light_group_selected', 'windows_off') or []) | reject('eq', states('sensor.sl_light_group_selected')) | list }}
-        turn_off:
-          - event: sl_light_groups_set
-            event_data:
-              room: "{{ state_attr('sensor.sl_light_group_selected', 'room') }}"
-              key: windows_off
-              value: >-
-                {% set cur = (state_attr('sensor.sl_light_group_selected', 'windows_off') or []) | list %}
-                {% set g = states('sensor.sl_light_group_selected') %}
-                {{ cur if g in cur else cur + [g] }}
-
-  # Scene Hold of the selected group (WO-0493). On (default): at a window
-  # change, the bulbs of the group keep a custom scene until it is switched.
-  - switch:
-      - name: "SL: Light Group Scene Hold"
-        unique_id: sl_light_group_scene_hold
-        default_entity_id: switch.sl_light_group_scene_hold
-        icon: mdi:pause-circle-outline
-        state: >-
-          {{ states('sensor.sl_light_group_selected') not in (state_attr('sensor.sl_light_group_selected', 'scene_hold_off') or []) }}
-        turn_on:
-          - event: sl_light_groups_set
-            event_data:
-              room: "{{ state_attr('sensor.sl_light_group_selected', 'room') }}"
-              key: scene_hold_off
-              value: >-
-                {{ (state_attr('sensor.sl_light_group_selected', 'scene_hold_off') or []) | reject('eq', states('sensor.sl_light_group_selected')) | list }}
-        turn_off:
-          - event: sl_light_groups_set
-            event_data:
-              room: "{{ state_attr('sensor.sl_light_group_selected', 'room') }}"
-              key: scene_hold_off
-              value: >-
-                {% set cur = (state_attr('sensor.sl_light_group_selected', 'scene_hold_off') or []) | list %}
-                {% set g = states('sensor.sl_light_group_selected') %}
-                {{ cur if g in cur else cur + [g] }}
+                {% set keys = {'Time Windows': 'time_windows', 'Simple Mode': 'simple', 'Last State': 'last_state'} %}
+                {{ {'group': states('sensor.sl_light_group_selected'), 'mode': keys.get(option, 'time_windows')} }}

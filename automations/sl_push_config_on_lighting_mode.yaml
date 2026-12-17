@@ -2,7 +2,7 @@ alias: "SL: Push Z2M config when the lighting mode, a switch config or a light g
 id: sl_push_config_on_lighting_mode
 description: >
   WO-0400. The Z2M extension reads the lighting mode (input_select.sl_lighting_mode,
-  input_boolean.sl_simple_mode, the Simple white) and the switch config
+  input_boolean.sl_simple_mode) and the switch config
   only from zigbee2mqtt/sl/config. Push the config at each change. WO-0474:
   sensor.sl_switch_all (each switch by IEEE, with its room and config): any
   state or attribute change. WO-0461: the light groups store sensor.sl_light_groups
@@ -15,8 +15,6 @@ trigger:
     entity_id:
       - input_select.sl_lighting_mode
       - input_boolean.sl_simple_mode
-      - input_text.sl_simple_brightness
-      - input_text.sl_simple_color_temp
       - input_text.sl_effect_cycle
   - platform: state
     entity_id: sensor.sl_switch_all

@@ -1,11 +1,9 @@
 sl_push_config:
   alias: "SL: Push Config to Z2M"
-  description: "Reads schedule + scene helpers + light groups + the switches by IEEE (sensor.sl_switch_all) + lighting mode, publishes to zigbee2mqtt/sl/config (retained)"
+  description: "Reads the windows store, the light groups, the room settings and the switches by IEEE (sensor.sl_switch_all), publishes the v2 config to zigbee2mqtt/sl/config (retained). Format: dean-tofu files/sl/core/CONTRACT.md and files/sl/shell/config.js (WO-0509)."
   mode: single
   sequence:
     - variables:
-        house_mode: "{{ states('input_select.sl_house_mode') }}"
-        is_guest: "{{ house_mode == 'Guest' }}"
         # True when the store and the view have switches and each stored switch
         # in the view has each stored value (room_group comes from the HA area:
         # not compared; a stored switch that is not in the view, for example a
@@ -20,94 +18,56 @@ sl_push_config:
           {% endfor %}
           {{ ns.ok }}
         config: >
-          {% set profiles = {
-            'weekday': {
-              'morning': states('input_datetime.sl_morning_start_weekday')[:5],
-              'day': states('input_datetime.sl_day_start_weekday')[:5],
-              'evening': states('input_datetime.sl_evening_start_weekday')[:5],
-              'night': states('input_datetime.sl_night_start_weekday')[:5]
-            },
-            'friday': {
-              'morning': states('input_datetime.sl_morning_start_friday')[:5],
-              'day': states('input_datetime.sl_day_start_friday')[:5],
-              'evening': states('input_datetime.sl_evening_start_friday')[:5],
-              'night': states('input_datetime.sl_night_start_friday')[:5]
-            },
-            'saturday': {
-              'morning': states('input_datetime.sl_morning_start_saturday')[:5],
-              'day': states('input_datetime.sl_day_start_saturday')[:5],
-              'evening': states('input_datetime.sl_evening_start_saturday')[:5],
-              'night': states('input_datetime.sl_night_start_saturday')[:5]
-            },
-            'sunday': {
-              'morning': states('input_datetime.sl_morning_start_sunday')[:5],
-              'day': states('input_datetime.sl_day_start_sunday')[:5],
-              'evening': states('input_datetime.sl_evening_start_sunday')[:5],
-              'night': states('input_datetime.sl_night_start_sunday')[:5]
-            }
-          } %}
-          {% set day_assignments = {
-            'monday': states('input_select.sl_profile_monday'),
-            'tuesday': states('input_select.sl_profile_tuesday'),
-            'wednesday': states('input_select.sl_profile_wednesday'),
-            'thursday': states('input_select.sl_profile_thursday'),
-            'friday': states('input_select.sl_profile_friday'),
-            'saturday': states('input_select.sl_profile_saturday'),
-            'sunday': states('input_select.sl_profile_sunday')
-          } %}
+          {% set win = state_attr('sensor.sl_windows', 'data') or {} %}
+          {% set windows = win.get('windows') or [] %}
+          {# Default window values of a room (the input_number helpers of the 4 first
+             windows). The extension uses them only to seed the own window scene
+             of a room ('<Room> <Window>'). A window with no helper: none. #}
           {% macro scene(room, window) %}
-            {% set b = states('input_number.sl_' ~ room ~ '_' ~ window ~ '_brightness') | int(200) %}
+            {% set b = states('input_number.sl_' ~ room ~ '_' ~ window ~ '_brightness') %}
             {% set ct = states('input_number.sl_' ~ room ~ '_' ~ window ~ '_color_temp') %}
             {% set cx = states('input_number.sl_' ~ room ~ '_' ~ window ~ '_color_x') | float(0) %}
             {% set cy = states('input_number.sl_' ~ room ~ '_' ~ window ~ '_color_y') | float(0) %}
-            {% if cx > 0 and cy > 0 %}
-              {"brightness": {{ b }}, "color": {"x": {{ cx }}, "y": {{ cy }}}}
+            {% if b in ['unknown', 'unavailable', ''] %}
+              null
+            {% elif cx > 0 and cy > 0 %}
+              {"brightness": {{ b | int(200) }}, "color": {"x": {{ cx }}, "y": {{ cy }}}}
             {% elif ct not in ['unknown', 'unavailable', ''] %}
-              {"brightness": {{ b }}, "color_temp": {{ ct | int(370) }}}
+              {"brightness": {{ b | int(200) }}, "color_temp": {{ ct | int(370) }}}
             {% else %}
-              {"brightness": {{ b }}}
+              {"brightness": {{ b | int(200) }}}
             {% endif %}
           {% endmacro %}
-          {# Window scene slot (WO-0274): the scene name in
-             input_text.sl_<room>_slot_<window>, or Default when empty. #}
-          {%- macro slot(room_key, window) -%}
-            {%- set v = states('input_text.sl_' ~ room_key ~ '_slot_' ~ window) -%}
-            {{- v if v not in ['', 'unknown', 'unavailable'] else 'Default' -}}
-          {%- endmacro -%}
-          {# Light groups of a room (WO-0461): the store sensor.sl_light_groups.
-             lights = the union of the groups, in group order. windows_off = the
-             groups with time windows off. #}
+          {# One room: the groups of the light group store with their modes, the
+             window scenes and the Simple scene of the windows store, and the
+             room settings. fade_secs: Smooth Transition of the room, the same
+             value for each window. #}
           {% macro room_config(room_key, room_name) %}
             {% set lg = (state_attr('sensor.sl_light_groups', 'rooms') or {}).get(room_name, {}) %}
-            {% set groups = lg.get('groups') or {} %}
-            {% set lights = groups.values() | sum(start=[]) %}
-            {% set spo = false if is_guest else is_state('input_boolean.sl_' ~ room_key ~ '_smart_power_on', 'on') %}
-            {% set auto_t = is_state('input_boolean.sl_' ~ room_key ~ '_auto_transition', 'on') %}
+            {% set modes = lg.get('modes') or {} %}
+            {% set ng = namespace(g={}, f={}, w={}, s={}) %}
+            {% for g, bulbs in (lg.get('groups') or {}).items() %}
+            {% set ng.g = dict(ng.g, **{g: {'lights': bulbs, 'mode': modes.get(g, 'time_windows')}}) %}
+            {% endfor %}
             {% set trans_min = states('input_number.sl_' ~ room_key ~ '_smooth_transition_duration') | float(60) %}
-            {% set trans_secs = (trans_min * 60) | int if is_state('input_boolean.sl_' ~ room_key ~ '_smooth_transition', 'on') else 0 %}
-            {% set motion_night = is_state('input_boolean.sl_' ~ room_key ~ '_motion_night', 'on') %}
-            {
-              "lights": {{ lights | tojson }},
-              "light_groups": {{ groups | tojson }},
-              "windows_off": {{ (lg.get('windows_off') or []) | tojson }},
-              "scene_hold_off": {{ (lg.get('scene_hold_off') or []) | tojson }},
-              "smart_power_on": {{ spo | tojson }},
-              "auto_transition": {{ auto_t | tojson }},
-              "transition_secs": {{ trans_secs }},
-              "motion_night": {{ motion_night | tojson }},
-              "window_slots": {
-                "morning": {{ slot(room_key, 'morning') | tojson }},
-                "day": {{ slot(room_key, 'day') | tojson }},
-                "evening": {{ slot(room_key, 'evening') | tojson }},
-                "night": {{ slot(room_key, 'night') | tojson }}
-              },
-              "scenes": {
-                "morning": {{ scene(room_key, 'morning') | from_json | tojson }},
-                "day": {{ scene(room_key, 'day') | from_json | tojson }},
-                "evening": {{ scene(room_key, 'evening') | from_json | tojson }},
-                "night": {{ scene(room_key, 'night') | from_json | tojson }}
-              }
-            }
+            {% set fade = (trans_min * 60) | int if is_state('input_boolean.sl_' ~ room_key ~ '_smooth_transition', 'on') else 0 %}
+            {% set ws = (win.get('window_scenes') or {}).get(room_name) or {} %}
+            {% for w in windows %}
+            {% set ng.f = dict(ng.f, **{w: fade}) %}
+            {% set ng.w = dict(ng.w, **{w: ws.get(w, '') if ws.get(w) is string else ''}) %}
+            {% set sc = scene(room_key, w) | from_json %}
+            {% if sc %}{% set ng.s = dict(ng.s, **{w: sc}) %}{% endif %}
+            {% endfor %}
+            {% set simple = (win.get('simple_scenes') or {}).get(room_name, '') %}
+            {{ {
+              'groups': ng.g,
+              'window_scenes': ng.w,
+              'simple_scene': simple if simple is string else '',
+              'auto_transition': is_state('input_boolean.sl_' ~ room_key ~ '_auto_transition', 'on'),
+              'fade_secs': ng.f,
+              'hold_changed': is_state('input_boolean.sl_' ~ room_key ~ '_hold_changed', 'on'),
+              'scenes': ng.s
+            } | tojson }}
           {% endmacro %}
           {% set rooms = {
             'Living Room': room_config('living_room', 'Living Room') | from_json,
@@ -132,26 +92,24 @@ sl_push_config:
           {% set ns_sw.s = dict(ns_sw.s, **{ieee: ns_c.d}) %}
           {% endif %}
           {% endfor %}
-          {# Lighting mode (WO-0400). Simple white: input_text, empty = 100 % and 4000 K. #}
-          {% set wb = [[states('input_text.sl_simple_brightness') | int(100), 1] | max, 100] | min %}
-          {% set wk = [[states('input_text.sl_simple_color_temp') | int(4000), 2200] | max, 6500] | min %}
           {{ {
-            'profiles': profiles,
-            'day_assignments': day_assignments,
-            'house_mode': house_mode,
-            'sl_enabled': is_state('input_boolean.sl_enabled', 'on'),
-            'off_window': states('input_select.sl_off_window') | lower,
-            'lighting_mode': 'dumb' if is_state('input_select.sl_lighting_mode', 'Dumb') else 'smart',
+            'windows': windows,
+            'profiles': win.get('profiles') or {},
+            'day_assignments': win.get('day_assignments') or {},
+            'date_assignments': win.get('date_assignments') or {},
+            'smart_lighting': is_state('input_boolean.sl_enabled', 'on'),
             'simple': is_state('input_boolean.sl_simple_mode', 'on'),
-            'simple_white': {'brightness': (wb * 254 / 100) | round(0) | int, 'color_temp': (1000000 / wk) | round(0) | int},
+            'location': {'latitude': state_attr('zone.home', 'latitude'), 'longitude': state_attr('zone.home', 'longitude')},
             'rooms': rooms,
             'switches': ns_sw.s,
             'effect_cycle': states('input_text.sl_effect_cycle').split(',') | map('trim') | reject('in', ['', 'unknown', 'unavailable']) | list
           } | tojson }}
-    # The light group store is not ready (first start, before the seed): no push.
-    # The extension keeps the last good config (WO-0461).
+    # The light group store or the windows store is not ready (first start,
+    # before the seed): no push. The extension keeps the last good config.
     - condition: template
       value_template: "{{ (state_attr('sensor.sl_light_groups', 'rooms') or {}) | count > 0 }}"
+    - condition: template
+      value_template: "{{ ((state_attr('sensor.sl_windows', 'data') or {}).get('windows') or []) | count > 0 }}"
     # The switches of the config must agree with the store (WO-0474). During a
     # YAML reload the store and the view are made again; for a moment the view can
     # have no stored values, and a push then sends each switch with its defaults

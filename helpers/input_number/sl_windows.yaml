@@ -1,0 +1,10 @@
+# Editor of the time windows store (WO-0511, packages/sl_windows.yaml). The
+# offset of a sun start in minutes (negative: before sunrise or sunset).
+sl_win_start_offset:
+  name: "SL: Window start offset"
+  min: -240
+  max: 240
+  step: 5
+  mode: box
+  unit_of_measurement: min
+  icon: mdi:plus-minus-variant

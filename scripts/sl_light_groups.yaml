@@ -8,7 +8,7 @@ sl_light_group_add:
   description: >
     Adds an empty group with the name in input_text.sl_light_group_new to the
     selected room. The name: lower case letters, digits and "_", starts with a
-    letter, not "all", not a group of the room. A room has 8 groups at most.
+    letter, not "all", not a group of the room. A room has no group limit.
     Then move bulbs into the group with the "Group of the bulb" select.
   mode: single
   sequence:
@@ -21,7 +21,6 @@ sl_light_group_add:
           {% elif not (name is match('^[a-z][a-z0-9_]*$')) %}The name "{{ name }}" is not correct. Use lower case letters, digits and "_", and start with a letter.
           {% elif name == 'all' %}The name "all" is reserved.
           {% elif name in groups %}{{ room }} has the group "{{ name }}" already.
-          {% elif groups | count >= 8 %}{{ room }} has 8 groups. That is the maximum.
           {% endif %}
     - if:
         - condition: template

@@ -1,0 +1,14 @@
+# Editor of the time windows store (WO-0511, packages/sl_windows.yaml).
+# The selected window and profile, and the name of a new window.
+sl_win_window:
+  name: "SL: Window (edit, stored)"
+  max: 40
+  icon: mdi:clock-time-four-outline
+sl_win_profile:
+  name: "SL: Profile (edit, stored)"
+  max: 40
+  icon: mdi:calendar-clock
+sl_win_new_window:
+  name: "SL: New window name"
+  max: 40
+  icon: mdi:form-textbox
