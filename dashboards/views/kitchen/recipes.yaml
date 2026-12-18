@@ -17,7 +17,7 @@ sections:
       - type: custom:mealie-recipe-card
         grid_options:
           columns: full
-        config_entry_id: MEALIE_CONFIG_ENTRY_ID
+        config_entry_id: c1c52b88fb3d9103624164a24b6d90cf
         url: https://mealie.amer.dev
         recipe_view: browser
         recipe_tap_action: view_recipe
