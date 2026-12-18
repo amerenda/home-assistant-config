@@ -1,0 +1,294 @@
+# Jellyfin tab of the Kitchen dashboard (WO-0541).
+# Search, then tap a result: it opens in Streamyfin on this tablet (D2 A).
+# The search text field is an entities row: no tile card can edit text.
+# Scripts: scripts/kitchen_jellyfin.yaml. Results: packages/kitchen.yaml.
+title: Jellyfin
+path: jellyfin
+icon: mdi:play-box-multiple
+type: sections
+max_columns: 3
+theme: dean
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: Search
+        icon: mdi:magnify
+      - type: entities
+        grid_options:
+          columns: 12
+        entities:
+          - entity: input_text.kitchen_jellyfin_query
+            name: Title
+      - type: tile
+        entity: script.kitchen_jellyfin_search
+        name: Search
+        icon: mdi:magnify
+        hide_state: true
+        tap_action:
+          action: perform-action
+          perform_action: script.kitchen_jellyfin_search
+        grid_options:
+          columns: 12
+      - type: markdown
+        grid_options:
+          columns: 12
+        content: "{{ state_attr('sensor.kitchen_jellyfin_results', 'status') or 'Type a title, then press Enter or Search.' }}"
+  - type: grid
+    column_span: 2
+    cards:
+      - type: heading
+        heading: Results
+        icon: mdi:movie-open
+      - type: custom:mushroom-template-card
+        entity: sensor.kitchen_jellyfin_results
+        picture: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ 'https://media.amer.dev/Items/' ~ l[0].id ~ '/Images/Primary?fillHeight=160&quality=80' if l | count > 0 else '' }}
+        primary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ l[0].name if l | count > 0 else '' }}
+        secondary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{% if l | count > 0 %}{% set i = l[0] %}{{ i.series ~ ' - ' if i.series else '' }}{{ i.type }}{{ ' ' ~ i.year if i.year else '' }}{% endif %}
+        tap_action:
+          action: perform-action
+          perform_action: script.kitchen_jellyfin_open
+          data:
+            slot: 0
+        hold_action:
+          action: none
+        grid_options:
+          columns: 6
+        visibility:
+          - condition: numeric_state
+            entity: sensor.kitchen_jellyfin_results
+            above: 0
+      - type: custom:mushroom-template-card
+        entity: sensor.kitchen_jellyfin_results
+        picture: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ 'https://media.amer.dev/Items/' ~ l[1].id ~ '/Images/Primary?fillHeight=160&quality=80' if l | count > 1 else '' }}
+        primary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ l[1].name if l | count > 1 else '' }}
+        secondary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{% if l | count > 1 %}{% set i = l[1] %}{{ i.series ~ ' - ' if i.series else '' }}{{ i.type }}{{ ' ' ~ i.year if i.year else '' }}{% endif %}
+        tap_action:
+          action: perform-action
+          perform_action: script.kitchen_jellyfin_open
+          data:
+            slot: 1
+        hold_action:
+          action: none
+        grid_options:
+          columns: 6
+        visibility:
+          - condition: numeric_state
+            entity: sensor.kitchen_jellyfin_results
+            above: 1
+      - type: custom:mushroom-template-card
+        entity: sensor.kitchen_jellyfin_results
+        picture: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ 'https://media.amer.dev/Items/' ~ l[2].id ~ '/Images/Primary?fillHeight=160&quality=80' if l | count > 2 else '' }}
+        primary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ l[2].name if l | count > 2 else '' }}
+        secondary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{% if l | count > 2 %}{% set i = l[2] %}{{ i.series ~ ' - ' if i.series else '' }}{{ i.type }}{{ ' ' ~ i.year if i.year else '' }}{% endif %}
+        tap_action:
+          action: perform-action
+          perform_action: script.kitchen_jellyfin_open
+          data:
+            slot: 2
+        hold_action:
+          action: none
+        grid_options:
+          columns: 6
+        visibility:
+          - condition: numeric_state
+            entity: sensor.kitchen_jellyfin_results
+            above: 2
+      - type: custom:mushroom-template-card
+        entity: sensor.kitchen_jellyfin_results
+        picture: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ 'https://media.amer.dev/Items/' ~ l[3].id ~ '/Images/Primary?fillHeight=160&quality=80' if l | count > 3 else '' }}
+        primary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ l[3].name if l | count > 3 else '' }}
+        secondary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{% if l | count > 3 %}{% set i = l[3] %}{{ i.series ~ ' - ' if i.series else '' }}{{ i.type }}{{ ' ' ~ i.year if i.year else '' }}{% endif %}
+        tap_action:
+          action: perform-action
+          perform_action: script.kitchen_jellyfin_open
+          data:
+            slot: 3
+        hold_action:
+          action: none
+        grid_options:
+          columns: 6
+        visibility:
+          - condition: numeric_state
+            entity: sensor.kitchen_jellyfin_results
+            above: 3
+      - type: custom:mushroom-template-card
+        entity: sensor.kitchen_jellyfin_results
+        picture: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ 'https://media.amer.dev/Items/' ~ l[4].id ~ '/Images/Primary?fillHeight=160&quality=80' if l | count > 4 else '' }}
+        primary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ l[4].name if l | count > 4 else '' }}
+        secondary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{% if l | count > 4 %}{% set i = l[4] %}{{ i.series ~ ' - ' if i.series else '' }}{{ i.type }}{{ ' ' ~ i.year if i.year else '' }}{% endif %}
+        tap_action:
+          action: perform-action
+          perform_action: script.kitchen_jellyfin_open
+          data:
+            slot: 4
+        hold_action:
+          action: none
+        grid_options:
+          columns: 6
+        visibility:
+          - condition: numeric_state
+            entity: sensor.kitchen_jellyfin_results
+            above: 4
+      - type: custom:mushroom-template-card
+        entity: sensor.kitchen_jellyfin_results
+        picture: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ 'https://media.amer.dev/Items/' ~ l[5].id ~ '/Images/Primary?fillHeight=160&quality=80' if l | count > 5 else '' }}
+        primary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ l[5].name if l | count > 5 else '' }}
+        secondary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{% if l | count > 5 %}{% set i = l[5] %}{{ i.series ~ ' - ' if i.series else '' }}{{ i.type }}{{ ' ' ~ i.year if i.year else '' }}{% endif %}
+        tap_action:
+          action: perform-action
+          perform_action: script.kitchen_jellyfin_open
+          data:
+            slot: 5
+        hold_action:
+          action: none
+        grid_options:
+          columns: 6
+        visibility:
+          - condition: numeric_state
+            entity: sensor.kitchen_jellyfin_results
+            above: 5
+      - type: custom:mushroom-template-card
+        entity: sensor.kitchen_jellyfin_results
+        picture: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ 'https://media.amer.dev/Items/' ~ l[6].id ~ '/Images/Primary?fillHeight=160&quality=80' if l | count > 6 else '' }}
+        primary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ l[6].name if l | count > 6 else '' }}
+        secondary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{% if l | count > 6 %}{% set i = l[6] %}{{ i.series ~ ' - ' if i.series else '' }}{{ i.type }}{{ ' ' ~ i.year if i.year else '' }}{% endif %}
+        tap_action:
+          action: perform-action
+          perform_action: script.kitchen_jellyfin_open
+          data:
+            slot: 6
+        hold_action:
+          action: none
+        grid_options:
+          columns: 6
+        visibility:
+          - condition: numeric_state
+            entity: sensor.kitchen_jellyfin_results
+            above: 6
+      - type: custom:mushroom-template-card
+        entity: sensor.kitchen_jellyfin_results
+        picture: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ 'https://media.amer.dev/Items/' ~ l[7].id ~ '/Images/Primary?fillHeight=160&quality=80' if l | count > 7 else '' }}
+        primary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ l[7].name if l | count > 7 else '' }}
+        secondary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{% if l | count > 7 %}{% set i = l[7] %}{{ i.series ~ ' - ' if i.series else '' }}{{ i.type }}{{ ' ' ~ i.year if i.year else '' }}{% endif %}
+        tap_action:
+          action: perform-action
+          perform_action: script.kitchen_jellyfin_open
+          data:
+            slot: 7
+        hold_action:
+          action: none
+        grid_options:
+          columns: 6
+        visibility:
+          - condition: numeric_state
+            entity: sensor.kitchen_jellyfin_results
+            above: 7
+      - type: custom:mushroom-template-card
+        entity: sensor.kitchen_jellyfin_results
+        picture: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ 'https://media.amer.dev/Items/' ~ l[8].id ~ '/Images/Primary?fillHeight=160&quality=80' if l | count > 8 else '' }}
+        primary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ l[8].name if l | count > 8 else '' }}
+        secondary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{% if l | count > 8 %}{% set i = l[8] %}{{ i.series ~ ' - ' if i.series else '' }}{{ i.type }}{{ ' ' ~ i.year if i.year else '' }}{% endif %}
+        tap_action:
+          action: perform-action
+          perform_action: script.kitchen_jellyfin_open
+          data:
+            slot: 8
+        hold_action:
+          action: none
+        grid_options:
+          columns: 6
+        visibility:
+          - condition: numeric_state
+            entity: sensor.kitchen_jellyfin_results
+            above: 8
+      - type: custom:mushroom-template-card
+        entity: sensor.kitchen_jellyfin_results
+        picture: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ 'https://media.amer.dev/Items/' ~ l[9].id ~ '/Images/Primary?fillHeight=160&quality=80' if l | count > 9 else '' }}
+        primary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ l[9].name if l | count > 9 else '' }}
+        secondary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{% if l | count > 9 %}{% set i = l[9] %}{{ i.series ~ ' - ' if i.series else '' }}{{ i.type }}{{ ' ' ~ i.year if i.year else '' }}{% endif %}
+        tap_action:
+          action: perform-action
+          perform_action: script.kitchen_jellyfin_open
+          data:
+            slot: 9
+        hold_action:
+          action: none
+        grid_options:
+          columns: 6
+        visibility:
+          - condition: numeric_state
+            entity: sensor.kitchen_jellyfin_results
+            above: 9
+      - type: custom:mushroom-template-card
+        entity: sensor.kitchen_jellyfin_results
+        picture: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ 'https://media.amer.dev/Items/' ~ l[10].id ~ '/Images/Primary?fillHeight=160&quality=80' if l | count > 10 else '' }}
+        primary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ l[10].name if l | count > 10 else '' }}
+        secondary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{% if l | count > 10 %}{% set i = l[10] %}{{ i.series ~ ' - ' if i.series else '' }}{{ i.type }}{{ ' ' ~ i.year if i.year else '' }}{% endif %}
+        tap_action:
+          action: perform-action
+          perform_action: script.kitchen_jellyfin_open
+          data:
+            slot: 10
+        hold_action:
+          action: none
+        grid_options:
+          columns: 6
+        visibility:
+          - condition: numeric_state
+            entity: sensor.kitchen_jellyfin_results
+            above: 10
+      - type: custom:mushroom-template-card
+        entity: sensor.kitchen_jellyfin_results
+        picture: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ 'https://media.amer.dev/Items/' ~ l[11].id ~ '/Images/Primary?fillHeight=160&quality=80' if l | count > 11 else '' }}
+        primary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{{ l[11].name if l | count > 11 else '' }}
+        secondary: >-
+          {% set l = state_attr('sensor.kitchen_jellyfin_results', 'items') or [] %}{% if l | count > 11 %}{% set i = l[11] %}{{ i.series ~ ' - ' if i.series else '' }}{{ i.type }}{{ ' ' ~ i.year if i.year else '' }}{% endif %}
+        tap_action:
+          action: perform-action
+          perform_action: script.kitchen_jellyfin_open
+          data:
+            slot: 11
+        hold_action:
+          action: none
+        grid_options:
+          columns: 6
+        visibility:
+          - condition: numeric_state
+            entity: sensor.kitchen_jellyfin_results
+            above: 11
