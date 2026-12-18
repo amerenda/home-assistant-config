@@ -36,6 +36,8 @@ sections:
           {% for g, bulbs in (r.get('groups') or {}).items() -%}
           | **{{ g }}** | {{ bulbs | join(', ') if bulbs else '(no bulbs)' }} | {{ names.get(modes.get(g, 'time_windows'), 'Time Windows') }} |
           {% endfor %}
+
+          Scene change fade: **{{ r.get('scene_fade_s', 1) }} s**
         grid_options: {columns: 12}
       - {type: tile, entity: select.sl_light_group, name: "Group", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &vlg [{"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
       - {type: tile, entity: select.sl_light_group_mode, name: "Mode of the group", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *vlg }
@@ -44,10 +46,12 @@ sections:
       - {type: tile, entity: select.sl_light_group_bulb_group, name: "Group of the bulb", features: [{"type": "select-options"}], grid_options: {columns: 6}, visibility: *vlg }
       - {type: tile, entity: input_text.sl_light_group_new, name: "New group name", icon: mdi:form-textbox, grid_options: {columns: 6}, visibility: *vlg }
       - {type: tile, entity: script.sl_light_group_add, name: "Add the group", icon: mdi:plus, hide_state: true, tap_action: {action: perform-action, perform_action: script.sl_light_group_add}, icon_tap_action: {action: none}, grid_options: {columns: 6}, visibility: *vlg }
+      - {type: tile, entity: number.sl_room_scene_fade, name: "Scene change fade (s)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: *vlg }
       - type: markdown
         content: |
           Each bulb is in one group. **fixtures** is in each room. A switch controls its **Target**: all groups of the room, or one group.
           Scenes, window scenes and Cycle Scenes always use the full room.
+          **Scene change fade**: Cycle Scenes and Scene buttons of a switch in this room fade over this time. 0 = instant.
           **Time Windows**: Sets time windows.
           **Simple Mode**: Always the same scene.
           **Last State**: Remembers previous state.

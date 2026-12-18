@@ -1,10 +1,12 @@
 # Light groups in a room and switch targets (WO-0461, parent WO-0457).
 # - sensor.sl_light_groups: the store. Attribute "rooms" maps each room to
-#   {groups: {<group>: [bulbs]}, modes: {<group>: mode}}. Mode (WO-0509
-#   decision 9): time_windows (default), simple or last_state.
+#   {groups: {<group>: [bulbs]}, modes: {<group>: mode}, scene_fade_s: s}.
+#   Mode (WO-0509 decision 9): time_windows (default), simple or last_state.
+#   scene_fade_s (WO-0543): the fade of a switch scene action (Cycle Scenes,
+#   Scene: <name>) in the room, 0 to 5 s, 0 = instant, default 1.
 #   HA restores it at each restart. Only the event sl_light_groups_set
 #   {room, key, value} changes it: key "groups" (value: object of group ->
-#   bulbs) or "mode" (value: {group, mode}).
+#   bulbs), "mode" (value: {group, mode}) or "scene_fade_s" (value: 0 to 5).
 #   Migration: a group in the old windows_off gets last_state. Scene Hold is
 #   always on for a named scene (old scene_hold_off is dropped).
 # - The seed below is the bulb list of each room. A room with no stored groups
@@ -19,7 +21,8 @@
 #   light groups of the room in input_select.sl_room_selector (Light Groups tab).
 # - The target of each switch is in the switch store (packages/sl_switches.yaml,
 #   WO-0474), set on the switch tabs.
-# script.sl_push_config sends them as rooms.<Room>.groups.<group> {lights, mode}.
+# script.sl_push_config sends them as rooms.<Room>.groups.<group> {lights, mode}
+# and rooms.<Room>.scene_fade_s.
 # Do not use YAML merge keys (<<:).
 template:
   - trigger:
@@ -80,6 +83,9 @@ template:
             {% set m = om.get(name) if om is mapping else ('last_state' if name in wo else 'time_windows') %}
             {% set nm.m = dict(nm.m, **{name: m if m in modes_ok else 'time_windows'}) %}
             {% endfor %}
+            {# Scene change fade (WO-0543): the stored value, else 1 s. #}
+            {% set of = o.get('scene_fade_s') %}
+            {% set nf = namespace(f=(of if of is number and of is not boolean and 0 <= of <= 5 else 1)) %}
             {# The change of the event, if it is valid. #}
             {% if d.get('room') == room and d.get('key') == 'groups' and d.get('value') is mapping %}
             {% set v = d.get('value') %}
@@ -102,8 +108,11 @@ template:
             {% if v.get('group') in nr.g.keys() | list and v.get('mode') in modes_ok %}
             {% set nm.m = dict(nm.m, **{v.get('group'): v.get('mode')}) %}
             {% endif %}
+            {% elif d.get('room') == room and d.get('key') == 'scene_fade_s' and d.get('value') is not boolean %}
+            {% set v = d.get('value') | float(-1) %}
+            {% if 0 <= v <= 5 %}{% set nf.f = v | round(1) %}{% endif %}
             {% endif %}
-            {% set ns.rooms = dict(ns.rooms, **{room: {'groups': nr.g, 'modes': nm.m}}) %}
+            {% set ns.rooms = dict(ns.rooms, **{room: {'groups': nr.g, 'modes': nm.m, 'scene_fade_s': nf.f}}) %}
             {% endfor %}
             {{ ns.rooms }}
 
@@ -145,6 +154,24 @@ template:
             {% set ns = namespace(g='none') %}
             {% for name, lst in groups.items() if b in lst %}{% set ns.g = name %}{% endfor %}
             {{ ns.g }}
+
+  - number:
+      # Scene change fade (WO-0543) of the room in input_select.sl_room_selector.
+      - name: "SL: Scene Change Fade"
+        unique_id: sl_room_scene_fade
+        default_entity_id: number.sl_room_scene_fade
+        icon: mdi:transition
+        unit_of_measurement: "s"
+        min: 0
+        max: 5
+        step: 0.5
+        state: "{{ ((state_attr('sensor.sl_light_groups', 'rooms') or {}).get(states('input_select.sl_room_selector')) or {}).get('scene_fade_s', 1) }}"
+        set_value:
+          - event: sl_light_groups_set
+            event_data:
+              room: "{{ state_attr('sensor.sl_light_group_selected', 'room') }}"
+              key: scene_fade_s
+              value: "{{ value | float }}"
 
   - select:
       - name: "SL: Light Group"
