@@ -41,7 +41,8 @@ sl_push_config:
           {# One room: the groups of the light group store with their modes, the
              window scenes and the Simple scene of the windows store, and the
              room settings. fade_secs: Smooth Transition of the room, the same
-             value for each window. #}
+             value for each window. scene_fade_s: the scene change fade of the
+             room (light group store, WO-0543). #}
           {% macro room_config(room_key, room_name) %}
             {% set lg = (state_attr('sensor.sl_light_groups', 'rooms') or {}).get(room_name, {}) %}
             {% set modes = lg.get('modes') or {} %}
@@ -66,6 +67,7 @@ sl_push_config:
               'auto_transition': is_state('input_boolean.sl_' ~ room_key ~ '_auto_transition', 'on'),
               'fade_secs': ng.f,
               'hold_changed': is_state('input_boolean.sl_' ~ room_key ~ '_hold_changed', 'on'),
+              'scene_fade_s': lg.get('scene_fade_s', 1),
               'scenes': ng.s
             } | tojson }}
           {% endmacro %}
