@@ -76,3 +76,9 @@ lovelace:
       icon: mdi:thermometer
       show_in_sidebar: true
       filename: git/current/dashboards/views/climate.yaml
+    kitchen-dashboard:
+      mode: yaml
+      title: Kitchen
+      icon: mdi:silverware-fork-knife
+      show_in_sidebar: true
+      filename: git/current/dashboards/views/kitchen.yaml

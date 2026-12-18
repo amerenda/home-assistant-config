@@ -1,0 +1,92 @@
+# Media tab of the Kitchen dashboard (WO-0541, D3).
+# One section for each room. A TV has 2 entities: Cast (media-control card:
+# play, pause, volume) and androidtv_remote (tile: tap turns the TV on or off).
+# Entity ids: Areas/Home Assistant/voice.md (media players).
+title: Media
+path: media
+icon: mdi:speaker-multiple
+type: sections
+max_columns: 3
+theme: dean
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: Living Room
+        icon: mdi:sofa
+      - type: media-control
+        entity: media_player.shield
+        name: Living Room TV
+        grid_options:
+          columns: 12
+      - type: tile
+        entity: media_player.living_room_tv
+        name: Living Room TV power
+        icon: mdi:television
+        tap_action:
+          action: toggle
+        grid_options:
+          columns: 12
+  - type: grid
+    cards:
+      - type: heading
+        heading: Bedroom
+        icon: mdi:bed
+      - type: media-control
+        entity: media_player.living_room_tv_2
+        name: Bedroom TV
+        grid_options:
+          columns: 12
+      - type: tile
+        entity: media_player.bedroom_tv
+        name: Bedroom TV power
+        icon: mdi:television
+        tap_action:
+          action: toggle
+        grid_options:
+          columns: 12
+      - type: media-control
+        entity: media_player.bedroom_display
+        name: Bedroom display
+        grid_options:
+          columns: 12
+  - type: grid
+    cards:
+      - type: heading
+        heading: Kitchen
+        icon: mdi:silverware-fork-knife
+      - type: media-control
+        entity: media_player.kitchen_display
+        name: Kitchen display
+        grid_options:
+          columns: 12
+  - type: grid
+    cards:
+      - type: heading
+        heading: Bathroom
+        icon: mdi:shower
+      - type: media-control
+        entity: media_player.bathroom_speaker
+        name: Bathroom speaker
+        grid_options:
+          columns: 12
+  - type: grid
+    cards:
+      - type: heading
+        heading: Speaker groups
+        icon: mdi:speaker-multiple
+      - type: media-control
+        entity: media_player.all
+        name: All
+        grid_options:
+          columns: 12
+      - type: media-control
+        entity: media_player.home_group
+        name: Home group
+        grid_options:
+          columns: 12
+      - type: media-control
+        entity: media_player.display_group
+        name: Display group
+        grid_options:
+          columns: 12

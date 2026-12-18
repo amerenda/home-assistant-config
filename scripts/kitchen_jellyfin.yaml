@@ -1,0 +1,75 @@
+# Jellyfin tab of the Kitchen dashboard (WO-0541).
+# Search: rest_command.jellyfin_search (packages/core.yaml), 12 results, into
+# sensor.kitchen_jellyfin_results (packages/kitchen.yaml).
+# Open: the result opens in the Streamyfin app on the kitchen tablet (WO-0541 D2 A)
+# through the companion app command_activity. A series opens its series page,
+# a movie or an episode its item page.
+kitchen_jellyfin_search:
+  alias: "Kitchen: Jellyfin search"
+  mode: restart
+  sequence:
+    - variables:
+        query: "{{ states('input_text.kitchen_jellyfin_query') | trim }}"
+    - if:
+        - condition: template
+          value_template: "{{ query | length < 2 }}"
+      then:
+        - event: kitchen_jellyfin_results
+          event_data:
+            items: []
+            status: "Type 2 letters or more."
+        - stop: "Search text too short"
+    - action: rest_command.jellyfin_search
+      data:
+        title: "{{ query }}"
+        limit: 12
+      response_variable: result
+      continue_on_error: true
+    - variables:
+        ok: "{{ result is defined and result.status is defined and result.status == 200 }}"
+        body: >-
+          {%- if not ok -%}{{ {} }}
+          {%- elif result.content is mapping -%}{{ result.content }}
+          {%- else -%}{{ result.content | from_json }}{%- endif -%}
+        items: >-
+          {%- set ns = namespace(l=[]) -%}
+          {%- for i in body.get('Items', []) -%}
+          {%- set ns.l = ns.l + [{'id': i.Id, 'name': i.Name, 'type': i.Type,
+             'year': i.ProductionYear | default('', true) | string,
+             'series': i.SeriesName | default('', true)}] -%}
+          {%- endfor -%}
+          {{ ns.l }}
+        status: >-
+          {%- if not ok -%}Search failed (HTTP {{ result.status if result is defined and result.status is defined else 'no answer' }}).
+          {%- elif items | count == 0 -%}No match for "{{ query }}".
+          {%- else -%}{{ items | count }} results for "{{ query }}".{%- endif -%}
+    - event: kitchen_jellyfin_results
+      event_data:
+        items: "{{ items }}"
+        status: "{{ status | trim }}"
+
+kitchen_jellyfin_open:
+  alias: "Kitchen: open a Jellyfin result in Streamyfin"
+  mode: single
+  fields:
+    slot:
+      description: "Index of the result (0 = first)."
+      example: 0
+      required: true
+  sequence:
+    - variables:
+        results: "{{ state_attr('sensor.kitchen_jellyfin_results', 'items') or [] }}"
+        item: "{{ results[slot | int] if results | count > slot | int else none }}"
+    - condition: template
+      value_template: "{{ item is not none }}"
+    - variables:
+        link: >-
+          {%- if item.type == 'Series' -%}streamyfin://series/{{ item.id }}
+          {%- else -%}streamyfin://items/page?id={{ item.id }}{%- endif -%}
+    - action: notify.mobile_app_sm_x230
+      data:
+        message: command_activity
+        data:
+          intent_action: android.intent.action.VIEW
+          intent_uri: "{{ link | trim }}"
+          intent_package_name: com.fredrikburmester.streamyfin

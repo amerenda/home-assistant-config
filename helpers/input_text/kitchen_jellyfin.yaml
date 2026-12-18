@@ -1,0 +1,6 @@
+# Search text of the Jellyfin tab of the Kitchen dashboard (WO-0541).
+kitchen_jellyfin_query:
+  name: "Kitchen: Jellyfin search"
+  icon: mdi:magnify
+  initial: ""
+  max: 100
