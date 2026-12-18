@@ -1,0 +1,30 @@
+alias: "SL: MQTT relay"
+id: sl_mqtt_relay
+description: >
+  WO-0542. mqtt.publish is an admin-only service, and a script or a template
+  entity action runs as the user that started it. So the Smart Lighting
+  scripts and the effect selects fire event sl_mqtt_publish (topic, payload,
+  retain), and this automation publishes it. An automation runs with no user,
+  so each HA user (also non-admin) can use the lights. Only admins can fire an
+  event directly. Topics: zigbee2mqtt/sl/* and zigbee2mqtt/<bulb>/set of a
+  light entity. Mode queued: the messages keep their order.
+mode: queued
+max: 100
+trigger:
+  - platform: event
+    event_type: sl_mqtt_publish
+condition:
+  - condition: template
+    value_template: >-
+      {% set t = trigger.event.data.topic %}
+      {% set m = t | regex_findall('^zigbee2mqtt/([A-Za-z0-9_]+)/set$') if t is string else [] %}
+      {{ t is string and (t.startswith('zigbee2mqtt/sl/') or (m | count == 1 and states('light.' ~ m[0]) != 'unknown')) }}
+action:
+  - action: mqtt.publish
+    data:
+      topic: "{{ trigger.event.data.topic }}"
+      # HA parses a JSON template result into a dict: back to JSON with tojson
+      # (the filter of the scripts), so the bytes stay the same.
+      payload: >-
+        {% set p = trigger.event.data.payload %}{{ p if p is string else p | tojson }}
+      retain: "{{ trigger.event.data.retain | default(false) }}"

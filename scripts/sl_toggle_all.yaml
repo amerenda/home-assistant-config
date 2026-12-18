@@ -7,7 +7,8 @@ sl_toggle_all:
     and off goes through this command; do not add a light.turn_on path here.
   mode: single
   sequence:
-    - action: mqtt.publish
-      data:
+    # mqtt.publish is admin-only: automation sl_mqtt_relay publishes (WO-0542).
+    - event: sl_mqtt_publish
+      event_data:
         topic: zigbee2mqtt/sl/scene/room
         payload: "{{ {'action': 'Toggle All Rooms'} | tojson }}"

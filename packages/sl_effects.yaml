@@ -31,13 +31,15 @@ template:
               - condition: template
                 value_template: "{{ option == 'none' }}"
             then:
-              - action: mqtt.publish
-                data:
+              # mqtt.publish is admin-only: automation sl_mqtt_relay publishes (WO-0542).
+              - event: sl_mqtt_publish
+                event_data:
                   topic: "{{ topic }}"
                   payload: '{"effect": "none"}'
             else:
-              - action: mqtt.publish
-                data:
+              # mqtt.publish is admin-only: automation sl_mqtt_relay publishes (WO-0542).
+              - event: sl_mqtt_publish
+                event_data:
                   topic: zigbee2mqtt/sl/scene/effect
                   payload: >-
                     {% set m = {'bulb': bulb, 'effect': option} %}
