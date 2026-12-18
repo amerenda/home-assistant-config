@@ -1,0 +1,11 @@
+alias: "Kitchen: Jellyfin search on new text"
+id: kitchen_jellyfin_search
+description: >
+  The Jellyfin tab of the Kitchen dashboard (WO-0541) searches when the search
+  text changes (Enter in the text field).
+mode: restart
+triggers:
+  - trigger: state
+    entity_id: input_text.kitchen_jellyfin_query
+actions:
+  - action: script.kitchen_jellyfin_search

@@ -1,0 +1,16 @@
+# Kitchen dashboard (WO-0541): the results of the Jellyfin tab search.
+# script.kitchen_jellyfin_search fires kitchen_jellyfin_results {items, status}.
+# State: the number of results. Attribute items: [{id, name, type, year, series}].
+template:
+  - trigger:
+      - trigger: event
+        event_type: kitchen_jellyfin_results
+    sensor:
+      - name: "Kitchen: Jellyfin results"
+        unique_id: kitchen_jellyfin_results
+        default_entity_id: sensor.kitchen_jellyfin_results
+        icon: mdi:movie-search
+        state: "{{ trigger.event.data.get('items', []) | count }}"
+        attributes:
+          items: "{{ trigger.event.data.get('items', []) }}"
+          status: "{{ trigger.event.data.get('status', '') }}"

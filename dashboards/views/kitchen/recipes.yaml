@@ -1,0 +1,32 @@
+# Recipes tab of the Kitchen dashboard (WO-0541).
+# custom:mealie-recipe-card (domodom30/mealie-card, installed by the dean-tofu HA init script).
+# A tap opens the recipe in Mealie in a new browser tab (WO-0541 D1 A).
+title: Recipes
+path: recipes
+icon: mdi:chef-hat
+type: sections
+max_columns: 3
+theme: dean
+sections:
+  - type: grid
+    column_span: 3
+    cards:
+      - type: heading
+        heading: Recipes
+        icon: mdi:chef-hat
+      - type: custom:mealie-recipe-card
+        grid_options:
+          columns: full
+        config_entry_id: MEALIE_CONFIG_ENTRY_ID
+        url: https://mealie.amer.dev
+        recipe_view: browser
+        recipe_tap_action: view_recipe
+        show_image: true
+        show_search: true
+        show_category_filters: true
+        show_description: false
+        show_prep_time: false
+        show_perform_time: false
+        show_total_time: true
+        sort_by: name
+        page_size: 24

@@ -1,0 +1,8 @@
+# Kitchen dashboard for the kitchen tablet, landscape (WO-0541).
+# One file for each tab (skill ha-dashboards).
+title: Kitchen
+views:
+  - !include kitchen/calendar.yaml
+  - !include kitchen/recipes.yaml
+  - !include kitchen/jellyfin.yaml
+  - !include kitchen/media.yaml
