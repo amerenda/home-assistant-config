@@ -1,0 +1,18 @@
+alias: "SL: Push Z2M config after a YAML reload"
+id: sl_push_config_on_reload
+description: >
+  A YAML reload (git-sync calls homeassistant.reload_all) makes the SL stores
+  and the switch view again. A push during the reload can stop at a guard of
+  script.sl_push_config (a store is not ready, switches_ok is false), and no
+  later change pushes again (WO-0509: the v2 config did not reach Z2M after the
+  merge of #81). Push once, 15 s after the last template or automation reload.
+  The automation reload also starts it at the deploy of this file.
+mode: restart
+trigger:
+  - platform: event
+    event_type: event_template_reloaded
+  - platform: event
+    event_type: automation_reloaded
+action:
+  - delay: "00:00:15"
+  - service: script.sl_push_config
