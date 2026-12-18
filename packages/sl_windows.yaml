@@ -1,0 +1,286 @@
+# Time windows store (WO-0511, WO-0509 decision 5). Replaces the window time
+# helpers (input_datetime.sl_<window>_start_<profile>), the day profile selects
+# (input_select.sl_profile_<day>) and the window scene slots
+# (input_text.sl_<room>_slot_<window>).
+# - sensor.sl_windows: the store. Attribute "data":
+#   {windows: [name], profiles: {<profile>: {<window>: start}},
+#    day_assignments: {<day>: profile}, date_assignments: {<YYYY-MM-DD>: profile},
+#    window_scenes: {<Room>: {<window>: scene name}}, simple_scenes: {<Room>: scene name}}.
+#   A start is "HH:MM" or {sun: sunrise | sunset, offset_min}. A scene name ''
+#   is the own scene of the room ('<Room> <Window>', '<Room> Simple').
+#   HA restores it at each restart. Only the event sl_windows_set {key, ...}
+#   changes it. A change that is not valid leaves the store as it is.
+#   Keys: start {profile, window, value}; add_window {name, value} (value: the
+#   start in each profile); remove_window {name} (not the last window); day
+#   {day, profile}; date {date, profile} (profile '' removes the date);
+#   window_scene {room, window, value}; simple_scene {room, value}.
+# - The seed (an empty store) is the live config of 2026-12-17.
+# - Editors: the selects below and scripts/sl_windows.yaml (Config tab).
+# script.sl_push_config sends windows, profiles, day_assignments,
+# date_assignments, and rooms.<Room>.window_scenes and simple_scene.
+# Do not use YAML merge keys (<<:).
+template:
+  - trigger:
+      - trigger: event
+        event_type: sl_windows_set
+        id: set
+      - trigger: homeassistant
+        event: start
+        id: seed
+      - trigger: event
+        event_type: event_template_reloaded
+        id: seed
+    sensor:
+      - name: "SL: Windows"
+        unique_id: sl_windows
+        default_entity_id: sensor.sl_windows
+        icon: mdi:clock-time-four-outline
+        # Changes only at an sl_windows_set event. The push automation triggers
+        # on the state, so a start or a reload does not push.
+        state: "{{ now().isoformat() if trigger.id == 'set' else this.state }}"
+        attributes:
+          data: >-
+            {% set rooms = ['Living Room', 'Bedroom', 'Bathroom', 'Kitchen', 'Hallway'] %}
+            {% set days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] %}
+            {% set seed = {
+              'windows': ['morning', 'day', 'evening', 'night'],
+              'profiles': {
+                'weekday': {'morning': '06:00', 'day': '09:00', 'evening': '17:00', 'night': '22:00'},
+                'friday': {'morning': '06:00', 'day': '09:00', 'evening': '17:00', 'night': '23:00'},
+                'saturday': {'morning': '08:00', 'day': '10:00', 'evening': '18:00', 'night': '23:30'},
+                'sunday': {'morning': '08:30', 'day': '10:00', 'evening': '17:00', 'night': '22:00'}
+              },
+              'day_assignments': {'monday': 'weekday', 'tuesday': 'weekday', 'wednesday': 'weekday', 'thursday': 'weekday',
+                                  'friday': 'friday', 'saturday': 'saturday', 'sunday': 'sunday'},
+              'date_assignments': {},
+              'window_scenes': {'Hallway': {'night': 'night - hallway'}, 'Kitchen': {'night': 'night - kitchen'},
+                                'Living Room': {'night': 'night - red (living room)'}},
+              'simple_scenes': {}
+            } %}
+            {% set old = this.attributes.get('data') if this.attributes is defined else none %}
+            {% set cur = old if old is mapping and old.get('windows') is sequence and old.get('windows') | count > 0 and old.get('profiles') is mapping else seed %}
+            {% set d = trigger.event.data if trigger.id == 'set' else {} %}
+            {% set key = d.get('key') %}
+            {% set ns = namespace(w=cur.windows | list, p=cur.profiles, da=cur.get('day_assignments') or {}, dt=cur.get('date_assignments') or {},
+                                  ws=cur.get('window_scenes') or {}, ss=cur.get('simple_scenes') or {}) %}
+            {# A valid start: HH:MM, or {sun: sunrise | sunset, offset_min: a number}. #}
+            {% set v = d.get('value') %}
+            {% set start_ok = (v is string and v is match('^([01][0-9]|2[0-3]):[0-5][0-9]$'))
+                              or (v is mapping and v.get('sun') in ['sunrise', 'sunset'] and (v.get('offset_min', 0) is number)) %}
+            {% if key == 'start' %}
+            {% set pr = d.get('profile') %}
+            {% if pr in ns.p and d.get('window') in ns.w and start_ok %}
+            {% set ns.p = dict(ns.p, **{pr: dict(ns.p[pr], **{d.get('window'): v})}) %}
+            {% endif %}
+            {% elif key == 'add_window' %}
+            {% set n = d.get('name') %}
+            {% if n is string and n is match('^[a-z][a-z0-9_]*$') and n not in ns.w and start_ok %}
+            {% set ns.w = ns.w + [n] %}
+            {% set np = namespace(p={}) %}
+            {% for name, prof in ns.p.items() %}{% set np.p = dict(np.p, **{name: dict(prof, **{n: v})}) %}{% endfor %}
+            {% set ns.p = np.p %}
+            {% endif %}
+            {% elif key == 'remove_window' %}
+            {% set n = d.get('name') %}
+            {% if n in ns.w and ns.w | count > 1 %}
+            {% set ns.w = ns.w | reject('eq', n) | list %}
+            {% set np = namespace(p={}) %}
+            {% for name, prof in ns.p.items() %}
+            {% set nd = namespace(d={}) %}
+            {% for k, s in prof.items() if k != n %}{% set nd.d = dict(nd.d, **{k: s}) %}{% endfor %}
+            {% set np.p = dict(np.p, **{name: nd.d}) %}
+            {% endfor %}
+            {% set ns.p = np.p %}
+            {% set nw = namespace(r={}) %}
+            {% for room, m in ns.ws.items() %}
+            {% set nd = namespace(d={}) %}
+            {% for k, s in (m.items() if m is mapping else []) if k != n %}{% set nd.d = dict(nd.d, **{k: s}) %}{% endfor %}
+            {% set nw.r = dict(nw.r, **{room: nd.d}) %}
+            {% endfor %}
+            {% set ns.ws = nw.r %}
+            {% endif %}
+            {% elif key == 'day' %}
+            {% if d.get('day') in days and d.get('profile') in ns.p %}
+            {% set ns.da = dict(ns.da, **{d.get('day'): d.get('profile')}) %}
+            {% endif %}
+            {% elif key == 'date' %}
+            {% set dk = d.get('date') %}
+            {% if dk is string and dk is match('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$') %}
+            {% if d.get('profile') == '' %}
+            {% set nd = namespace(d={}) %}
+            {% for k, s in ns.dt.items() if k != dk %}{% set nd.d = dict(nd.d, **{k: s}) %}{% endfor %}
+            {% set ns.dt = nd.d %}
+            {% elif d.get('profile') in ns.p %}
+            {% set ns.dt = dict(ns.dt, **{dk: d.get('profile')}) %}
+            {% endif %}
+            {% endif %}
+            {% elif key == 'window_scene' %}
+            {% if d.get('room') in rooms and d.get('window') in ns.w and v is string and v | length <= 40 %}
+            {% set m = ns.ws.get(d.get('room')) %}
+            {% set ns.ws = dict(ns.ws, **{d.get('room'): dict(m if m is mapping else {}, **{d.get('window'): v})}) %}
+            {% endif %}
+            {% elif key == 'simple_scene' %}
+            {% if d.get('room') in rooms and v is string and v | length <= 40 %}
+            {% set ns.ss = dict(ns.ss, **{d.get('room'): v}) %}
+            {% endif %}
+            {% endif %}
+            {# Each day has a profile of the store (a missing day gets the first profile). #}
+            {% set first = (ns.p.keys() | list)[0] %}
+            {% set na = namespace(d={}) %}
+            {% for day in days %}{% set na.d = dict(na.d, **{day: ns.da.get(day) if ns.da.get(day) in ns.p else first}) %}{% endfor %}
+            {{ {'windows': ns.w, 'profiles': ns.p, 'day_assignments': na.d, 'date_assignments': ns.dt,
+                'window_scenes': ns.ws, 'simple_scenes': ns.ss} }}
+
+  - sensor:
+      # The window of now (each room has the same schedule): the profile of the
+      # date (date_assignments, else day_assignments); each start resolved with
+      # the sun times of sun.sun; the latest start at or before now; before the
+      # first start of the day, the window with the latest start. The extension
+      # makes the same choice (core.windowOf); this sensor is for HA only.
+      - name: "SL: Current Window"
+        unique_id: sl_current_window
+        icon: mdi:clock-time-four-outline
+        state: >-
+          {% set data = state_attr('sensor.sl_windows', 'data') or {} %}
+          {% set days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] %}
+          {% set n = now() %}
+          {% set prof = (data.get('date_assignments') or {}).get(n.strftime('%Y-%m-%d')) or (data.get('day_assignments') or {}).get(days[n.weekday()]) %}
+          {% set p = (data.get('profiles') or {}).get(prof) or {} %}
+          {% set rise = as_local(as_datetime(state_attr('sun.sun', 'next_rising'))) if state_attr('sun.sun', 'next_rising') else none %}
+          {% set set_ = as_local(as_datetime(state_attr('sun.sun', 'next_setting'))) if state_attr('sun.sun', 'next_setting') else none %}
+          {% set ns = namespace(cur=none, cur_m=-1, last=none, last_m=-1) %}
+          {% set t = n.hour * 60 + n.minute %}
+          {% for w in data.get('windows') or [] %}
+          {% set s = p.get(w) %}
+          {% if s is string %}
+          {% set m = (s[:2] | int) * 60 + (s[3:5] | int) %}
+          {% elif s is mapping and (rise if s.get('sun') == 'sunrise' else set_) %}
+          {% set e = rise if s.get('sun') == 'sunrise' else set_ %}
+          {% set m = ((e.hour * 60 + e.minute + (s.get('offset_min', 0) | int)) % 1440) %}
+          {% else %}
+          {% set m = -1 %}
+          {% endif %}
+          {% if m >= 0 %}
+          {% if m >= ns.last_m %}{% set ns.last = w %}{% set ns.last_m = m %}{% endif %}
+          {% if m <= t and m >= ns.cur_m %}{% set ns.cur = w %}{% set ns.cur_m = m %}{% endif %}
+          {% endif %}
+          {% endfor %}
+          {{ ns.cur or ns.last or 'unknown' }}
+        attributes:
+          profile: >-
+            {% set data = state_attr('sensor.sl_windows', 'data') or {} %}
+            {% set days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] %}
+            {{ (data.get('date_assignments') or {}).get(now().strftime('%Y-%m-%d')) or (data.get('day_assignments') or {}).get(days[now().weekday()]) }}
+
+  - select:
+      # Editor of the store (Config tab). The selected window and profile.
+      - name: "SL: Window (edit)"
+        unique_id: sl_win_window_select
+        default_entity_id: select.sl_win_window
+        icon: mdi:clock-time-four-outline
+        state: >-
+          {% set ws = (state_attr('sensor.sl_windows', 'data') or {}).get('windows') or [] %}
+          {% set v = states('input_text.sl_win_window') %}
+          {{ v if v in ws else (ws[0] if ws else 'none') }}
+        options: >-
+          {% set ws = (state_attr('sensor.sl_windows', 'data') or {}).get('windows') or [] %}
+          {{ ws if ws else ['none'] }}
+        select_option:
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.sl_win_window
+            data:
+              value: "{{ option }}"
+      - name: "SL: Profile (edit)"
+        unique_id: sl_win_profile_select
+        default_entity_id: select.sl_win_profile
+        icon: mdi:calendar-clock
+        state: >-
+          {% set ps = ((state_attr('sensor.sl_windows', 'data') or {}).get('profiles') or {}).keys() | list %}
+          {% set v = states('input_text.sl_win_profile') %}
+          {{ v if v in ps else (ps[0] if ps else 'none') }}
+        options: >-
+          {% set ps = ((state_attr('sensor.sl_windows', 'data') or {}).get('profiles') or {}).keys() | list %}
+          {{ ps if ps else ['none'] }}
+        select_option:
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.sl_win_profile
+            data:
+              value: "{{ option }}"
+      # The profile of the day in input_select.sl_win_day. A selection changes the store.
+      - name: "SL: Day Profile"
+        unique_id: sl_win_day_profile_select
+        default_entity_id: select.sl_win_day_profile
+        icon: mdi:calendar-today
+        state: >-
+          {{ ((state_attr('sensor.sl_windows', 'data') or {}).get('day_assignments') or {}).get(states('input_select.sl_win_day'), 'none') }}
+        options: >-
+          {% set ps = ((state_attr('sensor.sl_windows', 'data') or {}).get('profiles') or {}).keys() | list %}
+          {{ ps if ps else ['none'] }}
+        select_option:
+          - event: sl_windows_set
+            event_data:
+              key: day
+              day: "{{ states('input_select.sl_win_day') }}"
+              profile: "{{ option }}"
+      # The scene of the selected window in the room of input_select.sl_room_selector.
+      # The own window scene of the room is stored as ''.
+      - name: "SL: Window Scene"
+        unique_id: sl_window_scene_select
+        default_entity_id: select.sl_window_scene
+        icon: mdi:palette
+        state: >-
+          {% set room = states('input_select.sl_room_selector') %}
+          {% set w = states('select.sl_win_window') %}
+          {% set all = state_attr('sensor.sl_scenes', 'scenes') or [] %}
+          {% set own = all | selectattr('window', 'defined') | selectattr('window', 'eq', w) | selectattr('room', 'eq', room) | map(attribute='name') | first | default(room ~ ' ' ~ (w | title)) %}
+          {% set v = (((state_attr('sensor.sl_windows', 'data') or {}).get('window_scenes') or {}).get(room) or {}).get(w, '') %}
+          {{ v if v in (all | map(attribute='name') | list) else own }}
+        options: >-
+          {% set room = states('input_select.sl_room_selector') %}
+          {% set w = states('select.sl_win_window') %}
+          {% set all = state_attr('sensor.sl_scenes', 'scenes') or [] %}
+          {% set own = all | selectattr('window', 'defined') | selectattr('window', 'eq', w) | selectattr('room', 'eq', room) | map(attribute='name') | first | default(room ~ ' ' ~ (w | title)) %}
+          {% set v = (((state_attr('sensor.sl_windows', 'data') or {}).get('window_scenes') or {}).get(room) or {}).get(w, '') %}
+          {% set names = all | selectattr('room', 'eq', room) | map(attribute='name') | list %}
+          {% set extra = ([own] if own not in names else []) + ([v] if v in (all | map(attribute='name') | list) and v not in names else []) %}
+          {{ (names + extra) | sort }}
+        select_option:
+          - event: sl_windows_set
+            event_data:
+              key: window_scene
+              room: "{{ states('input_select.sl_room_selector') }}"
+              window: "{{ states('select.sl_win_window') }}"
+              value: >-
+                {% set room = states('input_select.sl_room_selector') %}
+                {% set w = states('select.sl_win_window') %}
+                {% set own = (state_attr('sensor.sl_scenes', 'scenes') or []) | selectattr('window', 'defined') | selectattr('window', 'eq', w) | selectattr('room', 'eq', room) | map(attribute='name') | first | default(room ~ ' ' ~ (w | title)) %}
+                {{ '' if option == own else option }}
+      # The Simple scene of the room of input_select.sl_room_selector (WO-0509
+      # decision 6). The own Simple scene '<Room> Simple' is stored as ''.
+      - name: "SL: Simple Scene"
+        unique_id: sl_simple_scene_select
+        default_entity_id: select.sl_simple_scene
+        icon: mdi:lightbulb-on-outline
+        state: >-
+          {% set room = states('input_select.sl_room_selector') %}
+          {% set all = state_attr('sensor.sl_scenes', 'scenes') or [] %}
+          {% set own = all | selectattr('simple', 'defined') | selectattr('simple', 'eq', true) | selectattr('room', 'eq', room) | map(attribute='name') | first | default(room ~ ' Simple') %}
+          {% set v = ((state_attr('sensor.sl_windows', 'data') or {}).get('simple_scenes') or {}).get(room, '') %}
+          {{ v if v in (all | map(attribute='name') | list) else own }}
+        options: >-
+          {% set room = states('input_select.sl_room_selector') %}
+          {% set all = state_attr('sensor.sl_scenes', 'scenes') or [] %}
+          {% set own = all | selectattr('simple', 'defined') | selectattr('simple', 'eq', true) | selectattr('room', 'eq', room) | map(attribute='name') | first | default(room ~ ' Simple') %}
+          {% set names = all | selectattr('room', 'eq', room) | map(attribute='name') | list %}
+          {{ (names + ([own] if own not in names else [])) | sort }}
+        select_option:
+          - event: sl_windows_set
+            event_data:
+              key: simple_scene
+              room: "{{ states('input_select.sl_room_selector') }}"
+              value: >-
+                {% set room = states('input_select.sl_room_selector') %}
+                {% set own = (state_attr('sensor.sl_scenes', 'scenes') or []) | selectattr('simple', 'defined') | selectattr('simple', 'eq', true) | selectattr('room', 'eq', room) | map(attribute='name') | first | default(room ~ ' Simple') %}
+                {{ '' if option == own else option }}

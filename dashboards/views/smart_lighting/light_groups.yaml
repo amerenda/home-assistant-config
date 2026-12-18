@@ -29,17 +29,16 @@ sections:
       - type: markdown
         content: |
           {% set r = (state_attr('sensor.sl_light_groups', 'rooms') or {}).get(states('input_select.sl_room_selector'), {}) %}
-          {% set off = r.get('windows_off') or [] %}
-          {% set hold_off = r.get('scene_hold_off') or [] %}
-          | Group | Bulbs | Time windows | Scene Hold |
-          |---|---|---|---|
+          {% set modes = r.get('modes') or {} %}
+          {% set names = {'time_windows': 'Time Windows', 'simple': 'Simple Mode', 'last_state': 'Last State'} %}
+          | Group | Bulbs | Mode |
+          |---|---|---|
           {% for g, bulbs in (r.get('groups') or {}).items() -%}
-          | **{{ g }}** | {{ bulbs | join(', ') if bulbs else '(no bulbs)' }} | {{ 'off' if g in off else 'on' }} | {{ 'off' if g in hold_off else 'on' }} |
+          | **{{ g }}** | {{ bulbs | join(', ') if bulbs else '(no bulbs)' }} | {{ names.get(modes.get(g, 'time_windows'), 'Time Windows') }} |
           {% endfor %}
         grid_options: {columns: 12}
       - {type: tile, entity: select.sl_light_group, name: "Group", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &vlg [{"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
-      - {type: tile, entity: switch.sl_light_group_windows, name: "Time windows of the group", icon: mdi:clock-time-four-outline, tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *vlg }
-      - {type: tile, entity: switch.sl_light_group_scene_hold, name: "Pause smooth transition while custom scene active", icon: mdi:pause-circle-outline, tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *vlg }
+      - {type: tile, entity: select.sl_light_group_mode, name: "Mode of the group", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *vlg }
       - {type: tile, entity: script.sl_light_group_remove, name: "Remove the group", icon: mdi:delete, hide_state: true, tap_action: {action: perform-action, perform_action: script.sl_light_group_remove, confirmation: {text: "Remove the selected group? Only an empty group that no switch controls can be removed."}}, icon_tap_action: {action: none}, grid_options: {columns: 12}, visibility: *vlg }
       - {type: tile, entity: select.sl_light_group_bulb, name: "Bulb", features: [{"type": "select-options"}], grid_options: {columns: 6}, visibility: *vlg }
       - {type: tile, entity: select.sl_light_group_bulb_group, name: "Group of the bulb", features: [{"type": "select-options"}], grid_options: {columns: 6}, visibility: *vlg }
@@ -49,8 +48,9 @@ sections:
         content: |
           Each bulb is in one group. **fixtures** is in each room. A switch controls its **Target**: all groups of the room, or one group.
           Scenes, window scenes and Cycle Scenes always use the full room.
-          **Time windows** off: the bulbs of the group come on at their last values (no window scenes, no fade). Named scenes still set them.
-          **Scene Hold** on (default): when a custom scene is active, the group keeps it at a window change (no fade) until you change the scene or turn the room off.
-          Group names: lower case letters, digits and "_". A room has 8 groups at most.
+          **Time Windows**: Sets time windows.
+          **Simple Mode**: Always the same scene.
+          **Last State**: Remembers previous state.
+          Group names: lower case letters, digits and "_".
         grid_options:
           columns: 12

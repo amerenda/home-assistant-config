@@ -322,7 +322,7 @@ sl_debug_save_read:
       data:
         level: warning
         logger: sl.debug
-        message: "=== sl_debug_save_read start (rooms={{ rooms | join(',') }}) current_window={{ states('sensor.sl_current_window') }} house_mode={{ states('input_select.sl_house_mode') }} ==="
+        message: "=== sl_debug_save_read start (rooms={{ rooms | join(',') }}) current_window={{ states('sensor.sl_current_window') }} ==="
     - repeat:
         for_each: "{{ rooms }}"
         sequence:

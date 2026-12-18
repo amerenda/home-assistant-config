@@ -1,0 +1,11 @@
+# Editor of the time windows store (WO-0511, packages/sl_windows.yaml).
+sl_win_start_time:
+  name: "SL: Window start time"
+  has_date: false
+  has_time: true
+  icon: mdi:clock-outline
+sl_win_date:
+  name: "SL: Date of a profile override"
+  has_date: true
+  has_time: false
+  icon: mdi:calendar

@@ -1,7 +1,7 @@
 # Smart Lighting v3 — Per-room smart power-on toggle
 # When ON: bulb boots dark (brightness=1), Z2M pushes correct scene (1-3s delay, zero flash)
 # When OFF: bulb boots at current scene values (instant, may flash if window changed while off)
-# Automatically disabled when house mode is Guest
+# The v2 config push does not send it (WO-0511): the extension does not read it.
 # No `initial:` — state persists via Recorder restore across restarts.
 
 sl_living_room_smart_power_on:

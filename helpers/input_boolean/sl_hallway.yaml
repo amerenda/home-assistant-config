@@ -12,9 +12,6 @@ sl_hallway_motion_evening:
   name: "SL: Hallway — Motion (Evening)"
   icon: mdi:motion-sensor
 
-sl_hallway_motion_night:
-  name: "SL: Hallway — Motion (Night)"
-  icon: mdi:motion-sensor
 
 sl_hallway_auto_transition:
   name: "SL: Hallway — Auto Transition"
@@ -25,3 +22,9 @@ sl_hallway_smooth_transition:
   icon: mdi:blur-linear
   initial: true
 
+# WO-0509 decision 7: Hold if window scene changes. On: a lit bulb changed by
+# hand keeps its values at a window change. Acts only with Simple Mode off and
+# Auto Transition on. Default off.
+sl_hallway_hold_changed:
+  name: "SL: Hallway — Hold if window scene changes"
+  icon: mdi:pause-circle-outline

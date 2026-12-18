@@ -12,9 +12,6 @@ sl_bathroom_motion_evening:
   name: "SL: Bathroom — Motion (Evening)"
   icon: mdi:motion-sensor
 
-sl_bathroom_motion_night:
-  name: "SL: Bathroom — Motion (Night)"
-  icon: mdi:motion-sensor
 
 sl_bathroom_auto_transition:
   name: "SL: Bathroom — Auto Transition"
@@ -25,3 +22,9 @@ sl_bathroom_smooth_transition:
   icon: mdi:blur-linear
   initial: true
 
+# WO-0509 decision 7: Hold if window scene changes. On: a lit bulb changed by
+# hand keeps its values at a window change. Acts only with Simple Mode off and
+# Auto Transition on. Default off.
+sl_bathroom_hold_changed:
+  name: "SL: Bathroom — Hold if window scene changes"
+  icon: mdi:pause-circle-outline

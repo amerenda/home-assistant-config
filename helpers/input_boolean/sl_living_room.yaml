@@ -12,9 +12,6 @@ sl_living_room_motion_evening:
   name: "SL: Living Room — Motion (Evening)"
   icon: mdi:motion-sensor
 
-sl_living_room_motion_night:
-  name: "SL: Living Room — Motion (Night)"
-  icon: mdi:motion-sensor
 
 sl_living_room_auto_transition:
   name: "SL: Living Room — Auto Transition"
@@ -25,3 +22,9 @@ sl_living_room_smooth_transition:
   icon: mdi:blur-linear
   initial: true
 
+# WO-0509 decision 7: Hold if window scene changes. On: a lit bulb changed by
+# hand keeps its values at a window change. Acts only with Simple Mode off and
+# Auto Transition on. Default off.
+sl_living_room_hold_changed:
+  name: "SL: Living Room — Hold if window scene changes"
+  icon: mdi:pause-circle-outline
