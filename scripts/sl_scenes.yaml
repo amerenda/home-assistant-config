@@ -89,8 +89,9 @@ sl_scene_load:
         all_bulbs: [living_room_1, bedroom_1, bedroom_2, lamp_1, bathroom_1, kitchen_1, kitchen_2, hallway_1]
     - condition: template
       value_template: "{{ scene.name is defined }}"
-    - action: mqtt.publish
-      data:
+    # mqtt.publish is admin-only: automation sl_mqtt_relay publishes (WO-0542).
+    - event: sl_mqtt_publish
+      event_data:
         topic: zigbee2mqtt/sl/scene/apply
         payload: "{{ {'name': name} | tojson }}"
     - action: input_text.set_value
@@ -231,8 +232,9 @@ sl_scene_save:
             title: Smart Lighting
             message: "Scene '{{ name }}' is not saved. These bulbs are unavailable: {{ snapshot.missing | join(', ') }}."
         - stop: "Checked bulb unavailable"
-    - action: mqtt.publish
-      data:
+    # mqtt.publish is admin-only: automation sl_mqtt_relay publishes (WO-0542).
+    - event: sl_mqtt_publish
+      event_data:
         topic: zigbee2mqtt/sl/scene/save
         payload: >-
           {% set p = {'name': name,
@@ -291,8 +293,9 @@ sl_scene_apply:
   sequence:
     - condition: template
       value_template: "{{ states('select.sl_scene_selected') not in ['(no scenes)', 'unknown', 'unavailable'] }}"
-    - action: mqtt.publish
-      data:
+    # mqtt.publish is admin-only: automation sl_mqtt_relay publishes (WO-0542).
+    - event: sl_mqtt_publish
+      event_data:
         topic: zigbee2mqtt/sl/scene/apply
         payload: "{{ {'name': states('select.sl_scene_selected')} | tojson }}"
 
@@ -313,8 +316,9 @@ sl_scene_apply_name:
       value_template: >-
         {{ (state_attr('sensor.sl_scenes', 'scenes') or [])
            | selectattr('name', 'eq', name) | list | count > 0 }}
-    - action: mqtt.publish
-      data:
+    # mqtt.publish is admin-only: automation sl_mqtt_relay publishes (WO-0542).
+    - event: sl_mqtt_publish
+      event_data:
         topic: zigbee2mqtt/sl/scene/apply
         payload: "{{ {'name': name} | tojson }}"
 
@@ -324,8 +328,9 @@ sl_scene_delete:
   sequence:
     - condition: template
       value_template: "{{ states('select.sl_scene_selected') not in ['(no scenes)', 'unknown', 'unavailable'] }}"
-    - action: mqtt.publish
-      data:
+    # mqtt.publish is admin-only: automation sl_mqtt_relay publishes (WO-0542).
+    - event: sl_mqtt_publish
+      event_data:
         topic: zigbee2mqtt/sl/scene/delete
         payload: "{{ {'name': states('select.sl_scene_selected')} | tojson }}"
 
@@ -377,8 +382,9 @@ sl_scene_restore_default:
           {{ ns.o }}
     # A save to a window scene keeps its room and window; the extension pushes
     # the Zigbee window scene only to the rooms that use it.
-    - action: mqtt.publish
-      data:
+    # mqtt.publish is admin-only: automation sl_mqtt_relay publishes (WO-0542).
+    - event: sl_mqtt_publish
+      event_data:
         topic: zigbee2mqtt/sl/scene/save
         payload: >-
           {% set p = {'name': scene.name,
@@ -409,8 +415,9 @@ sl_scene_toggle_cycle:
              | selectattr('name', 'eq', name) | list | first | default({}) }}
     - condition: template
       value_template: "{{ scene.name is defined }}"
-    - action: mqtt.publish
-      data:
+    # mqtt.publish is admin-only: automation sl_mqtt_relay publishes (WO-0542).
+    - event: sl_mqtt_publish
+      event_data:
         topic: zigbee2mqtt/sl/scene/update
         payload: "{{ {'name': name, 'in_cycle': not scene.in_cycle} | tojson }}"
 
@@ -422,7 +429,8 @@ sl_scene_back_to_window:
     (zigbee2mqtt/sl/scene/window).
   mode: single
   sequence:
-    - action: mqtt.publish
-      data:
+    # mqtt.publish is admin-only: automation sl_mqtt_relay publishes (WO-0542).
+    - event: sl_mqtt_publish
+      event_data:
         topic: zigbee2mqtt/sl/scene/window
         payload: "{{ {'room': states('input_select.sl_room_selector')} | tojson }}"

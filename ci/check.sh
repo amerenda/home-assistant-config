@@ -26,3 +26,10 @@ if grep -q 'contains duplicate key' "$OUT"; then
   echo "FAIL: duplicate YAML keys (see the warnings above)" >&2
   exit 1
 fi
+# WO-0542: mqtt.publish is admin-only, and scripts and template entity actions
+# run as the calling user. They fire event sl_mqtt_publish; automation
+# sl_mqtt_relay publishes. Exception: set_bulb_defaults (admin maintenance).
+if grep -rnE '(action|service): *mqtt\.publish' "$REPO/scripts" "$REPO/packages" | grep -v '/scripts/set_bulb_defaults.yaml:'; then
+  echo "FAIL: mqtt.publish in a script or package (non-admin users get Unauthorized). Use event sl_mqtt_publish (WO-0542)." >&2
+  exit 1
+fi
