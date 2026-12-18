@@ -132,7 +132,7 @@ logger:
 rest_command:
   jellyfin_search:
     url: >-
-      http://10.100.20.19:8096/Items?searchTerm={{ title | urlencode }}&IncludeItemTypes=Movie,Series,Episode&Recursive=true&Limit=5
+      https://media.amer.dev/Items?searchTerm={{ title | urlencode }}&IncludeItemTypes=Movie,Series,Episode&Recursive=true&Limit={{ limit | default(5) }}
     method: GET
     headers:
       X-Emby-Token: !env_var JELLYFIN_API_KEY unset
