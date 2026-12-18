@@ -96,8 +96,8 @@ sections:
         visibility: *v2
       - type: markdown
         content: |
-          **Bound** on: the switch sends On (up 1x), Off (down 1x) and the hold dim directly to the bulbs of its room. They work with Home Assistant and Zigbee2MQTT down.
-          The slots Up 1x, Down 1x, Up Hold and Down Hold are then not used. Up 1x always turns the room on (no house mode gate).
+          **Bound** on: the switch sends On (up 1x) and Off (down 1x) directly to the bulbs of its room. They work with Home Assistant and Zigbee2MQTT down. The hold dim goes through Zigbee2MQTT.
+          Up 1x and Down 1x: the own room through the binding; a multi-room action also switches its other rooms (a toggle action: only the own room). Up 1x always turns the room on (no house mode gate).
           The light comes on with the scene of the time window. The other buttons and scenes work as before.
           **Bound** off: each press goes through Zigbee2MQTT, as before.
         grid_options:
