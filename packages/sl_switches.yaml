@@ -44,7 +44,7 @@ template:
             {% set keys = ['type', 'room_group', 'target', 'brightness_step_pct', 'min_brightness_pct', 'multi_room_groups', 'dial_color_timeout_s', 'step_fade_s',
                            'b1_short', 'b1_long', 'b2_short', 'b2_long', 'b3_short', 'b3_long', 'b4_short', 'b4_long', 'disabled',
                            'button_delay', 'smart_bulb_mode', 'bound', 'max_level',
-                           'led_on_level', 'led_on_color', 'led_on_brightness', 'led_off_level', 'led_off_color', 'led_off_brightness',
+                           'led_on_level', 'led_on_color', 'led_on_brightness', 'led_off_color', 'led_off_brightness', 'hold_dim_rate',
                            'led_on_scene_brightness',
                            'up_single', 'up_double', 'up_triple', 'up_held',
                            'down_single', 'down_double', 'down_triple', 'down_held',
@@ -108,7 +108,7 @@ template:
               'hue_tap_dial': dict({'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [], 'dial_color_timeout_s': 30, 'step_fade_s': 0.4, 'disabled': false}, **btns),
               'inovelli': {'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [], 'step_fade_s': 0.4, 'button_delay': '500ms', 'smart_bulb_mode': true, 'bound': false, 'max_level': 255,
                            'led_on_level': true, 'led_on_color': 'Scene', 'led_on_scene_brightness': true, 'led_on_brightness': 50,
-                           'led_off_level': false, 'led_off_color': 'Blue', 'led_off_brightness': 15}
+                           'led_off_color': 'Blue', 'led_off_brightness': 15, 'hold_dim_rate': 85}
             } %}
             {% set ns = namespace(s={}, names={}, types={}) %}
             {% for f in found if f.ieee is defined %}
