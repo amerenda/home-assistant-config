@@ -42,7 +42,7 @@ template:
             {% set all = this.attributes.get('switches', {}) if this.attributes is defined else {} %}
             {% set all = all if all is mapping else {} %}
             {% set keys = ['type', 'room_group', 'target', 'brightness_step_pct', 'min_brightness_pct', 'multi_room_groups', 'dial_color_timeout_s', 'step_fade_s',
-                           'b1_short', 'b1_long', 'b2_short', 'b2_long', 'b3_short', 'b3_long', 'b4_short', 'b4_long',
+                           'b1_short', 'b1_long', 'b2_short', 'b2_long', 'b3_short', 'b3_long', 'b4_short', 'b4_long', 'disabled',
                            'button_delay', 'smart_bulb_mode', 'bound', 'max_level',
                            'led_on_level', 'led_on_color', 'led_on_brightness', 'led_off_level', 'led_off_color', 'led_off_brightness',
                            'led_on_scene_brightness',
@@ -104,8 +104,8 @@ template:
             {% endfor %}
             {% set btns = {'b1_short': 'Default', 'b1_long': 'Default', 'b2_short': 'Default', 'b2_long': 'Default', 'b3_short': 'Default', 'b3_long': 'Default', 'b4_short': 'Default', 'b4_long': 'Default'} %}
             {% set defaults = {
-              'hue_dimmer': dict({'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [], 'step_fade_s': 0.4}, **btns),
-              'hue_tap_dial': dict({'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [], 'dial_color_timeout_s': 30, 'step_fade_s': 0.4}, **btns),
+              'hue_dimmer': dict({'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [], 'step_fade_s': 0.4, 'disabled': false}, **btns),
+              'hue_tap_dial': dict({'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [], 'dial_color_timeout_s': 30, 'step_fade_s': 0.4, 'disabled': false}, **btns),
               'inovelli': {'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [], 'step_fade_s': 0.4, 'button_delay': '500ms', 'smart_bulb_mode': true, 'bound': false, 'max_level': 255,
                            'led_on_level': true, 'led_on_color': 'Scene', 'led_on_scene_brightness': true, 'led_on_brightness': 50,
                            'led_off_level': false, 'led_off_color': 'Blue', 'led_off_brightness': 15}
@@ -604,3 +604,34 @@ template:
         state: *sl_hue_multi_state
         turn_on: *sl_hue_multi_on
         turn_off: *sl_hue_multi_off
+
+  # Disable this switch (WO-0549). On = each button and the dial of the selected
+  # switch do nothing: the Z2M extension sends no command. The button settings
+  # and the bindings do not change. Entity id: switch.sl_<hue_dimmer|hue_dial>_disabled.
+  - switch:
+      - name: "SL: Hue Dimmer Disabled"
+        unique_id: sl_hue_dimmer_disabled
+        default_entity_id: switch.sl_hue_dimmer_disabled
+        icon: mdi:remote-off
+        state: &sl_hue_disabled_state >-
+          {% set p = this.entity_id.split('.')[1].split('_')[1:3] | join('_') %}
+          {{ (state_attr('sensor.sl_' ~ p ~ '_selected', 'config') or {}).get('disabled', false) == true }}
+        turn_on: &sl_hue_disabled_on
+          - event: sl_switch_set
+            event_data:
+              ieee: "{{ states('sensor.sl_' ~ (this.entity_id.split('.')[1].split('_')[1:3] | join('_')) ~ '_selected') }}"
+              key: disabled
+              value: true
+        turn_off: &sl_hue_disabled_off
+          - event: sl_switch_set
+            event_data:
+              ieee: "{{ states('sensor.sl_' ~ (this.entity_id.split('.')[1].split('_')[1:3] | join('_')) ~ '_selected') }}"
+              key: disabled
+              value: false
+      - name: "SL: Hue Dial Disabled"
+        unique_id: sl_hue_dial_disabled
+        default_entity_id: switch.sl_hue_dial_disabled
+        icon: mdi:remote-off
+        state: *sl_hue_disabled_state
+        turn_on: *sl_hue_disabled_on
+        turn_off: *sl_hue_disabled_off

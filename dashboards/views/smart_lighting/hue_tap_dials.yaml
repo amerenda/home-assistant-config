@@ -27,6 +27,7 @@ sections:
           IEEE: {{ states('sensor.sl_hue_dial_selected') }}
         grid_options: {columns: 12}
       - {type: tile, entity: select.sl_hue_dial_target, name: "Target (light groups)", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &v1 [{"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
+      - {type: tile, entity: switch.sl_hue_dial_disabled, name: "Disable this switch", icon: mdi:remote-off, tap_action: {action: toggle}, grid_options: {columns: 12}, visibility: *v1 }
       - {type: tile, entity: number.sl_hue_dial_brightness_step, name: "Brightness step", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v1 }
       - {type: tile, entity: number.sl_hue_dial_min_brightness, name: "Minimum brightness", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v1 }
       - {type: tile, entity: number.sl_hue_dial_step_fade, name: "Fade time (brightness steps)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: *v1 }
@@ -36,6 +37,7 @@ sections:
           **Switch** (locked)
 
           - Target (light groups): {{ states('select.sl_hue_dial_target') }}
+          - Disable this switch: {{ states('switch.sl_hue_dial_disabled') }}
           - Brightness step: {{ states('number.sl_hue_dial_brightness_step') }}
           - Minimum brightness: {{ states('number.sl_hue_dial_min_brightness') }}
           - Fade time: {{ states('number.sl_hue_dial_step_fade') }} s
@@ -51,6 +53,7 @@ sections:
           **Brightness Select** and **Color Select** (button actions): always brightness, or always color (no toggle). The color mode timeout also applies after Color Select.
           **Effects:** Cycle Effects = the next effect of the list on the target; after the last: no effect (back to the window values). Effect: <name> starts that effect; Effect: None stops it. A target that is off comes on first. The list: Smart Lighting Config tab, Button effects.
           **Buttons:** Group Toggle, Group On, Group Off and the brightness actions use the target. Room Toggle, Room On and Room Off use each group of the room, each in its mode. Group On and Room On also set the window scene on lights that are on. Cycle Scenes and the scenes use the full room.
+          **Disable this switch:** on = each button of this switch does nothing (no command to a bulb). The button settings stay.
           **Lock settings:** locks the switch tabs. Scenes stay unlocked.
         grid_options:
           columns: 12
