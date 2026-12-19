@@ -52,7 +52,7 @@ template:
             {{ (state_attr('sensor.sl_switch_all', 'switches') or {}).get(sel, {}).get('config', {'room_group': '', 'target': 'all', 'brightness_step_pct': 5, 'min_brightness_pct': 20, 'multi_room_groups': [], 'step_fade_s': 0.4,
                      'button_delay': '500ms', 'smart_bulb_mode': true, 'bound': false, 'max_level': 255,
                      'led_on_level': true, 'led_on_color': 'Scene', 'led_on_scene_brightness': true, 'led_on_brightness': 50,
-                     'led_off_level': false, 'led_off_color': 'Blue', 'led_off_brightness': 15}) }}
+                     'led_off_color': 'Blue', 'led_off_brightness': 15, 'hold_dim_rate': 85}) }}
           # WO-0474: where the room comes from: area (the HA area of the device),
           # stored (the copied value: set the HA area), none.
           room_source: >-
@@ -93,6 +93,24 @@ template:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: step_fade_s
               value: "{{ value | float }}"
+      # Hold dim speed (WO-0552): during a paddle hold the bulbs and the LED bar
+      # move at this rate (brightness units each second; 254 = the full range).
+      # The Z2M extension also sets the hold speed of the switch from it.
+      - name: "SL: Inovelli Hold Dim Speed"
+        unique_id: sl_inovelli_hold_dim_rate
+        default_entity_id: number.sl_inovelli_hold_dim_rate
+        icon: mdi:speedometer
+        unit_of_measurement: "/s"
+        min: 20
+        max: 250
+        step: 5
+        state: "{{ (state_attr('sensor.sl_inovelli_selected', 'config') or {}).get('hold_dim_rate', 85) }}"
+        set_value:
+          - event: sl_switch_set
+            event_data:
+              ieee: "{{ states('sensor.sl_inovelli_selected') }}"
+              key: hold_dim_rate
+              value: "{{ value | int }}"
       # Color mode (WO-0488): back to brightness after this time with no press.
       - name: "SL: Inovelli Color Timeout"
         unique_id: sl_inovelli_color_timeout
@@ -406,11 +424,12 @@ template:
               key: bound
               value: false
 
-  # LED strip of the selected switch (WO-0433, WO-0437). Two groups: bulbs on
-  # and bulbs off. Each group: show the brightness level (else the full strip),
-  # the color and the brightness (%). Bulbs on: color and brightness from the
-  # active scene (its Inovelli LED), unless overridden. The Z2M extension writes
-  # them to the switch.
+  # LED strip of the selected switch (WO-0433, WO-0437, WO-0552). Bulbs on: show
+  # the brightness level (else the full strip), the color and the brightness
+  # (%); color and brightness from the active scene (its Inovelli LED), unless
+  # overridden. Bulbs off: the color and the brightness (0 = LED off). "On" and
+  # "off" are the state of the target bulbs of the switch. The Z2M extension
+  # writes both groups to the switch; the switch shows one by its own state.
   - switch:
       - name: "SL: Inovelli LED On Level"
         unique_id: sl_inovelli_led_on_level
@@ -431,13 +450,6 @@ template:
               ieee: "{{ states('sensor.sl_inovelli_selected') }}"
               key: "{{ this.entity_id.split('.')[1] | regex_replace('^sl_inovelli_', '') }}"
               value: false
-      - name: "SL: Inovelli LED Off Level"
-        unique_id: sl_inovelli_led_off_level
-        default_entity_id: switch.sl_inovelli_led_off_level
-        icon: mdi:signal-cellular-3
-        state: *sl_inovelli_led_level_state
-        turn_on: *sl_inovelli_led_level_on
-        turn_off: *sl_inovelli_led_level_off
 
   # Bulbs on (WO-0437): Scene = the Inovelli LED color of the active scene of the
   # room, or a fixed named color. Bulbs off: a named color. Named colors of the

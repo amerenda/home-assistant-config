@@ -30,6 +30,7 @@ sections:
       - {type: tile, entity: number.sl_inovelli_brightness_step, name: "Brightness step (per press)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v1 }
       - {type: tile, entity: number.sl_inovelli_min_brightness, name: "Minimum brightness", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v1 }
       - {type: tile, entity: number.sl_inovelli_step_fade, name: "Fade time (brightness steps)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: tile, entity: number.sl_inovelli_hold_dim_rate, name: "Hold dim speed", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: *v1 }
       - {type: tile, entity: number.sl_inovelli_color_timeout, name: "Color mode timeout", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: *v1 }
       - {type: tile, entity: number.sl_inovelli_max_level, name: "Maximum level (no neutral)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: *v1 }
       - type: markdown
@@ -41,6 +42,7 @@ sections:
           - Brightness step (per press): {{ states('number.sl_inovelli_brightness_step') }}
           - Minimum brightness: {{ states('number.sl_inovelli_min_brightness') }}
           - Fade time: {{ states('number.sl_inovelli_step_fade') }} s
+          - Hold dim speed: {{ states('number.sl_inovelli_hold_dim_rate') }} /s
           - Color mode timeout: {{ states('number.sl_inovelli_color_timeout') }} s
           - Maximum level: {{ states('number.sl_inovelli_max_level') }}
         grid_options: {columns: 12}
@@ -159,7 +161,7 @@ sections:
       - type: markdown
         content: |
           **Bulbs on:** the Inovelli LED of the active scene (set it on the Scene Config tab). A fixed **LED color**, or **Brightness from the scene** off, overrides the scene.
-          **Show brightness level** on: the strip shows the average bulb brightness. Off: the full strip.
+          **Show brightness level** on: the strip shows the average brightness of the target bulbs that are on. Off: the full strip. "On" and "off" follow the target bulbs of the switch, not the room.
         grid_options:
           columns: 12
       - type: heading
@@ -184,14 +186,12 @@ sections:
         heading: "When the bulbs are off"
         heading_style: subtitle
         icon: mdi:lightbulb-off-outline
-      - {type: tile, entity: switch.sl_inovelli_led_off_level, name: "Show brightness level", icon: mdi:signal-cellular-3, tap_action: {action: toggle}, grid_options: {columns: 12}, visibility: *v1 }
       - {type: tile, entity: select.sl_inovelli_led_off_color, name: "LED color", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
       - {type: tile, entity: number.sl_inovelli_led_off_brightness, name: "LED brightness", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: *v1 }
       - type: markdown
         content: |
           **When the bulbs are off** (locked)
 
-          - Show brightness level: {{ states('switch.sl_inovelli_led_off_level') }}
           - LED color: {{ states('select.sl_inovelli_led_off_color') }}
           - LED brightness: {{ states('number.sl_inovelli_led_off_brightness') }}
         grid_options: {columns: 12}
