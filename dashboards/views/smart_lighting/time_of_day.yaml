@@ -1,8 +1,9 @@
-# Time Of Day Lighting tab of the Smart Lighting dashboard (WO-0447, WO-0511).
+# Time Of Day Lighting tab of the Smart Lighting dashboard (WO-0447, WO-0511, WO-0556).
 # Included by dashboards/views/smart_lighting.yaml. Layout rules: skill ha-dashboards.
 # The scene of each time window of a room and the Simple scene of the room: the
-# store sensor.sl_windows (packages/sl_windows.yaml). Select the room and the
-# window, then the scene. The own scene of the room is the default.
+# store sensor.sl_windows (packages/sl_windows.yaml). Select the room; each window
+# has one tile (select.sl_window_scene_<n>, windows 1 to 8 of the store). The own
+# scene of the room is the default.
 title: Time Of Day Lighting
 path: time-of-day
 icon: mdi:theme-light-dark
@@ -29,28 +30,46 @@ sections:
         heading: Time of day scenes
         heading_style: title
         icon: mdi:theme-light-dark
-      - type: markdown
-        content: |
-          {% set room = states('input_select.sl_room_selector') %}
-          {% set win = state_attr('sensor.sl_windows', 'data') or {} %}
-          {% set ws = (win.get('window_scenes') or {}).get(room) or {} %}
-          | Window | Scene |
-          |---|---|
-          {% for w in win.get('windows') or [] -%}
-          | **{{ w | title }}** | {{ ws.get(w) or (room ~ ' ' ~ (w | title)) }} |
-          {% endfor -%}
-          | **Simple** | {{ (win.get('simple_scenes') or {}).get(room) or (room ~ ' Simple') }} |
+      - type: tile
+        entity: select.sl_window_scene_1
+        features: [{type: select-options}]
         grid_options: {columns: 12}
+        visibility: [{condition: state, entity: select.sl_window_scene_1, state_not: unavailable}]
       - type: tile
-        entity: select.sl_win_window
-        name: Window
+        entity: select.sl_window_scene_2
         features: [{type: select-options}]
-        grid_options: {columns: 6}
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: select.sl_window_scene_2, state_not: unavailable}]
       - type: tile
-        entity: select.sl_window_scene
-        name: Scene of the window
+        entity: select.sl_window_scene_3
         features: [{type: select-options}]
-        grid_options: {columns: 6}
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: select.sl_window_scene_3, state_not: unavailable}]
+      - type: tile
+        entity: select.sl_window_scene_4
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: select.sl_window_scene_4, state_not: unavailable}]
+      - type: tile
+        entity: select.sl_window_scene_5
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: select.sl_window_scene_5, state_not: unavailable}]
+      - type: tile
+        entity: select.sl_window_scene_6
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: select.sl_window_scene_6, state_not: unavailable}]
+      - type: tile
+        entity: select.sl_window_scene_7
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: select.sl_window_scene_7, state_not: unavailable}]
+      - type: tile
+        entity: select.sl_window_scene_8
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+        visibility: [{condition: state, entity: select.sl_window_scene_8, state_not: unavailable}]
       - type: tile
         entity: select.sl_simple_scene
         name: Simple scene
