@@ -1,52 +1,77 @@
 # Bubble Card pop-ups #sl-<bulb> (WO-0557): brightness, color, saturation, white of one bulb.
+# Standalone pop-up format (Bubble Card v3.2.0+).
 # Included as the last section of the Lights and Scenes tabs (a pop-up goes after all other cards).
-- type: vertical-stack
+- type: custom:bubble-card
+  card_type: pop-up
+  hash: '#sl-living_room_1'
+  name: Living Room
+  icon: mdi:lightbulb
   cards:
-    - {type: 'custom:bubble-card', card_type: pop-up, hash: '#sl-living_room_1', name: Living Room, icon: 'mdi:lightbulb', show_header: true}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.living_room_1, name: Brightness, icon: 'mdi:brightness-6', tap_action: {action: none}, button_action: {tap_action: {action: none}}}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.living_room_1, name: Color, icon: 'mdi:palette', tap_action: {action: none}, button_action: {tap_action: {action: none}}, light_slider_type: hue, hue_force_saturation: true}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.living_room_1, name: Saturation, icon: 'mdi:invert-colors', tap_action: {action: none}, button_action: {tap_action: {action: none}}, light_slider_type: saturation}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.living_room_1, name: White, icon: 'mdi:thermometer', tap_action: {action: none}, button_action: {tap_action: {action: none}}, light_slider_type: white_temp}
-- type: vertical-stack
+- type: custom:bubble-card
+  card_type: pop-up
+  hash: '#sl-bedroom_1'
+  name: Bedroom 1
+  icon: mdi:lightbulb
   cards:
-    - {type: 'custom:bubble-card', card_type: pop-up, hash: '#sl-bedroom_1', name: Bedroom 1, icon: 'mdi:lightbulb', show_header: true}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.bedroom_1, name: Brightness, icon: 'mdi:brightness-6', tap_action: {action: none}, button_action: {tap_action: {action: none}}}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.bedroom_1, name: Color, icon: 'mdi:palette', tap_action: {action: none}, button_action: {tap_action: {action: none}}, light_slider_type: hue, hue_force_saturation: true}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.bedroom_1, name: Saturation, icon: 'mdi:invert-colors', tap_action: {action: none}, button_action: {tap_action: {action: none}}, light_slider_type: saturation}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.bedroom_1, name: White, icon: 'mdi:thermometer', tap_action: {action: none}, button_action: {tap_action: {action: none}}, light_slider_type: white_temp}
-- type: vertical-stack
+- type: custom:bubble-card
+  card_type: pop-up
+  hash: '#sl-bedroom_2'
+  name: Bedroom 2
+  icon: mdi:lightbulb
   cards:
-    - {type: 'custom:bubble-card', card_type: pop-up, hash: '#sl-bedroom_2', name: Bedroom 2, icon: 'mdi:lightbulb', show_header: true}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.bedroom_2, name: Brightness, icon: 'mdi:brightness-6', tap_action: {action: none}, button_action: {tap_action: {action: none}}}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.bedroom_2, name: Color, icon: 'mdi:palette', tap_action: {action: none}, button_action: {tap_action: {action: none}}, light_slider_type: hue, hue_force_saturation: true}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.bedroom_2, name: Saturation, icon: 'mdi:invert-colors', tap_action: {action: none}, button_action: {tap_action: {action: none}}, light_slider_type: saturation}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.bedroom_2, name: White, icon: 'mdi:thermometer', tap_action: {action: none}, button_action: {tap_action: {action: none}}, light_slider_type: white_temp}
-- type: vertical-stack
+- type: custom:bubble-card
+  card_type: pop-up
+  hash: '#sl-lamp_1'
+  name: Lamp
+  icon: mdi:lightbulb
   cards:
-    - {type: 'custom:bubble-card', card_type: pop-up, hash: '#sl-lamp_1', name: Lamp, icon: 'mdi:lightbulb', show_header: true}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.lamp_1, name: Brightness, icon: 'mdi:brightness-6', tap_action: {action: none}, button_action: {tap_action: {action: none}}}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.lamp_1, name: Color, icon: 'mdi:palette', tap_action: {action: none}, button_action: {tap_action: {action: none}}, light_slider_type: hue, hue_force_saturation: true}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.lamp_1, name: Saturation, icon: 'mdi:invert-colors', tap_action: {action: none}, button_action: {tap_action: {action: none}}, light_slider_type: saturation}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.lamp_1, name: White, icon: 'mdi:thermometer', tap_action: {action: none}, button_action: {tap_action: {action: none}}, light_slider_type: white_temp}
-- type: vertical-stack
+- type: custom:bubble-card
+  card_type: pop-up
+  hash: '#sl-bathroom_1'
+  name: Bathroom
+  icon: mdi:lightbulb
   cards:
-    - {type: 'custom:bubble-card', card_type: pop-up, hash: '#sl-bathroom_1', name: Bathroom, icon: 'mdi:lightbulb', show_header: true}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.bathroom_1, name: Brightness, icon: 'mdi:brightness-6', tap_action: {action: none}, button_action: {tap_action: {action: none}}}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.bathroom_1, name: Color, icon: 'mdi:palette', tap_action: {action: none}, button_action: {tap_action: {action: none}}, light_slider_type: hue, hue_force_saturation: true}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.bathroom_1, name: Saturation, icon: 'mdi:invert-colors', tap_action: {action: none}, button_action: {tap_action: {action: none}}, light_slider_type: saturation}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.bathroom_1, name: White, icon: 'mdi:thermometer', tap_action: {action: none}, button_action: {tap_action: {action: none}}, light_slider_type: white_temp}
-- type: vertical-stack
+- type: custom:bubble-card
+  card_type: pop-up
+  hash: '#sl-kitchen_1'
+  name: Kitchen 1
+  icon: mdi:lightbulb
   cards:
-    - {type: 'custom:bubble-card', card_type: pop-up, hash: '#sl-kitchen_1', name: Kitchen 1, icon: 'mdi:lightbulb', show_header: true}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.kitchen_1, name: Brightness, icon: 'mdi:brightness-6', tap_action: {action: none}, button_action: {tap_action: {action: none}}}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.kitchen_1, name: White, icon: 'mdi:thermometer', tap_action: {action: none}, button_action: {tap_action: {action: none}}, light_slider_type: white_temp}
-- type: vertical-stack
+- type: custom:bubble-card
+  card_type: pop-up
+  hash: '#sl-kitchen_2'
+  name: Kitchen 2
+  icon: mdi:lightbulb
   cards:
-    - {type: 'custom:bubble-card', card_type: pop-up, hash: '#sl-kitchen_2', name: Kitchen 2, icon: 'mdi:lightbulb', show_header: true}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.kitchen_2, name: Brightness, icon: 'mdi:brightness-6', tap_action: {action: none}, button_action: {tap_action: {action: none}}}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.kitchen_2, name: White, icon: 'mdi:thermometer', tap_action: {action: none}, button_action: {tap_action: {action: none}}, light_slider_type: white_temp}
-- type: vertical-stack
+- type: custom:bubble-card
+  card_type: pop-up
+  hash: '#sl-hallway_1'
+  name: Hallway
+  icon: mdi:lightbulb
   cards:
-    - {type: 'custom:bubble-card', card_type: pop-up, hash: '#sl-hallway_1', name: Hallway, icon: 'mdi:lightbulb', show_header: true}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.hallway_1, name: Brightness, icon: 'mdi:brightness-6', tap_action: {action: none}, button_action: {tap_action: {action: none}}}
     - {type: 'custom:bubble-card', card_type: button, button_type: slider, entity: light.hallway_1, name: White, icon: 'mdi:thermometer', tap_action: {action: none}, button_action: {tap_action: {action: none}}, light_slider_type: white_temp}
