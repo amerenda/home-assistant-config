@@ -1,9 +1,9 @@
-# Status tab of the Smart Lighting dashboard (WO-0406, WO-0434, WO-0451).
+# Status tab of the Smart Lighting dashboard (WO-0563).
 # Included by dashboards/views/smart_lighting.yaml. Layout rules: skill ha-dashboards.
-# Is each Inovelli switch online and does each bulb have power (on the Zigbee network)?
-# Not on/off. Source: binary_sensor.sl_power_<device> (packages/sl_power_status.yaml).
-# Sync section: the Z2M sync values (was the Z2M Sync tab, WO-0451).
-# The bulbs of each room come from the light groups store sensor.sl_light_groups (WO-0461).
+# Generated from the WO-0563 layout. Each tab: selector section first, one section for each
+# topic (heading first), README section last (D5, D7). Sliders: Bubble Card, and the Hue-like
+# bulb cards of Lights and Scenes (D6 exception, color strategy A).
+# Status: switches online, bulbs powered, current window, Z2M sync, history.
 title: Status
 path: status
 icon: mdi:lan-connect
@@ -14,10 +14,7 @@ sections:
   - type: grid
     column_span: 2
     cards:
-      - type: heading
-        heading: Status
-        heading_style: title
-        icon: mdi:lan-connect
+      - {type: heading, heading: Status, heading_style: title, icon: 'mdi:lan-connect'}
       - type: markdown
         content: |
           {% if not is_state('binary_sensor.zigbee2mqtt_bridge_connection_state', 'on') %}
@@ -41,66 +38,19 @@ sections:
           {% endfor %}
           {% endif %}
         grid_options: {columns: full}
-      - type: markdown
-        content: "🟢 online, 🔴 offline or no power (not on/off). \"for\" counts from the last HA restart at most. Z2M can take up to 10 min to mark a device offline."
-        grid_options: {columns: full}
   - type: grid
     cards:
-      - type: heading
-        heading: Sync
-        heading_style: title
-        icon: mdi:sync
-      - type: entities
-        show_header_toggle: false
-        grid_options: {columns: 12}
-        entities: [{entity: sensor.sl_z2m_sync_status, name: Sync status}, {type: attribute, entity: sensor.sl_z2m_sync_status, attribute: last_sync, name: Last sync}]
-      - type: tile
-        entity: script.sl_push_config
-        name: Force Sync
-        icon: mdi:sync
-        hide_state: true
-        tap_action: {action: perform-action, perform_action: script.sl_push_config}
-        icon_tap_action: {action: none}
-        grid_options: {columns: 12}
+      - {type: heading, heading: Sync, heading_style: title, icon: 'mdi:sync'}
+      - {type: tile, entity: sensor.sl_current_window, name: Current Window, grid_options: {columns: 6}}
+      - {type: tile, entity: sensor.sl_z2m_sync_status, name: Z2M Sync, grid_options: {columns: 6}}
+      - {type: tile, entity: script.sl_push_config, name: Force Sync, icon: 'mdi:sync', hide_state: true, tap_action: {action: perform-action, perform_action: script.sl_push_config}, icon_tap_action: {action: none}, grid_options: {columns: 12}}
   - type: grid
     cards:
-      - type: heading
-        heading: History (24 h)
-        heading_style: title
-        icon: mdi:chart-timeline
-      - type: history-graph
-        title: Switches online
-        hours_to_show: 24
-        entities:
-          - entity: binary_sensor.sl_power_living_room_inv_s_1
-            name: Living Room switch
-          - entity: binary_sensor.sl_power_bedroom_inv_s_1
-            name: Bedroom switch
-          - entity: binary_sensor.sl_power_bathroom_inv_s_1
-            name: Bathroom switch
-          - entity: binary_sensor.sl_power_kitchen_inv_s_1
-            name: Kitchen switch
-          - entity: binary_sensor.sl_power_hallway_inv_s_1
-            name: Hallway switch
-        grid_options: {columns: full, rows: 4}
-      - type: history-graph
-        title: Bulbs powered
-        hours_to_show: 24
-        entities:
-          - entity: binary_sensor.sl_power_living_room_1
-            name: living_room_1
-          - entity: binary_sensor.sl_power_bedroom_1
-            name: bedroom_1
-          - entity: binary_sensor.sl_power_bedroom_2
-            name: bedroom_2
-          - entity: binary_sensor.sl_power_lamp_1
-            name: lamp_1
-          - entity: binary_sensor.sl_power_bathroom_1
-            name: bathroom_1
-          - entity: binary_sensor.sl_power_kitchen_1
-            name: kitchen_1
-          - entity: binary_sensor.sl_power_kitchen_2
-            name: kitchen_2
-          - entity: binary_sensor.sl_power_hallway_1
-            name: hallway_1
-        grid_options: {columns: full, rows: 5}
+      - {type: heading, heading: History (24 h), heading_style: title, icon: 'mdi:chart-timeline'}
+      - {type: history-graph, title: Switches online, hours_to_show: 24, entities: [{entity: binary_sensor.sl_power_living_room_inv_s_1, name: Living Room switch}, {entity: binary_sensor.sl_power_bedroom_inv_s_1, name: Bedroom switch}, {entity: binary_sensor.sl_power_bathroom_inv_s_1, name: Bathroom switch}, {entity: binary_sensor.sl_power_kitchen_inv_s_1, name: Kitchen switch}, {entity: binary_sensor.sl_power_hallway_inv_s_1, name: Hallway switch}], grid_options: {columns: full, rows: 4}}
+      - {type: history-graph, title: Bulbs powered, hours_to_show: 24, entities: [{entity: binary_sensor.sl_power_living_room_1, name: living_room_1}, {entity: binary_sensor.sl_power_bedroom_1, name: bedroom_1}, {entity: binary_sensor.sl_power_bedroom_2, name: bedroom_2}, {entity: binary_sensor.sl_power_lamp_1, name: lamp_1}, {entity: binary_sensor.sl_power_bathroom_1, name: bathroom_1}, {entity: binary_sensor.sl_power_kitchen_1, name: kitchen_1}, {entity: binary_sensor.sl_power_kitchen_2, name: kitchen_2}, {entity: binary_sensor.sl_power_hallway_1, name: hallway_1}], grid_options: {columns: full, rows: 5}}
+  - type: grid
+    cards:
+      - {type: heading, heading: README, heading_style: title, icon: 'mdi:book-open-variant'}
+      - {type: markdown, content: '🟢 online, 🔴 offline or no power (not on/off). "for" counts from the last HA restart at most. Z2M can take up to 10 min to mark a device offline.', grid_options: {columns: 12}}
+      - {type: markdown, content: '**Force Sync:** sends the Smart Lighting config to Zigbee2MQTT again.', grid_options: {columns: 12}}

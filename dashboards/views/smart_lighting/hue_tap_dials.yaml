@@ -1,9 +1,9 @@
-# Hue Tap Dial tab of the Smart Lighting dashboard (WO-0474).
+# Hue Tap Dial tab of the Smart Lighting dashboard (WO-0563).
 # Included by dashboards/views/smart_lighting.yaml. Layout rules: skill ha-dashboards.
-# Settings of the selected Hue Tap Dial (sensor.sl_hue_dial_selected,
-# packages/sl_switches.yaml): room (the HA area of the device), target, steps,
-# buttons and Multi-Room. Each switch has its own settings. A new switch: pair it
-# in Zigbee2MQTT and set its HA area; it shows here.
+# Generated from the WO-0563 layout. Each tab: selector section first, one section for each
+# topic (heading first), README section last (D5, D7). Sliders: Bubble Card, and the Hue-like
+# bulb cards of Lights and Scenes (D6 exception, color strategy A).
+# Hue Tap Dial: settings of the selected switch. Lock settings: Global tab (D3).
 title: Hue Tap Dial
 path: hue-tap-dials
 icon: mdi:knob
@@ -13,12 +13,8 @@ theme: dean
 sections:
   - type: grid
     cards:
-      - type: heading
-        heading: "Switch"
-        heading_style: title
-        icon: mdi:knob
-      - {type: tile, entity: select.sl_hue_dial_switch, name: "Switch", features: [{"type": "select-options"}], grid_options: {columns: 12}}
-      - {type: tile, entity: input_boolean.sl_switch_settings_locked, name: "Lock settings", icon: mdi:lock, tap_action: {action: toggle}, grid_options: {columns: 12}}
+      - {type: heading, heading: Switch, heading_style: title, icon: 'mdi:knob'}
+      - {type: tile, entity: select.sl_hue_dial_switch, name: Switch, features: [{type: select-options}], grid_options: {columns: 12}}
       - type: markdown
         content: |
           **Room:** {{ state_attr('sensor.sl_hue_dial_selected', 'room') or 'None' }}
@@ -26,12 +22,16 @@ sections:
           {%- if src == 'stored' %} (the copied room: set the HA area of the device){% elif src == 'none' %} (set the HA area of the device to a room: the switch does nothing until then){% endif %}
           IEEE: {{ states('sensor.sl_hue_dial_selected') }}
         grid_options: {columns: 12}
-      - {type: tile, entity: select.sl_hue_dial_target, name: "Target (light groups)", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: &v1 [{"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "off"}] }
-      - {type: tile, entity: switch.sl_hue_dial_disabled, name: "Disable this switch", icon: mdi:remote-off, tap_action: {action: toggle}, grid_options: {columns: 12}, visibility: *v1 }
-      - {type: tile, entity: number.sl_hue_dial_brightness_step, name: "Brightness step", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v1 }
-      - {type: tile, entity: number.sl_hue_dial_min_brightness, name: "Minimum brightness", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 6}, visibility: *v1 }
-      - {type: tile, entity: number.sl_hue_dial_step_fade, name: "Fade time (brightness steps)", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: *v1 }
-      - {type: tile, entity: number.sl_hue_dial_color_timeout, name: "Color mode timeout", features: [{"type": "numeric-input", "style": "buttons"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: markdown, content: '**Locked.** Unlock on the Global tab.', grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'on'}]}
+  - type: grid
+    cards:
+      - {type: heading, heading: Settings, heading_style: title, icon: 'mdi:tune'}
+      - {type: tile, entity: select.sl_hue_dial_target, name: Target (light groups), features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: switch.sl_hue_dial_disabled, name: Disable this switch, icon: 'mdi:remote-off', tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: number.sl_hue_dial_brightness_step, name: Brightness step, features: [{type: numeric-input, style: buttons}], grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: number.sl_hue_dial_min_brightness, name: Minimum brightness, features: [{type: numeric-input, style: buttons}], grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: number.sl_hue_dial_step_fade, name: Fade time (brightness steps), features: [{type: numeric-input, style: buttons}], grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: number.sl_hue_dial_color_timeout, name: Color mode timeout, features: [{type: numeric-input, style: buttons}], grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
       - type: markdown
         content: |
           **Switch** (locked)
@@ -43,34 +43,18 @@ sections:
           - Fade time: {{ states('number.sl_hue_dial_step_fade') }} s
           - Color mode timeout: {{ states('number.sl_hue_dial_color_timeout') }} s
         grid_options: {columns: 12}
-        visibility: &v2 [{"condition": "state", "entity": "input_boolean.sl_switch_settings_locked", "state": "on"}]
-      - type: markdown
-        content: |
-          **Room:** the HA area of the device (Settings > Devices). It must be a Smart Lighting room. A rename in Zigbee2MQTT keeps the settings.
-          **Target:** the light groups of the room that the switch controls. Light groups: Light Groups tab.
-          **Dial:** Brightness Up / Down of the target by the brightness step (a fast turn: 2 steps).
-          **Brightness/Color Toggle** (a button action): one press, the dial changes the RGB color of the target (15 degrees for each step; a bulb with no RGB color does not change). The next press, or the color mode timeout with no button press and no dial turn: the dial changes the brightness again. A target that is off comes on first.
-          **Brightness Select** and **Color Select** (button actions): always brightness, or always color (no toggle). The color mode timeout also applies after Color Select.
-          **Effects:** Cycle Effects = the next effect of the list on the target; after the last: no effect (back to the window values). Effect: <name> starts that effect; Effect: None stops it. A target that is off comes on first. The list: Smart Lighting Config tab, Button effects.
-          **Buttons:** Group Toggle, Group On, Group Off and the brightness actions use the target. Room Toggle, Room On and Room Off use each group of the room, each in its mode. Group On and Room On also set the window scene on lights that are on. Cycle Scenes and the scenes use the full room.
-          **Disable this switch:** on = each button of this switch does nothing (no command to a bulb). The button settings stay.
-          **Lock settings:** locks the switch tabs. Scenes stay unlocked.
-        grid_options:
-          columns: 12
+        visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'on'}]
   - type: grid
     cards:
-      - type: heading
-        heading: "Buttons"
-        heading_style: title
-        icon: mdi:gesture-tap-button
-      - {type: tile, entity: select.sl_hue_dial_b1_short, name: "Button 1 (top): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
-      - {type: tile, entity: select.sl_hue_dial_b1_long, name: "Button 1 (top): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
-      - {type: tile, entity: select.sl_hue_dial_b2_short, name: "Button 2: short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
-      - {type: tile, entity: select.sl_hue_dial_b2_long, name: "Button 2: long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
-      - {type: tile, entity: select.sl_hue_dial_b3_short, name: "Button 3: short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
-      - {type: tile, entity: select.sl_hue_dial_b3_long, name: "Button 3: long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
-      - {type: tile, entity: select.sl_hue_dial_b4_short, name: "Button 4 (bottom): short press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
-      - {type: tile, entity: select.sl_hue_dial_b4_long, name: "Button 4 (bottom): long press", features: [{"type": "select-options"}], grid_options: {columns: 12}, visibility: *v1 }
+      - {type: heading, heading: Buttons, heading_style: title, icon: 'mdi:gesture-tap-button'}
+      - {type: tile, entity: select.sl_hue_dial_b1_short, name: 'Button 1 (top): short press', features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: select.sl_hue_dial_b1_long, name: 'Button 1 (top): long press', features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: select.sl_hue_dial_b2_short, name: 'Button 2: short press', features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: select.sl_hue_dial_b2_long, name: 'Button 2: long press', features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: select.sl_hue_dial_b3_short, name: 'Button 3: short press', features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: select.sl_hue_dial_b3_long, name: 'Button 3: long press', features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: select.sl_hue_dial_b4_short, name: 'Button 4 (bottom): short press', features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: select.sl_hue_dial_b4_long, name: 'Button 4 (bottom): long press', features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
       - type: markdown
         content: |
           **Buttons** (locked)
@@ -84,18 +68,15 @@ sections:
           - Button 4 (bottom): short press: {{ states('select.sl_hue_dial_b4_short') }}
           - Button 4 (bottom): long press: {{ states('select.sl_hue_dial_b4_long') }}
         grid_options: {columns: 12}
-        visibility: *v2
+        visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'on'}]
   - type: grid
     cards:
-      - type: heading
-        heading: "Multi-Room"
-        heading_style: title
-        icon: mdi:home-group
-      - {type: tile, entity: switch.sl_hue_dial_multi_living_room, name: "Living Room", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v1 }
-      - {type: tile, entity: switch.sl_hue_dial_multi_bedroom, name: "Bedroom", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v1 }
-      - {type: tile, entity: switch.sl_hue_dial_multi_bathroom, name: "Bathroom", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v1 }
-      - {type: tile, entity: switch.sl_hue_dial_multi_kitchen, name: "Kitchen", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v1 }
-      - {type: tile, entity: switch.sl_hue_dial_multi_hallway, name: "Hallway", tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: *v1 }
+      - {type: heading, heading: Multi-Room, heading_style: title, icon: 'mdi:home-group'}
+      - {type: tile, entity: switch.sl_hue_dial_multi_living_room, name: Living Room, tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: switch.sl_hue_dial_multi_bedroom, name: Bedroom, tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: switch.sl_hue_dial_multi_bathroom, name: Bathroom, tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: switch.sl_hue_dial_multi_kitchen, name: Kitchen, tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: switch.sl_hue_dial_multi_hallway, name: Hallway, tap_action: {action: toggle}, grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
       - type: markdown
         content: |
           **Multi-Room** (locked)
@@ -106,4 +87,19 @@ sections:
           - Kitchen: {{ states('switch.sl_hue_dial_multi_kitchen') }}
           - Hallway: {{ states('switch.sl_hue_dial_multi_hallway') }}
         grid_options: {columns: 12}
-        visibility: *v2
+        visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'on'}]
+  - type: grid
+    cards:
+      - {type: heading, heading: README, heading_style: title, icon: 'mdi:book-open-variant'}
+      - type: markdown
+        content: |
+          **Room:** the HA area of the device (Settings > Devices). It must be a Smart Lighting room. A rename in Zigbee2MQTT keeps the settings.
+          **Target:** the light groups of the room that the switch controls. Light groups: Rooms tab.
+          **Dial:** Brightness Up / Down of the target by the brightness step (a fast turn: 2 steps).
+          **Brightness/Color Toggle** (a button action): one press, the dial changes the RGB color of the target (15 degrees for each step; a bulb with no RGB color does not change). The next press, or the color mode timeout with no button press and no dial turn: the dial changes the brightness again. A target that is off comes on first.
+          **Brightness Select** and **Color Select** (button actions): always brightness, or always color (no toggle). The color mode timeout also applies after Color Select.
+          **Effects:** Cycle Effects = the next effect of the list on the target; after the last: no effect (back to the window values). Effect: <name> starts that effect; Effect: None stops it. A target that is off comes on first. The list: Global tab, Button effects.
+          **Buttons:** Group Toggle, Group On, Group Off and the brightness actions use the target. Room Toggle, Room On and Room Off use each group of the room, each in its mode. Group On and Room On also set the window scene on lights that are on. Cycle Scenes and the scenes use the full room.
+          **Disable this switch:** on = each button of this switch does nothing (no command to a bulb). The button settings stay.
+          **Locked:** set Lock settings on the Global tab. Scenes stay unlocked.
+        grid_options: {columns: 12}

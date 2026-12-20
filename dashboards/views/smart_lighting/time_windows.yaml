@@ -1,7 +1,8 @@
-# Time Windows tab of the Smart Lighting (new) dashboard (WO-0557).
-# Included by dashboards/views/smart_lighting_v2.yaml. Layout rules: skill ha-dashboards.
-# Generated from the WO-0557 layout. Each tab: selector section first, one section for each
-# topic (heading first), README section last (D5, D7). Sliders: Bubble Card only (D6).
+# Time Windows tab of the Smart Lighting dashboard (WO-0563).
+# Included by dashboards/views/smart_lighting.yaml. Layout rules: skill ha-dashboards.
+# Generated from the WO-0563 layout. Each tab: selector section first, one section for each
+# topic (heading first), README section last (D5, D7). Sliders: Bubble Card, and the Hue-like
+# bulb cards of Lights and Scenes (D6 exception, color strategy A).
 # Time windows: the scene of each window and the Simple scene of the room
 # (select.sl_window_scene_<n>), and the schedule (sensor.sl_windows).
 title: Time Windows
