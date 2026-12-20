@@ -2,6 +2,11 @@
 title: Smart Lighting (new)
 views:
   - !include smart_lighting_v2/lights.yaml
+  - !include smart_lighting_v2/lights_a.yaml
+  - !include smart_lighting_v2/lights_b.yaml
+  - !include smart_lighting_v2/lights_c.yaml
+  - !include smart_lighting_v2/lights_d.yaml
+  - !include smart_lighting_v2/lights_e.yaml
   - !include smart_lighting_v2/scenes.yaml
   - !include smart_lighting_v2/time_windows.yaml
   - !include smart_lighting_v2/rooms.yaml
