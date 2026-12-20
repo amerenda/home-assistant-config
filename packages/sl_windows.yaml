@@ -15,7 +15,8 @@
 #   {day, profile}; date {date, profile} (profile '' removes the date);
 #   window_scene {room, window, value}; simple_scene {room, value}.
 # - The seed (an empty store) is the live config of 2026-12-17.
-# - Editors: the selects below and scripts/sl_windows.yaml (Config tab).
+# - Editors: the selects below (Config tab, Time Of Day Lighting tab) and
+#   scripts/sl_windows.yaml (Config tab).
 # script.sl_push_config sends windows, profiles, day_assignments,
 # date_assignments, and rooms.<Room>.window_scenes and simple_scene.
 # Do not use YAML merge keys (<<:).
@@ -224,39 +225,109 @@ template:
               key: day
               day: "{{ states('input_select.sl_win_day') }}"
               profile: "{{ option }}"
-      # The scene of the selected window in the room of input_select.sl_room_selector.
-      # The own window scene of the room is stored as ''.
-      - name: "SL: Window Scene"
-        unique_id: sl_window_scene_select
-        default_entity_id: select.sl_window_scene
-        icon: mdi:palette
-        state: >-
+      # The scene of each window of the room of input_select.sl_room_selector
+      # (Time Of Day Lighting tab, WO-0556). select.sl_window_scene_<n> is window
+      # n of the store: the templates get n from the entity id (do not rename the
+      # entities). Unavailable when the store has fewer windows. The state is the
+      # scene that the core uses: the stored name if that scene exists, else the
+      # own scene of the room. The own window scene of the room is stored as ''.
+      - name: &sl_ws_name >-
+          {% set w = (((state_attr('sensor.sl_windows', 'data') or {}).get('windows') or []) + [''] * 8)[(this.entity_id or '_1').split('_') | last | int(1) - 1] %}
+          {{ w | replace('_', ' ') | title if w else 'Window' }}
+        unique_id: sl_window_scene_1
+        default_entity_id: select.sl_window_scene_1
+        icon: &sl_ws_icon >-
+          {% set w = (((state_attr('sensor.sl_windows', 'data') or {}).get('windows') or []) + [''] * 8)[(this.entity_id or '_1').split('_') | last | int(1) - 1] %}
+          {{ {'morning': 'mdi:weather-sunset-up', 'day': 'mdi:weather-sunny', 'evening': 'mdi:weather-sunset-down', 'night': 'mdi:weather-night'}.get(w, 'mdi:clock-outline') }}
+        availability: &sl_ws_availability >-
+          {% set w = (((state_attr('sensor.sl_windows', 'data') or {}).get('windows') or []) + [''] * 8)[(this.entity_id or '_1').split('_') | last | int(1) - 1] %}
+          {{ w != '' }}
+        state: &sl_ws_state >-
           {% set room = states('input_select.sl_room_selector') %}
-          {% set w = states('select.sl_win_window') %}
+          {% set w = (((state_attr('sensor.sl_windows', 'data') or {}).get('windows') or []) + [''] * 8)[(this.entity_id or '_1').split('_') | last | int(1) - 1] %}
           {% set all = state_attr('sensor.sl_scenes', 'scenes') or [] %}
           {% set own = all | selectattr('window', 'defined') | selectattr('window', 'eq', w) | selectattr('room', 'eq', room) | map(attribute='name') | first | default(room ~ ' ' ~ (w | title)) %}
           {% set v = (((state_attr('sensor.sl_windows', 'data') or {}).get('window_scenes') or {}).get(room) or {}).get(w, '') %}
           {{ v if v in (all | map(attribute='name') | list) else own }}
-        options: >-
+        options: &sl_ws_options >-
           {% set room = states('input_select.sl_room_selector') %}
-          {% set w = states('select.sl_win_window') %}
+          {% set w = (((state_attr('sensor.sl_windows', 'data') or {}).get('windows') or []) + [''] * 8)[(this.entity_id or '_1').split('_') | last | int(1) - 1] %}
           {% set all = state_attr('sensor.sl_scenes', 'scenes') or [] %}
           {% set own = all | selectattr('window', 'defined') | selectattr('window', 'eq', w) | selectattr('room', 'eq', room) | map(attribute='name') | first | default(room ~ ' ' ~ (w | title)) %}
           {% set v = (((state_attr('sensor.sl_windows', 'data') or {}).get('window_scenes') or {}).get(room) or {}).get(w, '') %}
           {% set names = all | selectattr('room', 'eq', room) | map(attribute='name') | list %}
           {% set extra = ([own] if own not in names else []) + ([v] if v in (all | map(attribute='name') | list) and v not in names else []) %}
           {{ (names + extra) | sort }}
-        select_option:
+        select_option: &sl_ws_select_option
           - event: sl_windows_set
             event_data:
               key: window_scene
               room: "{{ states('input_select.sl_room_selector') }}"
-              window: "{{ states('select.sl_win_window') }}"
+              window: >-
+                {% set w = (((state_attr('sensor.sl_windows', 'data') or {}).get('windows') or []) + [''] * 8)[(this.entity_id or '_1').split('_') | last | int(1) - 1] %}
+                {{ w }}
               value: >-
                 {% set room = states('input_select.sl_room_selector') %}
-                {% set w = states('select.sl_win_window') %}
-                {% set own = (state_attr('sensor.sl_scenes', 'scenes') or []) | selectattr('window', 'defined') | selectattr('window', 'eq', w) | selectattr('room', 'eq', room) | map(attribute='name') | first | default(room ~ ' ' ~ (w | title)) %}
+                {% set w = (((state_attr('sensor.sl_windows', 'data') or {}).get('windows') or []) + [''] * 8)[(this.entity_id or '_1').split('_') | last | int(1) - 1] %}
+                {% set all = state_attr('sensor.sl_scenes', 'scenes') or [] %}
+                {% set own = all | selectattr('window', 'defined') | selectattr('window', 'eq', w) | selectattr('room', 'eq', room) | map(attribute='name') | first | default(room ~ ' ' ~ (w | title)) %}
                 {{ '' if option == own else option }}
+      - name: *sl_ws_name
+        unique_id: sl_window_scene_2
+        default_entity_id: select.sl_window_scene_2
+        icon: *sl_ws_icon
+        availability: *sl_ws_availability
+        state: *sl_ws_state
+        options: *sl_ws_options
+        select_option: *sl_ws_select_option
+      - name: *sl_ws_name
+        unique_id: sl_window_scene_3
+        default_entity_id: select.sl_window_scene_3
+        icon: *sl_ws_icon
+        availability: *sl_ws_availability
+        state: *sl_ws_state
+        options: *sl_ws_options
+        select_option: *sl_ws_select_option
+      - name: *sl_ws_name
+        unique_id: sl_window_scene_4
+        default_entity_id: select.sl_window_scene_4
+        icon: *sl_ws_icon
+        availability: *sl_ws_availability
+        state: *sl_ws_state
+        options: *sl_ws_options
+        select_option: *sl_ws_select_option
+      - name: *sl_ws_name
+        unique_id: sl_window_scene_5
+        default_entity_id: select.sl_window_scene_5
+        icon: *sl_ws_icon
+        availability: *sl_ws_availability
+        state: *sl_ws_state
+        options: *sl_ws_options
+        select_option: *sl_ws_select_option
+      - name: *sl_ws_name
+        unique_id: sl_window_scene_6
+        default_entity_id: select.sl_window_scene_6
+        icon: *sl_ws_icon
+        availability: *sl_ws_availability
+        state: *sl_ws_state
+        options: *sl_ws_options
+        select_option: *sl_ws_select_option
+      - name: *sl_ws_name
+        unique_id: sl_window_scene_7
+        default_entity_id: select.sl_window_scene_7
+        icon: *sl_ws_icon
+        availability: *sl_ws_availability
+        state: *sl_ws_state
+        options: *sl_ws_options
+        select_option: *sl_ws_select_option
+      - name: *sl_ws_name
+        unique_id: sl_window_scene_8
+        default_entity_id: select.sl_window_scene_8
+        icon: *sl_ws_icon
+        availability: *sl_ws_availability
+        state: *sl_ws_state
+        options: *sl_ws_options
+        select_option: *sl_ws_select_option
       # The Simple scene of the room of input_select.sl_room_selector (WO-0509
       # decision 6). The own Simple scene '<Room> Simple' is stored as ''.
       - name: "SL: Simple Scene"
