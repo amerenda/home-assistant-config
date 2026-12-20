@@ -64,6 +64,13 @@ lovelace:
       icon: mdi:lightbulb-auto
       show_in_sidebar: true
       filename: git/current/dashboards/views/smart_lighting.yaml
+    # WO-0557: the new Smart Lighting layout, for the test before the swap (decision 11).
+    smart-lighting-v2:
+      mode: yaml
+      title: Smart Lighting (new)
+      icon: mdi:lightbulb-auto-outline
+      show_in_sidebar: true
+      filename: git/current/dashboards/views/smart_lighting_v2.yaml
     home-away-dashboard:
       mode: yaml
       title: Home & Away

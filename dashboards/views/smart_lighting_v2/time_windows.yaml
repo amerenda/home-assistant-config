@@ -1,0 +1,77 @@
+# Time Windows tab of the Smart Lighting (new) dashboard (WO-0557).
+# Included by dashboards/views/smart_lighting_v2.yaml. Layout rules: skill ha-dashboards.
+# Generated from the WO-0557 layout. Each tab: selector section first, one section for each
+# topic (heading first), README section last (D5, D7). Sliders: Bubble Card only (D6).
+# Time windows: the scene of each window and the Simple scene of the room
+# (select.sl_window_scene_<n>), and the schedule (sensor.sl_windows).
+title: Time Windows
+path: time-windows
+icon: mdi:theme-light-dark
+type: sections
+max_columns: 3
+theme: dean
+sections:
+  - type: grid
+    cards:
+      - {type: heading, heading: Room, heading_style: title, icon: 'mdi:floor-plan'}
+      - {type: tile, entity: input_select.sl_room_selector, name: Room, icon: 'mdi:floor-plan', features: [{type: select-options}], grid_options: {columns: 12}}
+      - {type: markdown, content: Select a room., grid_options: {columns: 12}, visibility: [{condition: state, entity: input_select.sl_room_selector, state: All Rooms}]}
+  - type: grid
+    visibility: [{condition: state, entity: input_select.sl_room_selector, state_not: All Rooms}]
+    cards:
+      - {type: heading, heading: Time of day scenes, heading_style: title, icon: 'mdi:theme-light-dark'}
+      - {type: tile, entity: select.sl_window_scene_1, features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: select.sl_window_scene_1, state_not: unavailable}]}
+      - {type: tile, entity: select.sl_window_scene_2, features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: select.sl_window_scene_2, state_not: unavailable}]}
+      - {type: tile, entity: select.sl_window_scene_3, features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: select.sl_window_scene_3, state_not: unavailable}]}
+      - {type: tile, entity: select.sl_window_scene_4, features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: select.sl_window_scene_4, state_not: unavailable}]}
+      - {type: tile, entity: select.sl_window_scene_5, features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: select.sl_window_scene_5, state_not: unavailable}]}
+      - {type: tile, entity: select.sl_window_scene_6, features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: select.sl_window_scene_6, state_not: unavailable}]}
+      - {type: tile, entity: select.sl_window_scene_7, features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: select.sl_window_scene_7, state_not: unavailable}]}
+      - {type: tile, entity: select.sl_window_scene_8, features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: select.sl_window_scene_8, state_not: unavailable}]}
+      - {type: tile, entity: select.sl_simple_scene, name: Simple scene, features: [{type: select-options}], grid_options: {columns: 12}}
+  - type: grid
+    cards:
+      - {type: heading, heading: Schedule, heading_style: title, icon: 'mdi:clock-outline'}
+      - type: markdown
+        content: |
+          {% set win = state_attr('sensor.sl_windows', 'data') or {} %}
+          {% set ws = win.get('windows') or [] %}
+          {% macro start(s) %}{% set o = s.offset_min | int(0) if s is mapping else 0 %}{{ s if s is string else ((s.sun | title) ~ ((' ' ~ ('+' if o > 0 else '') ~ o ~ ' min') if o else '')) }}{% endmacro %}
+          | Profile | {{ ws | map('title') | join(' | ') }} |
+          |---|{% for w in ws %}---|{% endfor %}
+          {% for p, starts in (win.get('profiles') or {}).items() -%}
+          | **{{ p }}** | {% for w in ws %}{{ start(starts.get(w, '')) }} | {% endfor %}
+          {% endfor %}
+          **Days**: {% for d, p in (win.get('day_assignments') or {}).items() %}{{ d[:3] | title }} {{ p }}{{ ', ' if not loop.last }}{% endfor %}
+          {% set dt = win.get('date_assignments') or {} %}{% if dt %}
+          **Dates**: {% for d, p in dt.items() %}{{ d }} {{ p }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}
+        grid_options: {columns: 12}
+      - {type: tile, entity: input_boolean.sl_show_schedule, name: Edit Schedule, tap_action: {action: toggle}, icon: 'mdi:clock-edit-outline', grid_options: {columns: 6}}
+      - {type: heading, heading: Window start, heading_style: subtitle, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: 'on'}]}
+      - {type: tile, entity: select.sl_win_profile, name: Profile, features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: 'on'}]}
+      - {type: tile, entity: select.sl_win_window, name: Window, features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: 'on'}]}
+      - {type: tile, entity: input_select.sl_win_start_type, name: Start, features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: 'on'}]}
+      - {type: tile, entity: input_datetime.sl_win_start_time, name: Time, grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: 'on'}]}
+      - {type: tile, entity: input_number.sl_win_start_offset, name: Offset (min), features: [{type: numeric-input, style: buttons}], grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: 'on'}]}
+      - {type: tile, entity: script.sl_windows_save_start, name: Save the start, icon: 'mdi:content-save', hide_state: true, tap_action: {action: perform-action, perform_action: script.sl_windows_save_start}, icon_tap_action: {action: none}, grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: 'on'}]}
+      - {type: heading, heading: Windows, heading_style: subtitle, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: 'on'}]}
+      - {type: tile, entity: input_text.sl_win_new_window, name: New window name, grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: 'on'}]}
+      - {type: tile, entity: script.sl_windows_add_window, name: Add the window, icon: 'mdi:plus', hide_state: true, tap_action: {action: perform-action, perform_action: script.sl_windows_add_window}, icon_tap_action: {action: none}, grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: 'on'}]}
+      - {type: tile, entity: script.sl_windows_remove_window, name: Remove the selected window, icon: 'mdi:delete', hide_state: true, tap_action: {action: perform-action, perform_action: script.sl_windows_remove_window, confirmation: {text: 'Remove the selected window from each profile?'}}, icon_tap_action: {action: none}, grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: 'on'}]}
+      - {type: heading, heading: Day profiles, heading_style: subtitle, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: 'on'}]}
+      - {type: tile, entity: input_select.sl_win_day, name: Day, features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: 'on'}]}
+      - {type: tile, entity: select.sl_win_day_profile, name: Profile of the day, features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: 'on'}]}
+      - {type: heading, heading: Date overrides, heading_style: subtitle, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: 'on'}]}
+      - {type: tile, entity: input_datetime.sl_win_date, name: Date, grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: 'on'}]}
+      - {type: tile, entity: script.sl_windows_date_set, name: Use the selected profile, icon: 'mdi:calendar-check', hide_state: true, tap_action: {action: perform-action, perform_action: script.sl_windows_date_set}, icon_tap_action: {action: none}, grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: 'on'}]}
+      - {type: tile, entity: script.sl_windows_date_remove, name: Remove the date, icon: 'mdi:calendar-remove', hide_state: true, tap_action: {action: perform-action, perform_action: script.sl_windows_date_remove}, icon_tap_action: {action: none}, grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_show_schedule, state: 'on'}]}
+  - type: grid
+    cards:
+      - {type: heading, heading: README, heading_style: title, icon: 'mdi:book-open-variant'}
+      - type: markdown
+        content: |
+          **Time Windows**: a group comes on at the scene of the current window.
+          **Simple Mode**: a group comes on at the Simple scene of its room.
+          A window scene cannot hold a bulb OFF in a group with Time Windows.
+        grid_options: {columns: 12}
+      - {type: markdown, content: '**Schedule:** Edit Schedule shows the editors. Window start: select the profile and the window, set the start, then Save the start. Windows: add a window with a name, or remove the selected window. Day profiles: the profile of each day. Date overrides: a profile for one date.', grid_options: {columns: 12}}

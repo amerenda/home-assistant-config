@@ -26,3 +26,7 @@ sl_show_save_scene:
 sl_show_lights_save:
   name: "SL: Show Save to Scene (Lights tab)"
   icon: mdi:content-save-outline
+# Effects button of the Lights tab (WO-0557): shows the effect controls of each bulb.
+sl_show_lights_effects:
+  name: "SL: Show Effects (Lights tab)"
+  icon: mdi:auto-fix

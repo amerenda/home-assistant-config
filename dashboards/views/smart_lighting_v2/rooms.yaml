@@ -1,0 +1,87 @@
+# Rooms tab of the Smart Lighting (new) dashboard (WO-0557).
+# Included by dashboards/views/smart_lighting_v2.yaml. Layout rules: skill ha-dashboards.
+# Generated from the WO-0557 layout. Each tab: selector section first, one section for each
+# topic (heading first), README section last (D5, D7). Sliders: Bubble Card only (D6).
+# Room settings: transitions, hold, light groups and their modes, scene change fade.
+# Locked (input_boolean.sl_switch_settings_locked): the light group editors hide (D3).
+title: Rooms
+path: rooms
+icon: mdi:home-lightbulb
+type: sections
+max_columns: 3
+theme: dean
+sections:
+  - type: grid
+    cards:
+      - {type: heading, heading: Room, heading_style: title, icon: 'mdi:floor-plan'}
+      - {type: tile, entity: input_select.sl_room_selector, name: Room, icon: 'mdi:floor-plan', features: [{type: select-options}], grid_options: {columns: 12}}
+      - {type: markdown, content: Select a room., grid_options: {columns: 12}, visibility: [{condition: state, entity: input_select.sl_room_selector, state: All Rooms}]}
+      - {type: markdown, content: '**Locked.** Unlock on the Global tab.', grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'on'}]}
+  - type: grid
+    visibility: [{condition: state, entity: input_select.sl_room_selector, state_not: All Rooms}]
+    cards:
+      - {type: heading, heading: Room settings, heading_style: title, icon: 'mdi:home-lightbulb'}
+      - {type: tile, entity: input_boolean.sl_living_room_auto_transition, name: Auto Transition, tap_action: {action: toggle}, visibility: [{condition: state, entity: input_select.sl_room_selector, state: Living Room}], grid_options: {columns: 6}}
+      - {type: tile, entity: input_boolean.sl_living_room_hold_changed, name: Hold if window scene changes, tap_action: {action: toggle}, visibility: [{condition: state, entity: input_select.sl_room_selector, state: Living Room}], grid_options: {columns: 6}}
+      - {type: tile, entity: input_boolean.sl_living_room_smooth_transition, name: Smooth Transition, tap_action: {action: toggle}, visibility: [{condition: state, entity: input_select.sl_room_selector, state: Living Room}], grid_options: {columns: 6}}
+      - {type: tile, entity: input_number.sl_living_room_smooth_transition_duration, name: Transition Duration (min), features: [{type: numeric-input, style: buttons}], visibility: [{condition: state, entity: input_select.sl_room_selector, state: Living Room}], grid_options: {columns: 6}}
+      - {type: tile, entity: input_boolean.sl_bedroom_auto_transition, name: Auto Transition, tap_action: {action: toggle}, visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bedroom}], grid_options: {columns: 6}}
+      - {type: tile, entity: input_boolean.sl_bedroom_hold_changed, name: Hold if window scene changes, tap_action: {action: toggle}, visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bedroom}], grid_options: {columns: 6}}
+      - {type: tile, entity: input_boolean.sl_bedroom_smooth_transition, name: Smooth Transition, tap_action: {action: toggle}, visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bedroom}], grid_options: {columns: 6}}
+      - {type: tile, entity: input_number.sl_bedroom_smooth_transition_duration, name: Transition Duration (min), features: [{type: numeric-input, style: buttons}], visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bedroom}], grid_options: {columns: 6}}
+      - {type: tile, entity: input_boolean.sl_bathroom_auto_transition, name: Auto Transition, tap_action: {action: toggle}, visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bathroom}], grid_options: {columns: 6}}
+      - {type: tile, entity: input_boolean.sl_bathroom_hold_changed, name: Hold if window scene changes, tap_action: {action: toggle}, visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bathroom}], grid_options: {columns: 6}}
+      - {type: tile, entity: input_boolean.sl_bathroom_smooth_transition, name: Smooth Transition, tap_action: {action: toggle}, visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bathroom}], grid_options: {columns: 6}}
+      - {type: tile, entity: input_number.sl_bathroom_smooth_transition_duration, name: Transition Duration (min), features: [{type: numeric-input, style: buttons}], visibility: [{condition: state, entity: input_select.sl_room_selector, state: Bathroom}], grid_options: {columns: 6}}
+      - {type: tile, entity: input_boolean.sl_kitchen_auto_transition, name: Auto Transition, tap_action: {action: toggle}, visibility: [{condition: state, entity: input_select.sl_room_selector, state: Kitchen}], grid_options: {columns: 6}}
+      - {type: tile, entity: input_boolean.sl_kitchen_hold_changed, name: Hold if window scene changes, tap_action: {action: toggle}, visibility: [{condition: state, entity: input_select.sl_room_selector, state: Kitchen}], grid_options: {columns: 6}}
+      - {type: tile, entity: input_boolean.sl_kitchen_smooth_transition, name: Smooth Transition, tap_action: {action: toggle}, visibility: [{condition: state, entity: input_select.sl_room_selector, state: Kitchen}], grid_options: {columns: 6}}
+      - {type: tile, entity: input_number.sl_kitchen_smooth_transition_duration, name: Transition Duration (min), features: [{type: numeric-input, style: buttons}], visibility: [{condition: state, entity: input_select.sl_room_selector, state: Kitchen}], grid_options: {columns: 6}}
+      - {type: tile, entity: input_boolean.sl_hallway_auto_transition, name: Auto Transition, tap_action: {action: toggle}, visibility: [{condition: state, entity: input_select.sl_room_selector, state: Hallway}], grid_options: {columns: 6}}
+      - {type: tile, entity: input_boolean.sl_hallway_hold_changed, name: Hold if window scene changes, tap_action: {action: toggle}, visibility: [{condition: state, entity: input_select.sl_room_selector, state: Hallway}], grid_options: {columns: 6}}
+      - {type: tile, entity: input_boolean.sl_hallway_smooth_transition, name: Smooth Transition, tap_action: {action: toggle}, visibility: [{condition: state, entity: input_select.sl_room_selector, state: Hallway}], grid_options: {columns: 6}}
+      - {type: tile, entity: input_number.sl_hallway_smooth_transition_duration, name: Transition Duration (min), features: [{type: numeric-input, style: buttons}], visibility: [{condition: state, entity: input_select.sl_room_selector, state: Hallway}], grid_options: {columns: 6}}
+  - type: grid
+    visibility: [{condition: state, entity: input_select.sl_room_selector, state_not: All Rooms}]
+    cards:
+      - {type: heading, heading: Light groups, heading_style: title, icon: 'mdi:lightbulb-group'}
+      - type: markdown
+        content: |
+          {% set r = (state_attr('sensor.sl_light_groups', 'rooms') or {}).get(states('input_select.sl_room_selector'), {}) %}
+          {% set modes = r.get('modes') or {} %}
+          {% set names = {'time_windows': 'Time Windows', 'simple': 'Simple Mode', 'last_state': 'Last State'} %}
+          | Group | Bulbs | Mode |
+          |---|---|---|
+          {% for g, bulbs in (r.get('groups') or {}).items() -%}
+          | **{{ g }}** | {{ bulbs | join(', ') if bulbs else '(no bulbs)' }} | {{ names.get(modes.get(g, 'time_windows'), 'Time Windows') }} |
+          {% endfor %}
+
+          Scene change fade: **{{ r.get('scene_fade_s', 1) }} s**
+        grid_options: {columns: 12}
+      - {type: tile, entity: select.sl_light_group, name: Group, features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: select.sl_light_group_mode, name: Mode of the group, features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: script.sl_light_group_remove, name: Remove the group, icon: 'mdi:delete', hide_state: true, tap_action: {action: perform-action, perform_action: script.sl_light_group_remove, confirmation: {text: 'Remove the selected group? Only an empty group that no switch controls can be removed.'}}, icon_tap_action: {action: none}, grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: select.sl_light_group_bulb, name: Bulb, features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: select.sl_light_group_bulb_group, name: Group of the bulb, features: [{type: select-options}], grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: input_text.sl_light_group_new, name: New group name, icon: 'mdi:form-textbox', grid_options: {columns: 12}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: script.sl_light_group_add, name: Add the group, icon: 'mdi:plus', hide_state: true, tap_action: {action: perform-action, perform_action: script.sl_light_group_add}, icon_tap_action: {action: none}, grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+      - {type: tile, entity: number.sl_room_scene_fade, name: Scene change fade (s), features: [{type: numeric-input, style: buttons}], grid_options: {columns: 6}, visibility: [{condition: state, entity: input_boolean.sl_switch_settings_locked, state: 'off'}]}
+  - type: grid
+    cards:
+      - {type: heading, heading: README, heading_style: title, icon: 'mdi:book-open-variant'}
+      - type: markdown
+        content: |
+          **Auto Transition:** at a window change, the bulbs that are on (groups in Time Windows) change to the new window scene. Not while a named scene is active.
+          **Smooth Transition:** that change fades over the Transition Duration. Off: the change is immediate.
+          **Hold if window scene changes:** a bulb that you changed by hand keeps its values at a window change. Only with Auto Transition on and Simple Mode off.
+        grid_options: {columns: 12}
+      - type: markdown
+        content: |
+          Each bulb is in one group. **fixtures** is in each room. A switch controls its **Target**: all groups of the room, or one group.
+          Scenes, window scenes and Cycle Scenes always use the full room.
+          **Scene change fade**: Cycle Scenes and Scene buttons of a switch in this room fade over this time. 0 = instant.
+          **Time Windows**: Sets time windows.
+          **Simple Mode**: Always the same scene.
+          **Last State**: Remembers previous state.
+          Group names: lower case letters, digits and "_".
+        grid_options: {columns: 12}

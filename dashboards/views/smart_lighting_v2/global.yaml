@@ -1,0 +1,33 @@
+# Global tab of the Smart Lighting (new) dashboard (WO-0557).
+# Included by dashboards/views/smart_lighting_v2.yaml. Layout rules: skill ha-dashboards.
+# Generated from the WO-0557 layout. Each tab: selector section first, one section for each
+# topic (heading first), README section last (D5, D7). Sliders: Bubble Card only (D6).
+# Global settings: Global Simple Mode, Smart Lighting on/off, Lock settings,
+# the effect list of the button actions.
+title: Global
+path: global
+icon: mdi:earth
+type: sections
+max_columns: 3
+theme: dean
+sections:
+  - type: grid
+    cards:
+      - {type: heading, heading: Global, heading_style: title, icon: 'mdi:earth'}
+      - {type: tile, entity: input_boolean.sl_simple_mode, name: Global Simple Mode, tap_action: {action: toggle}, grid_options: {columns: 6}}
+      - {type: tile, entity: input_boolean.sl_enabled, name: Smart Lighting, tap_action: {action: toggle}, grid_options: {columns: 6}}
+      - {type: tile, entity: input_boolean.sl_switch_settings_locked, name: Lock settings, icon: 'mdi:lock', tap_action: {action: toggle}, grid_options: {columns: 6}}
+  - type: grid
+    cards:
+      - {type: heading, heading: Button effects, heading_style: title, icon: 'mdi:auto-fix'}
+      - {type: tile, entity: input_text.sl_effect_cycle, name: Effects (comma list; empty = all), grid_options: {columns: 12}}
+  - type: grid
+    cards:
+      - {type: heading, heading: README, heading_style: title, icon: 'mdi:book-open-variant'}
+      - type: markdown
+        content: |
+          **Global Simple Mode**: Every group uses its Simple scene
+          **Smart Lighting**: Off: lights come on as they were
+        grid_options: {columns: 12}
+      - {type: markdown, content: '**Lock settings:** on = the Rooms and switch tabs show their values and no editors. Scenes stay unlocked.', grid_options: {columns: 12}}
+      - {type: markdown, content: 'The effects of the button actions **Cycle Effects** and **Effect: <name>** (each switch tab), in this order. Names: candle, fireplace, colorloop, sunset, sunrise, sparkle, opal, glisten, underwater, cosmos, sunbeam, enchant, breathe. Empty: all 13. An unknown name is skipped. A bulb skips an effect that it cannot run (fireplace and colorloop: color bulbs only).', grid_options: {columns: 12}}

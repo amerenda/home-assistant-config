@@ -1,0 +1,12 @@
+# Smart Lighting (new) dashboard (WO-0557). One file for each tab (skill ha-dashboards).
+title: Smart Lighting (new)
+views:
+  - !include smart_lighting_v2/lights.yaml
+  - !include smart_lighting_v2/scenes.yaml
+  - !include smart_lighting_v2/time_windows.yaml
+  - !include smart_lighting_v2/rooms.yaml
+  - !include smart_lighting_v2/global.yaml
+  - !include smart_lighting_v2/hue_dimmer_switches.yaml
+  - !include smart_lighting_v2/hue_tap_dials.yaml
+  - !include smart_lighting_v2/inovelli_switches.yaml
+  - !include smart_lighting_v2/status.yaml
