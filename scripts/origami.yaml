@@ -1,0 +1,62 @@
+# WO-0586: scripts for the Origami dashboards (A, B, C - Dean, Origami Lab).
+
+# Origami room/thermostat-step.yaml (github.com/hazymorning/origami V3.1): the - and +
+# keys of an AC card move the target by a step, within the range of the thermostat.
+origami_thermostat_step:
+  alias: "Origami: thermostat step"
+  description: Moves the target temperature of a thermostat up or down, within its range.
+  mode: queued
+  fields:
+    thermostat:
+      description: The thermostat
+      example: climate.151732605151026_climate
+      selector:
+        entity:
+          domain: climate
+    step:
+      description: How far, in degrees
+      example: -0.5
+  sequence:
+    - condition: template
+      value_template: "{{ state_attr(thermostat, 'temperature') is number }}"
+    - action: climate.set_temperature
+      target:
+        entity_id: "{{ thermostat }}"
+      data:
+        temperature: >
+          {% set t = state_attr(thermostat, 'temperature') + step | float(0) %}
+          {{ [[t, state_attr(thermostat, 'min_temp') | float(t)] | max, state_attr(thermostat, 'max_temp') | float(t)] | min }}
+
+# The window keys of a room. Finds the scene of the window for the room with the
+# same rule as the Dean dashboard window buttons (dashboards/streamline-card,
+# sl_window_buttons): the window slot of sensor.sl_windows, else the own window
+# scene of the room. Then it applies the scene with script.sl_scene_apply_name
+# (the one light path). No scene: nothing happens.
+origami_room_window:
+  alias: "Origami: apply the window scene of a room"
+  mode: queued
+  fields:
+    room:
+      description: "Room name (Living Room, Bedroom, Bathroom, Kitchen, Hallway)"
+      required: true
+      selector:
+        text:
+    window:
+      description: "Time window: morning, day, evening, night"
+      required: true
+      selector:
+        text:
+  sequence:
+    - variables:
+        scene_name: >-
+          {%- set data = state_attr('sensor.sl_windows', 'data') or {} -%}
+          {%- set scenes = state_attr('sensor.sl_scenes', 'scenes') or [] -%}
+          {%- set slot = ((data.get('window_scenes') or {}).get(room) or {}).get(window, '') -%}
+          {%- set named = scenes | selectattr('name', 'eq', slot) | list if slot else [] -%}
+          {%- set own = scenes | selectattr('room', 'eq', room) | selectattr('window', 'defined') | selectattr('window', 'eq', window) | list -%}
+          {{ named[0].name if named else (own[0].name if own else '') }}
+    - condition: template
+      value_template: "{{ scene_name != '' }}"
+    - action: script.sl_scene_apply_name
+      data:
+        name: "{{ scene_name }}"

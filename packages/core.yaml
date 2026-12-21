@@ -157,3 +157,7 @@ shell_command:
   # from real files in /config/www, so copy the file from git (at HA start and
   # after each git-sync). cp then mv: a browser never reads a half-written file.
   dean_streamline_templates_copy: 'mkdir -p /config/www/streamline-card && cp /config/git/current/dashboards/streamline-card/streamline_templates.yaml /config/www/streamline-card/streamline_templates.yaml.tmp && mv /config/www/streamline-card/streamline_templates.yaml.tmp /config/www/streamline-card/streamline_templates.yaml'
+  # WO-0586: the Origami dashboards (A, B, C - Dean, Origami Lab, Origami Menu) and the
+  # Bubble Card modules file come from the generator in git (dashboards/origami/generator).
+  # The dean-tofu init container puts the pinned Origami source in /config/origami-src.
+  dean_origami_generate: 'cd /config/git/current/dashboards/origami/generator && ORIGAMI_SRC=/config/origami-src python3 -B generate.py /config/origami /config/www/bubble/bubble-modules.yaml'

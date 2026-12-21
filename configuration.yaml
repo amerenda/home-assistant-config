@@ -11,6 +11,10 @@ homeassistant:
 
 frontend:
   themes: !include_dir_merge_named git/current/themes
+  # WO-0586: Origami Header card (origami_header). It must load as an extra module, not
+  # as a dashboard resource. The dean-tofu init container installs the file.
+  extra_module_url:
+    - /local/origami-header.js?v=0.4.3
 
 # UI-managed files stay on the PVC (not in git)
 automation: !include automations.yaml
@@ -58,6 +62,38 @@ lovelace:
       icon: mdi:cat
       show_in_sidebar: true
       filename: git/current/dashboards/views/uni.yaml
+    # WO-0586: Origami dashboards. shell_command.dean_origami_generate writes them to /config/origami
+    # (HA start, git-sync) from dashboards/origami/generator. Sample codes: /config/origami/CODES.md.
+    origami-a:
+      mode: yaml
+      title: A - Dean
+      icon: mdi:alpha-a-box-outline
+      show_in_sidebar: true
+      filename: origami/origami_a.yaml
+    origami-b:
+      mode: yaml
+      title: B - Dean
+      icon: mdi:alpha-b-box-outline
+      show_in_sidebar: true
+      filename: origami/origami_b.yaml
+    origami-c:
+      mode: yaml
+      title: C - Dean
+      icon: mdi:alpha-c-box-outline
+      show_in_sidebar: true
+      filename: origami/origami_c.yaml
+    origami-lab:
+      mode: yaml
+      title: Origami Lab
+      icon: mdi:flask-outline
+      show_in_sidebar: true
+      filename: origami/origami_lab.yaml
+    origami-menu:
+      mode: yaml
+      title: Origami Menu
+      icon: mdi:menu-open
+      show_in_sidebar: true
+      filename: origami/origami_menu.yaml
     smart-lighting-dashboard:
       mode: yaml
       title: Smart Lighting

@@ -6,7 +6,7 @@ description: >
   k3s/apps/prod/home-assistant). Reload all YAML so that new helpers, scripts
   and automations load without a restart. reload_all checks the config first.
   Then copy the streamline-card templates of the Dean dashboard to /config/www
-  (WO-0554).
+  (WO-0554), write the Origami dashboards and reload the themes (WO-0586).
 mode: single
 trigger:
   - platform: webhook
@@ -19,4 +19,9 @@ action:
   # WO-0554: the Dean dashboard room lists read this file from /local. After
   # reload_all, so that a new or changed shell_command is loaded first.
   - service: shell_command.dean_streamline_templates_copy
+    continue_on_error: true
+  # WO-0586: the Origami dashboards and modules (generator), and the themes (themes/ changes)
+  - service: shell_command.dean_origami_generate
+    continue_on_error: true
+  - service: frontend.reload_themes
     continue_on_error: true
