@@ -13,6 +13,7 @@ out, mods = pathlib.Path(sys.argv[1]), sys.argv[2]
 base.modules(mods)
 tmp = out.with_name(out.name + '.new')
 shutil.rmtree(tmp, ignore_errors=True)
+dashboards.WWW = pathlib.Path(mods).parent.parent
 dashboards.main(tmp)
 old = out.with_name(out.name + '.old')
 shutil.rmtree(old, ignore_errors=True)
