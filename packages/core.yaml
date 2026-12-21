@@ -152,3 +152,8 @@ rest_command:
 shell_command:
   cleanup_old_photos: 'find /config/www/pets -name "*.jpg" -mtime +30 -delete && find /config/www/intruders -name "*.jpg" -mtime +30 -delete'
   subway_status_update: 'sh /config/git/current/scripts_shell/subway_status.sh'
+  # WO-0554: the Dean dashboard room lists (streamline-card) load their templates
+  # from /local/streamline-card/streamline_templates.yaml. HA serves /local only
+  # from real files in /config/www, so copy the file from git (at HA start and
+  # after each git-sync). cp then mv: a browser never reads a half-written file.
+  dean_streamline_templates_copy: 'mkdir -p /config/www/streamline-card && cp /config/git/current/dashboards/streamline-card/streamline_templates.yaml /config/www/streamline-card/streamline_templates.yaml.tmp && mv /config/www/streamline-card/streamline_templates.yaml.tmp /config/www/streamline-card/streamline_templates.yaml'
