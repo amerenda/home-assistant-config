@@ -9,6 +9,31 @@ import os, pathlib, sys, yaml
 UP = pathlib.Path(os.environ['ORIGAMI_SRC'])
 
 
+SKINS = [
+    # E-ink: black on white, no shadows, no tints (TRMNL, Kindle)
+    ('Origami Ink', 'light', {'background-color': '#FFFFFF', 'dashboard-background': '#FFFFFF', 'popup-background': '#FFFFFF',
+                              'primary-text-color': '#000000', 'secondary-text-color': '#3A3A3A', 'fill-base': '#000000', 'fill-contrast': '6%',
+                              'icon-color': '#000000', 'disabled-text-color': '#8A8A8A', 'primary-color': '#000000', 'accent-color': '#000000',
+                              'amber-color': '#000000', 'orange-color': '#000000', 'red-color': '#000000', 'green-color': '#000000', 'blue-color': '#000000',
+                              'tint-strength': '0%', 'fill-strength': '18%', 'shadow-edge': '0 0 0 1.5px #000000', 'card-shadow': 'var(--shadow-edge)',
+                              'chip-shadow': 'var(--shadow-edge)', 'shadow-elevated': 'var(--shadow-edge)', 'shadow-sheet': 'var(--shadow-edge)',
+                              'navbar-shadow': 'none', 'border-contrast': '100%'}),
+    # Phosphor: green on black, like a Pip-Boy or an old terminal
+    ('Origami Phosphor', 'dark', {'background-color': '#030703', 'dashboard-background': '#030703', 'ha-card-background': '#081208', 'popup-background': '#030703',
+                                  'primary-text-color': '#57FF7A', 'secondary-text-color': '#3DBF5A', 'fill-base': '#57FF7A', 'fill-contrast': '7%',
+                                  'icon-color': '#57FF7A', 'disabled-text-color': '#1F6B30', 'primary-color': '#57FF7A', 'accent-color': '#57FF7A',
+                                  'amber-color': '#B6FF8A', 'orange-color': '#B6FF8A', 'red-color': '#FF5F57', 'green-color': '#57FF7A', 'blue-color': '#57FFD0',
+                                  'cyan-color': '#57FFD0', 'tint-strength': '10%', 'shadow-edge': '0 0 0 1px #1F6B30', 'card-shadow': 'var(--shadow-edge), 0 0 12px rgba(87, 255, 122, 0.08)',
+                                  'chip-shadow': 'var(--shadow-edge)'}),
+    # Nothing: black and white, one red accent
+    ('Origami Nothing', 'dark', {'background-color': '#000000', 'dashboard-background': '#000000', 'ha-card-background': '#111111', 'popup-background': '#000000',
+                                 'primary-text-color': '#FFFFFF', 'secondary-text-color': '#9A9A9A', 'fill-base': '#FFFFFF', 'fill-contrast': '6%',
+                                 'icon-color': '#FFFFFF', 'disabled-text-color': '#555555', 'primary-color': '#D71921', 'accent-color': '#D71921',
+                                 'amber-color': '#FFFFFF', 'orange-color': '#D71921', 'red-color': '#D71921', 'green-color': '#FFFFFF', 'blue-color': '#FFFFFF',
+                                 'tint-strength': '8%', 'card-shadow': '0 0 0 1px #262626', 'chip-shadow': '0 0 0 1px #333333'}),
+]
+
+
 def theme(path):
     """Three themes from the upstream file. YAML anchors keep each value once:
     the light and dark values of "Origami" also make "Origami Light" and "Origami Dark"."""
@@ -25,6 +50,11 @@ def theme(path):
             '    dark: &origami_dark\n' + ind(modes['dark'], 6) +
             'Origami Light:\n  <<: [*origami_base, *origami_light]\n'
             'Origami Dark:\n  <<: [*origami_base, *origami_dark]\n')
+    # WO-0587 skins: color sets with the keys of one mode, so a merge key never overrides a value
+    for name, mode, over in SKINS:
+        skin = {**modes[mode], **over}
+        assert set(skin) == set(modes[mode])
+        text += f'{name}:\n  <<: *origami_base\n' + ind(skin, 2)
     got = yaml.safe_load(text)
     assert got['Origami'] == {**t, 'modes': modes}
     assert got['Origami Light'] == {**t, **modes['light']} and got['Origami Dark'] == {**t, **modes['dark']}
