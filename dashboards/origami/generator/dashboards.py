@@ -311,13 +311,16 @@ def dean_home(letter, mode, room_tap, base, color_screen=False):
     return secs, C
 
 
-def write_dashboard(name, title, views):
+def write_dashboard(name, title, views, hide_codes=None):
+    """hide_codes: a code letter whose labels do not show ("C3 · Lights" shows as "Lights")."""
     OUT.mkdir(parents=True, exist_ok=True)
     head = (f'# WO-0586: {title}. Origami (github.com/hazymorning/origami V3.1) on Bubble Card.\n'
             '# Generated at HA start and after each git-sync by dashboards/origami/generator (git). Do not edit.\n'
             '# Each light control calls an SL script (skill home-assistant: one light path).\n')
     text = yaml.dump({'title': title, 'views': views}, Dumper=NoAlias, sort_keys=False, allow_unicode=True, width=160)
     text = re.sub(r"'?INCLUDE:([a-z/_.]+)'?", r'!include \1', text)
+    if hide_codes:
+        text = re.sub(hide_codes + r'[0-9]+ · ', '', text)
     (OUT / f'{name}.yaml').write_text(head + text)
 
 
@@ -341,7 +344,10 @@ def dean(letter):
                 subviews.append({'title': f"{r['name']} ({label_})", 'path': f"{r['key'].replace('_', '-')}-{mode}", 'icon': r['icon'],
                                  'subview': True, 'back_path': f'{base}/{mode}', 'type': 'sections', 'max_columns': 3,
                                  'theme': theme, 'sections': secs2})
-    write_dashboard(f'origami_{letter.lower()}', f'{letter} - Dean', views + subviews)
+    # C is the live candidate (Alex, 2026-12-21): its cards show no codes
+    write_dashboard(f'origami_{letter.lower()}', f'{letter} - Dean', views + subviews, hide_codes='C' if letter == 'C' else None)
+    if letter == 'C':
+        CODES[:] = [c for c in CODES if not c[0].startswith('C')]
 
 
 # --- Origami Lab ----------------------------------------------------------------
