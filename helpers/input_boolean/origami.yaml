@@ -1,0 +1,5 @@
+# WO-0586: Origami dashboards. The chevron in the rooms header opens and closes
+# the climate table (A, B, C - Dean and the Origami Lab).
+origami_climate_table:
+  name: Origami - Climate table open
+  icon: mdi:table
