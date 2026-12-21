@@ -94,6 +94,13 @@ lovelace:
       icon: mdi:menu-open
       show_in_sidebar: true
       filename: origami/origami_menu.yaml
+    # WO-0605: Dean Demo (dashboards/origami/generator/demo.py)
+    dean-demo:
+      mode: yaml
+      title: Dean Demo
+      icon: mdi:home-variant-outline
+      show_in_sidebar: true
+      filename: origami/dean_demo.yaml
     smart-lighting-dashboard:
       mode: yaml
       title: Smart Lighting
