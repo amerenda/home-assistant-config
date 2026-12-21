@@ -777,6 +777,11 @@ strategy:
       home:
         hidden: true
 
+    # Header badges (WO-0574): no switch count. The wall switches are not
+    # used as switches. The other badges keep the defaults.
+    badges:
+      switch_count: false
+
     # View customizations
     views:
       # Customize default view
