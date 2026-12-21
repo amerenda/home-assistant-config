@@ -822,6 +822,9 @@ def main(out):
         dean(L)
     lab()
     menu_dashboard()
+    # WO-0605: the Dean Demo dashboard
+    import demo
+    demo.main(OUT)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / 'CODES.md').write_text('# WO-0586 sample codes\n\n| Code | Sample | Where |\n|---|---|---|\n' +
                                   '\n'.join(f'| {c} | {t} | {w} |' for c, t, w in CODES) + '\n')
