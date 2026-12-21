@@ -328,3 +328,216 @@ Origami Light:
   <<: [*origami_base, *origami_light]
 Origami Dark:
   <<: [*origami_base, *origami_dark]
+Origami Ink:
+  <<: *origami_base
+  border-contrast: 100%
+  background-color: '#FFFFFF'
+  dashboard-background: '#FFFFFF'
+  ha-card-background: '#FFFFFF'
+  popup-background: '#FFFFFF'
+  tile-chip-background: var(--ha-card-background)
+  primary-text-color: '#000000'
+  secondary-text-color: '#3A3A3A'
+  fill-base: '#000000'
+  fill-contrast: 6%
+  icon-color: '#000000'
+  disabled-text-color: '#8A8A8A'
+  primary-color: '#000000'
+  accent-color: '#000000'
+  dark-primary-color: '#4A5B63'
+  light-primary-color: '#BCC6CA'
+  amber-color: '#000000'
+  orange-color: '#000000'
+  deep-orange-color: '#AE6E55'
+  red-color: '#000000'
+  pink-color: '#A3747C'
+  purple-color: '#8C7185'
+  deep-purple-color: '#766481'
+  indigo-color: '#606883'
+  blue-color: '#000000'
+  light-blue-color: '#668A9F'
+  cyan-color: '#668F90'
+  teal-color: '#527B71'
+  green-color: '#000000'
+  light-green-color: '#7E8C6F'
+  lime-color: '#828A60'
+  yellow-color: '#98894A'
+  brown-color: '#725F4F'
+  light-grey-color: '#BFBDBA'
+  grey-color: '#94928E'
+  dark-grey-color: '#605D5A'
+  blue-grey-color: '#77828A'
+  tint-strength: 0%
+  fill-strength: 18%
+  shadow-tint: 60, 50, 40
+  shadow-edge: '0 0 0 1.5px #000000'
+  card-shadow: var(--shadow-edge)
+  chip-shadow: var(--shadow-edge)
+  card-shadow-color: rgba(var(--shadow-tint), 0.15)
+  shadow-elevated: var(--shadow-edge)
+  shadow-sheet: var(--shadow-edge)
+  navbar-shadow: none
+  app-header-edit-background-color: color-mix(in srgb, var(--popup-background) 90%, transparent)
+  scrollbar-thumb-color: rgb(210, 210, 205)
+  ha-color-fill-primary-loud-hover: 'color-mix(in srgb, var(--accent-color) 90%, #344046 10%)'
+  ha-color-fill-primary-loud-active: 'color-mix(in srgb, var(--accent-color) 80%, #344046 20%)'
+  mdc-dialog-scrim-color: rgba(0, 0, 0, 0.45)
+  rgb-secondary-text-color: 118, 115, 113
+  rgb-card-background-color: 255, 255, 255
+  rgb-error-color: 167, 80, 80
+  rgb-warning-color: 178, 124, 67
+  rgb-success-color: 117, 134, 113
+  rgb-info-color: 141, 163, 153
+  ha-color-primary-05: '#0A1610'
+  ha-color-primary-10: '#142820'
+  ha-color-primary-20: '#1E3D30'
+  ha-color-primary-30: '#2D5A48'
+  ha-color-primary-40: '#3E7560'
+  ha-color-primary-50: '#5A9480'
+  ha-color-primary-60: '#78AD9A'
+  ha-color-primary-70: '#8DA399'
+  ha-color-primary-80: '#B5CBC0'
+  ha-color-primary-90: '#D9E8E0'
+  ha-color-primary-95: '#ECF4EF'
+Origami Phosphor:
+  <<: *origami_base
+  border-contrast: 6%
+  background-color: '#030703'
+  dashboard-background: '#030703'
+  ha-card-background: '#081208'
+  popup-background: '#030703'
+  tile-chip-background: var(--fill-strong)
+  primary-text-color: '#57FF7A'
+  secondary-text-color: '#3DBF5A'
+  fill-base: '#57FF7A'
+  fill-contrast: 7%
+  icon-color: '#57FF7A'
+  disabled-text-color: '#1F6B30'
+  primary-color: '#57FF7A'
+  accent-color: '#57FF7A'
+  dark-primary-color: '#3D5C4C'
+  light-primary-color: var(--ha-card-background)
+  amber-color: '#B6FF8A'
+  orange-color: '#B6FF8A'
+  deep-orange-color: '#E2A58E'
+  red-color: '#FF5F57'
+  pink-color: '#D8A9B1'
+  purple-color: '#C6ABBF'
+  deep-purple-color: '#B5A3C0'
+  indigo-color: '#9EA7C3'
+  blue-color: '#57FFD0'
+  light-blue-color: '#A5C6DA'
+  cyan-color: '#57FFD0'
+  teal-color: '#8EB4AB'
+  green-color: '#57FF7A'
+  light-green-color: '#B9C7AA'
+  lime-color: '#C5CCA4'
+  yellow-color: '#DCCE96'
+  brown-color: '#AE9A8B'
+  light-grey-color: '#ADAAA7'
+  grey-color: '#888682'
+  dark-grey-color: '#575552'
+  blue-grey-color: '#8F9AA2'
+  tint-strength: 10%
+  fill-strength: 30%
+  shadow-tint: 0, 0, 0
+  shadow-edge: '0 0 0 1px #1F6B30'
+  card-shadow: var(--shadow-edge), 0 0 12px rgba(87, 255, 122, 0.08)
+  chip-shadow: var(--shadow-edge)
+  card-shadow-color: rgba(var(--shadow-tint), 0.65)
+  shadow-elevated: var(--shadow-edge), 0 2px 6px -2px rgba(var(--shadow-tint), 0.5), 0 20px 48px -12px rgba(var(--shadow-tint), 0.7)
+  shadow-sheet: var(--shadow-edge), 0 -1px 3px rgba(var(--shadow-tint), 0.25), 0 -4px 12px rgba(var(--shadow-tint), 0.25), 0 -12px 32px rgba(var(--shadow-tint), 0.35)
+  navbar-shadow: 0px -1px 2px rgba(var(--shadow-tint), 0.3), 0px -10px 28px -8px rgba(var(--shadow-tint), 0.55)
+  app-header-edit-background-color: color-mix(in srgb, var(--ha-card-background) 90%, transparent)
+  scrollbar-thumb-color: rgb(100, 100, 100)
+  ha-color-fill-primary-loud-hover: 'color-mix(in srgb, var(--accent-color) 90%, #000000 10%)'
+  ha-color-fill-primary-loud-active: 'color-mix(in srgb, var(--accent-color) 80%, #000000 20%)'
+  mdc-dialog-scrim-color: rgba(0, 0, 0, 0.6)
+  rgb-secondary-text-color: 163, 161, 157
+  rgb-card-background-color: 47, 45, 42
+  rgb-error-color: 218, 130, 130
+  rgb-warning-color: 234, 186, 137
+  rgb-success-color: 175, 192, 172
+  rgb-info-color: 106, 135, 120
+  ha-color-primary-05: '#0B120E'
+  ha-color-primary-10: '#131F18'
+  ha-color-primary-20: '#20342A'
+  ha-color-primary-30: '#2F4C3D'
+  ha-color-primary-40: '#3F6553'
+  ha-color-primary-50: '#5A8570'
+  ha-color-primary-60: '#83A794'
+  ha-color-primary-70: '#9CBAAB'
+  ha-color-primary-80: '#B9D0C4'
+  ha-color-primary-90: '#D8E7DE'
+  ha-color-primary-95: '#EBF3EF'
+Origami Nothing:
+  <<: *origami_base
+  border-contrast: 6%
+  background-color: '#000000'
+  dashboard-background: '#000000'
+  ha-card-background: '#111111'
+  popup-background: '#000000'
+  tile-chip-background: var(--fill-strong)
+  primary-text-color: '#FFFFFF'
+  secondary-text-color: '#9A9A9A'
+  fill-base: '#FFFFFF'
+  fill-contrast: 6%
+  icon-color: '#FFFFFF'
+  disabled-text-color: '#555555'
+  primary-color: '#D71921'
+  accent-color: '#D71921'
+  dark-primary-color: '#3D5C4C'
+  light-primary-color: var(--ha-card-background)
+  amber-color: '#FFFFFF'
+  orange-color: '#D71921'
+  deep-orange-color: '#E2A58E'
+  red-color: '#D71921'
+  pink-color: '#D8A9B1'
+  purple-color: '#C6ABBF'
+  deep-purple-color: '#B5A3C0'
+  indigo-color: '#9EA7C3'
+  blue-color: '#FFFFFF'
+  light-blue-color: '#A5C6DA'
+  cyan-color: '#A1C6C7'
+  teal-color: '#8EB4AB'
+  green-color: '#FFFFFF'
+  light-green-color: '#B9C7AA'
+  lime-color: '#C5CCA4'
+  yellow-color: '#DCCE96'
+  brown-color: '#AE9A8B'
+  light-grey-color: '#ADAAA7'
+  grey-color: '#888682'
+  dark-grey-color: '#575552'
+  blue-grey-color: '#8F9AA2'
+  tint-strength: 8%
+  fill-strength: 30%
+  shadow-tint: 0, 0, 0
+  shadow-edge: inset 0 0.5px 0 rgba(255, 255, 255, 0.06), 0 0 0 0.5px rgba(var(--shadow-tint), 0.35)
+  card-shadow: '0 0 0 1px #262626'
+  chip-shadow: '0 0 0 1px #333333'
+  card-shadow-color: rgba(var(--shadow-tint), 0.65)
+  shadow-elevated: var(--shadow-edge), 0 2px 6px -2px rgba(var(--shadow-tint), 0.5), 0 20px 48px -12px rgba(var(--shadow-tint), 0.7)
+  shadow-sheet: var(--shadow-edge), 0 -1px 3px rgba(var(--shadow-tint), 0.25), 0 -4px 12px rgba(var(--shadow-tint), 0.25), 0 -12px 32px rgba(var(--shadow-tint), 0.35)
+  navbar-shadow: 0px -1px 2px rgba(var(--shadow-tint), 0.3), 0px -10px 28px -8px rgba(var(--shadow-tint), 0.55)
+  app-header-edit-background-color: color-mix(in srgb, var(--ha-card-background) 90%, transparent)
+  scrollbar-thumb-color: rgb(100, 100, 100)
+  ha-color-fill-primary-loud-hover: 'color-mix(in srgb, var(--accent-color) 90%, #000000 10%)'
+  ha-color-fill-primary-loud-active: 'color-mix(in srgb, var(--accent-color) 80%, #000000 20%)'
+  mdc-dialog-scrim-color: rgba(0, 0, 0, 0.6)
+  rgb-secondary-text-color: 163, 161, 157
+  rgb-card-background-color: 47, 45, 42
+  rgb-error-color: 218, 130, 130
+  rgb-warning-color: 234, 186, 137
+  rgb-success-color: 175, 192, 172
+  rgb-info-color: 106, 135, 120
+  ha-color-primary-05: '#0B120E'
+  ha-color-primary-10: '#131F18'
+  ha-color-primary-20: '#20342A'
+  ha-color-primary-30: '#2F4C3D'
+  ha-color-primary-40: '#3F6553'
+  ha-color-primary-50: '#5A8570'
+  ha-color-primary-60: '#83A794'
+  ha-color-primary-70: '#9CBAAB'
+  ha-color-primary-80: '#B9D0C4'
+  ha-color-primary-90: '#D8E7DE'
+  ha-color-primary-95: '#EBF3EF'
