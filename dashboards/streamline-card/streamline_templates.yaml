@@ -1,0 +1,102 @@
+# streamline-card templates for the room views of the Dean dashboard (WO-0554).
+# The browser builds these card lists from hass states, so they show in the
+# first frame of the view (auto-entities waited for a server template).
+# HA serves this file as /local/streamline-card/streamline_templates.yaml:
+# shell_command.dean_streamline_templates_copy copies it to /config/www at HA
+# start and after each git-sync (HA serves /local only from real files).
+# Variables: room = area name in the SL stores ("Living Room"); list = windows | other.
+# Same logic as the Jinja templates that the room views used before WO-0554.
+
+# Scene buttons (sensor.sl_scenes). list windows: one button for each time
+# window: the window slot of sensor.sl_windows (WO-0511), else the own window
+# scene of the room; no scene = no button. list other: the other scenes of the
+# room, by name. A green check = each bulb of the scene is at its scene value.
+sl_window_buttons:
+  default:
+    - list: windows
+  card:
+    type: grid
+    title: Time of Day Lighting
+    columns: 4
+    square: false
+    cards: []
+    cards_javascript: &sl_scene_cards_js |
+      const room = variables.room;
+      const isActive = (s) => Object.entries(s.lights || {}).every(([b, v]) => {
+        const st = states['light.' + b];
+        const a = (st && st.attributes) || {};
+        const state = st ? st.state : 'unknown';
+        if (v.state === 'OFF') return state === 'off';
+        if (state !== 'on') return false;
+        if (v.brightness !== undefined && Math.abs((Number.parseInt(a.brightness, 10) || 0) - v.brightness) > 3) return false;
+        if (v.color_temp !== undefined) {
+          const k = Number.parseInt(a.color_temp_kelvin, 10) || 0;
+          if (k === 0 || Math.abs(Math.round(1000000 / k) - v.color_temp) > 6) return false;
+        }
+        if (v.color !== undefined) {
+          const xy = a.xy_color || [0, 0];
+          if (Math.abs(xy[0] - v.color.x) > 0.02 || Math.abs(xy[1] - v.color.y) > 0.02) return false;
+        }
+        return true;
+      });
+      const withBadge = (c, s) => (isActive(s) ? { ...c, badge_icon: 'mdi:check', badge_color: 'green' } : c);
+      const apply = (s) => ({ action: 'perform-action', perform_action: 'script.sl_scene_apply_name', data: { name: s.name } });
+      const title = (t) => t.split(' ').map((p) => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase()).join(' ');
+      const icons = { morning: 'mdi:weather-sunset-up', day: 'mdi:weather-sunny', evening: 'mdi:weather-sunset-down', night: 'mdi:weather-night' };
+      const cur = states['sensor.sl_current_window'] ? states['sensor.sl_current_window'].state : '';
+      const all = (states['sensor.sl_scenes'] && states['sensor.sl_scenes'].attributes.scenes) || [];
+      const scenes = all.filter((s) => s.room === room);
+      const win = (states['sensor.sl_windows'] && states['sensor.sl_windows'].attributes.data) || {};
+      const ws = (win.window_scenes || {})[room] || {};
+      const cards = [];
+      const slots = [];
+      for (const w of win.windows || ['morning', 'day', 'evening', 'night']) {
+        const slot = ws[w] || '';
+        const named = slot ? all.find((x) => x.name === slot) : undefined;
+        const s = named || scenes.find((x) => x.window !== undefined && x.window === w);
+        if (!s) continue;
+        slots.push(s.name);
+        if (variables.list === 'windows') {
+          cards.push(withBadge({ type: 'custom:mushroom-template-card', primary: title(w), icon: icons[w] || 'mdi:clock-outline', color: w === cur ? 'accent' : 'disabled', vertical: true, tap_action: apply(s) }, s));
+        }
+      }
+      if (variables.list === 'other') {
+        const key = (s) => String(s.name).toLowerCase();
+        scenes
+          .filter((s) => !slots.includes(s.name))
+          .sort((x, y) => (key(x) < key(y) ? -1 : key(x) > key(y) ? 1 : 0))
+          .forEach((s) => cards.push(withBadge({ type: 'custom:mushroom-template-card', primary: s.name, icon: 'mdi:palette', color: 'disabled', vertical: false, tap_action: apply(s) }, s)));
+      }
+      return cards;
+
+sl_other_scenes:
+  default:
+    - list: other
+  card:
+    type: vertical-stack
+    title: Scenes
+    cards: []
+    cards_javascript: *sl_scene_cards_js
+
+# Light groups of the room (sensor.sl_light_groups, WO-0463): one light card for
+# each group, fixtures first, then the order of the store. Tap = Group Toggle
+# (script.sl_group_toggle, the extension path of WO-0430). The brightness
+# control shows only when the group is on, so this card never switches a group
+# on with light.turn_on.
+sl_light_groups:
+  card:
+    type: vertical-stack
+    title: Light Groups
+    cards: []
+    cards_javascript: |
+      const room = variables.room;
+      const key = room.toLowerCase().split(' ').join('_');
+      const rooms = (states['sensor.sl_light_groups'] && states['sensor.sl_light_groups'].attributes.rooms) || {};
+      const groups = (rooms[room] || {}).groups || {};
+      const names = Object.keys(groups);
+      const ordered = (names.includes('fixtures') ? ['fixtures'] : []).concat(names.filter((g) => g !== 'fixtures'));
+      const title = (t) => t.split(' ').map((p) => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase()).join(' ');
+      return ordered.map((g) => {
+        const tap = { action: 'perform-action', perform_action: 'script.sl_group_toggle', data: { room, group: g } };
+        return { type: 'custom:mushroom-light-card', entity: 'light.' + key + '_' + g, name: title(g.split('_').join(' ')), show_brightness_control: true, collapsible_controls: true, show_color_control: false, show_color_temp_control: false, tap_action: tap, icon_tap_action: tap };
+      });

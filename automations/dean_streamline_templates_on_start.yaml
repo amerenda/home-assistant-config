@@ -1,0 +1,13 @@
+alias: "Dean dashboard: copy the streamline templates at HA start"
+id: dean_streamline_templates_on_start
+description: >
+  WO-0554. The room lists of the Dean dashboard (streamline-card) load their
+  templates from /local/streamline-card/streamline_templates.yaml. Copy the
+  file from git at each HA start; ha_reload_on_git_sync copies it after each
+  new commit.
+mode: single
+trigger:
+  - platform: homeassistant
+    event: start
+action:
+  - service: shell_command.dean_streamline_templates_copy
