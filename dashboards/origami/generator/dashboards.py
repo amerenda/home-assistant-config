@@ -9,6 +9,7 @@ from common import *  # noqa: F401,F403
 
 UP = pathlib.Path(os.environ['ORIGAMI_SRC']) / 'dashboard'
 OUT = None  # set by main()
+WWW = None  # /config/www, set by generate.py (sketch pictures)
 THEMES = [('light', 'Origami Light', 'mdi:white-balance-sunny', 'Light'), ('dark', 'Origami Dark', 'mdi:weather-night', 'Dark')]
 CODES = []  # (code, title, where) for the index tab and the PR text
 
@@ -153,13 +154,13 @@ def pet_card(code):
 
 
 # --- Room content (pop-up or subview) ---------------------------------------
-def room_blocks(r, C, color_screen=False, header_tap=None, minis=True):
+def room_blocks(r, C, color_screen=False, header_tap=None, minis=True, windows=True):
     cards = []
     lb = lights_block(r, mini_scenes='scenes' if minis else None, header_tap=header_tap, groups_key=minis)
     lb[0]['name'] = f"{C('Room lights header')} · Lights"
     cards.append({'type': 'vertical-stack', 'cards': lb})
-    wb = window_buttons(r)
-    cards.append({'type': 'vertical-stack', 'cards': [header(f"{C('Room time-window keys')} · Time of day"), wb]})
+    if windows:
+        cards.append({'type': 'vertical-stack', 'cards': [header(f"{C('Room time-window keys')} · Time of day"), window_buttons(r)]})
     if len(r['groups']) > 1:
         cards.append({'type': 'vertical-stack', 'cards': [header(f"{C('Room light groups')} · Groups"), groups_list(r)]})
     if color_screen:
@@ -188,7 +189,7 @@ def room_blocks(r, C, color_screen=False, header_tap=None, minis=True):
     return cards
 
 
-def room_popup(r, C, hash_, color_screen=False):
+def room_popup(r, C, hash_, color_screen=False, windows=True):
     vals = []
     if r['temp']:
         vals = [{'entity': temp(r), 'icon': 'mdi:thermometer', 'show_state': True, 'show_background': False},
@@ -196,7 +197,7 @@ def room_popup(r, C, hash_, color_screen=False):
     mini = {'scenes': scenes_mini(r)}
     if len(r['groups']) > 1:
         mini[f"groups_{r['key']}"] = groups_mini(r)
-    p = popup(hash_, f"{C('Room pop-up')} · {r['name']}", room_blocks(r, C, color_screen, header_tap=nav('#popup_lights')),
+    p = popup(hash_, f"{C('Room pop-up')} · {r['name']}", room_blocks(r, C, color_screen, header_tap=nav('#popup_lights'), windows=windows),
               values=vals, mini=mini)
     p['origami_popup']['value_style'] = 'text'
     return p
@@ -786,6 +787,9 @@ def lab():
                           'type': 'sections', 'max_columns': 4, 'theme': theme,
                           'sections': secs})
     views[0]['sections'][0]['cards'][0]['content'] += '\n| **O1** | Menu (Origami Header) | Origami Menu dashboard |'
+    # WO-0587: the layout sketches, a Sketches tab after the Index and one subview for each sketch
+    import sketches
+    views[1:1] = sketches.views(OUT)
     write_dashboard('origami_lab', 'Origami Lab', views)
 
 
