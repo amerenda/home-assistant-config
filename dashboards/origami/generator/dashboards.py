@@ -179,6 +179,11 @@ def room_blocks(r, C, color_screen=False, header_tap=None, minis=True, windows=T
         media.append(media_card(r['cast'], f"{r['short']} TV", icon='mdi:television', layout='tv'))
     if r.get('speaker'):
         media.append(media_card(r['speaker'], r['speaker'].split('.')[1].replace('_', ' ').capitalize(), icon='mdi:speaker'))
+    for i, e in enumerate(r.get('tablets') or []):  # one Jellyfin player for each user of the tablet
+        c = media_card(e, f"{r['name']} tablet", icon='mdi:tablet')
+        if i:
+            c = {'type': 'conditional', 'conditions': [{'condition': 'state', 'entity': e, 'state': ['playing', 'paused']}], 'card': c}
+        media.append(c)
     if media:
         cards.append({'type': 'vertical-stack', 'cards': [header(f"{C('Room media')} · Media")] + media})
     if r['cam']:
