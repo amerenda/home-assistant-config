@@ -39,7 +39,7 @@ lovelace:
   dashboards:
     dean-dashboard:
       mode: yaml
-      title: Dean
+      title: Dean - Legacy
       icon: mdi:home
       show_in_sidebar: true
       filename: git/current/dashboards/views/dean.yaml
@@ -78,7 +78,7 @@ lovelace:
     # WO-0605: Dean Demo (dashboards/origami/generator/demo.py)
     dean-demo:
       mode: yaml
-      title: Dean Demo
+      title: Dean
       icon: mdi:home-variant-outline
       show_in_sidebar: true
       filename: origami/dean_demo.yaml
