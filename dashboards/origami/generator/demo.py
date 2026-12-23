@@ -417,24 +417,6 @@ def moon_card():
     return owx(MET, cont)
 
 
-def pw_help():
-    lines = ['### Weather places: Pirate Weather',
-             'Settings > Devices & services > Add integration > **Pirate Weather**, one time for each place:',
-             '1. API key: from BWS `ha-pirate-weather-api-key`. Latitude and longitude of the place.',
-             '2. Select **Weather entity and sensors**. Conditions: Alerts, Air Quality Index, Apparent Temperature, Ozone, Smoke, '
-             'UV Index, Sunrise, Sunset. Daily forecast: day 0. Advanced > Units: **us** (US EPA AQI; HA still shows °C).',
-             '3. Rename the entry of each other place (**West Hartford**, **Frisco**). The entry at the HA home location is Brooklyn. The places show in the order of the entries.',
-             '4. Tap **Rebuild** (or wait for the next HA start).']
-    return [S.md('\n'.join(lines)), rebuild_key()]
-
-
-def rebuild_key():
-    return bub('sub-buttons', modules=['origami_base', 'origami_button'], origami_button={'columns': 1},
-               sub_button={'main': [], 'bottom': [{'name': 'Rebuild the dashboards', 'icon': 'mdi:refresh', 'show_name': True,
-                                                   'tap_action': {'action': 'perform-action', 'perform_action': 'shell_command.dean_origami_generate',
-                                                                  'confirmation': {'text': 'Write the Origami dashboards again from the generator?'}}}]})
-
-
 # --- Zigbee ------------------------------------------------------------------------------------
 def zigbee_section(b, nodes):
     if not nodes:
@@ -675,8 +657,7 @@ def main(out):
                  section(pet_or_media(plist) + [D.all_rooms_card(), hdr('Rooms')] + rooms),
                  section([hdr('Scenes'), scene_boxes()]),
                  section([room_popup(r, Z) for r in ROOMS] + [weather_popup(home, home=True)])],
-        'weather': [section([hdr('Home'), place_card(home)] + ([hdr('Family')] + [place_card(L) for L in others] if others else [])
-                            + (pw_help() if home['weather'] == MET or not others else []), 2),
+        'weather': [section([hdr('Home'), place_card(home)] + ([hdr('Family')] + [place_card(L) for L in others] if others else []), 2),
                     section([caption('Moon'), moon_card()], 2),
                     section([weather_popup(L, home=(L is home)) for L in places])],
         'zigbee': zigbee_section(bridge, nodes),
@@ -687,5 +668,5 @@ def main(out):
     views = [{'title': t, 'path': k, 'icon': i, 'type': 'sections', 'max_columns': 3, 'theme': 'Origami Light', 'sections': f'INCLUDE:demo/{k}.yaml'}
              for k, t, i in (('home', 'Home', 'mdi:home'), ('weather', 'Weather', 'mdi:weather-partly-cloudy'), ('zigbee', 'Zigbee', 'mdi:zigbee'))]
     views.append(calendar_view())
-    D.write_dashboard('dean_demo', 'Dean Demo', views)
+    D.write_dashboard('dean_demo', 'Dean', views)
     print('dean demo:', len(places), 'places,', len(nodes), 'zigbee devices,', len(plist), 'players')
