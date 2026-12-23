@@ -1,20 +1,30 @@
 # Calendar tab of the Kitchen dashboard (WO-0541, WO-0612).
-# Panel view: the calendar card fills the screen of the kitchen tablet.
-# The card lists each calendar below (Google Calendar of Alex).
-# Add a new calendar here, for example the work ICS calendar (Remote Calendar integration).
-# Not in the list: the Mealie meal plan calendars (calendar.mealie_*).
-# Do not put the calendar card in custom:auto-entities: it then shows only an empty bar (WO-0612).
+# Panel view: one Week Planner card (custom:week-planner-card, installed by the dean-tofu HA
+# init script) fills the screen of the kitchen tablet.
+# The calendars, their names and colours come from sensor.kitchen_calendars
+# (packages/kitchen_calendar.yaml). Alex shows, hides and edits them in the Calendars tab.
+# custom:auto-entities builds the calendar list. (The core calendar card does not draw inside
+# auto-entities; the Week Planner card does.)
 title: Calendar
 path: calendar
 icon: mdi:calendar
 type: panel
 theme: dean
 cards:
-  - type: calendar
-    initial_view: listWeek
-    entities:
-      - calendar.amerenda89_gmail_com
-      - calendar.family
-      - calendar.birthdays
-      - calendar.holidays_in_united_states
-      - calendar.nyt_astronomy_and_space_calendar
+  - type: custom:auto-entities
+    card:
+      type: custom:week-planner-card
+      days: 7
+      startingDay: today
+      showLegend: true
+      noCardBackground: true
+      timeFormat: h:mm a
+    card_param: calendars
+    filter:
+      template: >-
+        {% for c in state_attr('sensor.kitchen_calendars', 'calendars') | default([], true) if c.show %}
+        {{ {'entity': c.entity, 'name': c.name, 'color': 'var(--' ~ c.color ~ '-color)'} }},
+        {% endfor %}
+    else:
+      type: markdown
+      content: No calendar is shown. Choose the calendars in the **Calendars** tab.

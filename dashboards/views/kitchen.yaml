@@ -1,8 +1,10 @@
 # Kitchen dashboard for the kitchen tablet, landscape (WO-0541).
 # One file for each tab (skill ha-dashboards).
-# WO-0612: only Calendar and Recipes for now, each a panel view (full screen). kitchen/jellyfin.yaml and kitchen/media.yaml
-# stay in git; add their !include lines again to show them.
+# WO-0612: Calendar and Recipes (panel views, full screen) and Calendars (the settings of the
+# Calendar tab). kitchen/jellyfin.yaml and kitchen/media.yaml stay in git; add their !include
+# lines again to show them.
 title: Kitchen
 views:
   - !include kitchen/calendar.yaml
   - !include kitchen/recipes.yaml
+  - !include kitchen/calendars.yaml
