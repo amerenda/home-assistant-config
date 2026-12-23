@@ -155,10 +155,21 @@ def zigbee(ents, devs):
 JELLYFIN_ICON = 'mdi:play-circle-outline'
 
 
-def players(ents, devs, areas):
+# Rooms where a tablet (Jellyfin app) is the media source, not the speaker of common.ROOMS
+TABLET_ROOMS = ['kitchen']
+
+
+def dean_rooms(ents, devs, areas):
+    """The rooms of this dashboard. A tablet room gets the Jellyfin players of its HA area instead of the speaker."""
+    jelly = [p for p in players(ents, devs, areas, []) if p['icon'] == JELLYFIN_ICON]
+    return [{**r, 'speaker': None, 'tablets': [p['entity'] for p in jelly if p['room'] == r['name']]}
+            if r['key'] in TABLET_ROOMS else r for r in ROOMS]
+
+
+def players(ents, devs, areas, room_list):
     """Media players with a room: the room TVs and speakers, and the Jellyfin players (room = HA area of the device)."""
     out, seen = [], set()
-    for r in ROOMS:
+    for r in room_list:
         for k, icon in (('tv', 'mdi:television'), ('cast', 'mdi:cast'), ('speaker', 'mdi:speaker')):
             e = r.get(k)
             if e and e not in seen:
@@ -684,7 +695,8 @@ def main(out):
     ents, devs, entries, areas, home_at = registry()
     home, others = locations(ents, devs, entries, home_at)
     bridge, nodes = zigbee(ents, devs)
-    plist = players(ents, devs, areas)
+    dean = dean_rooms(ents, devs, areas)
+    plist = players(ents, devs, areas, dean)
     Z = D.Codes('Y', 'Dean Demo')
     out = pathlib.Path(out)
     (out / 'demo').mkdir(parents=True, exist_ok=True)
@@ -694,12 +706,12 @@ def main(out):
         return re.sub(r'Y[0-9]+ · ', '', t)
 
     places = [home] + others
-    rooms = [room_card(r, nav(f"#popup_{r['key']}")) for r in ROOMS]
+    rooms = [room_card(r, nav(f"#popup_{r['key']}")) for r in dean]
     tabs = {
         'home': [section(greeting(home) + [brooklyn_card(home)], 2),
                  section(pet_or_media(plist) + [D.all_rooms_card(), hdr('Rooms')] + rooms),
                  section([hdr('Scenes'), scene_boxes()]),
-                 section([room_popup(r, Z) for r in ROOMS] + [weather_popup(home, home=True)])],
+                 section([room_popup(r, Z) for r in dean] + [weather_popup(home, home=True)])],
         'weather': [section([hdr('Home'), place_card(home)] + ([hdr('Watched')] + [place_card(L) for L in others] if others else []), 2),
                     section(places_form(), 2),
                     section([caption('Moon'), moon_card()], 2),
