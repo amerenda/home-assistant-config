@@ -5,6 +5,7 @@
 # lines again to show them.
 # HA reloads this YAML dashboard only when this file changes, not when a kitchen/*.yaml file
 # changes: change this file in the same PR (for example this comment).
+# WO-0616: the Recipes tab has a sort row (packages/kitchen_recipes.yaml).
 title: Kitchen
 views:
   - !include kitchen/calendar.yaml

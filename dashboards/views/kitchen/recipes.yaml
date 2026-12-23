@@ -1,7 +1,10 @@
-# Recipes tab of the Kitchen dashboard (WO-0541, WO-0612).
+# Recipes tab of the Kitchen dashboard (WO-0541, WO-0612, WO-0616).
 # custom:mealie-recipe-card (domodom30/mealie-card, installed by the dean-tofu HA init script).
-# Panel view: the card fills the screen. card_mod sets 4 recipes in a row (the card has no
-# option for this: it uses 6 in a row on a card wider than 1100 px).
+# Panel view: a row of sort buttons, then the recipe grid. The card sorts only by its config
+# sort_by, so there is one copy of the card for each value of input_select.kitchen_recipe_sort
+# (packages/kitchen_recipes.yaml), and a conditional card shows only the selected copy.
+# card_mod sets 4 recipes in a row (the card has no option for this: it uses 6 in a row on a
+# card wider than 1100 px). card-mod loads as frontend.extra_module_url (configuration.yaml).
 # A tap opens the recipe in Mealie in a new browser tab (WO-0541 D1 A).
 # config_entry_id: Settings > Devices & services > Mealie (the URL has config_entry=<id>).
 # A wrong id shows "Error loading data" (WO-0612).
@@ -11,22 +14,156 @@ icon: mdi:chef-hat
 type: panel
 theme: dean
 cards:
-  - type: custom:mealie-recipe-card
-    config_entry_id: 01M7BJE8Q2QMY3W9XRRWZ5NNA3
-    url: https://mealie.amer.dev
-    recipe_view: browser
-    recipe_tap_action: view_recipe
-    show_image: true
-    show_search: true
-    show_category_filters: true
-    show_description: false
-    show_prep_time: false
-    show_perform_time: false
-    show_total_time: true
-    sort_by: name
-    page_size: 24
-    card_mod:
-      style: |
-        .recipes-container {
-          grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-        }
+  - type: vertical-stack
+    cards:
+      - type: custom:mushroom-chips-card
+        alignment: start
+        chips:
+          - type: template
+            content: A-Z
+            icon: mdi:sort-alphabetical-ascending
+            icon_color: >-
+              {{ 'blue' if is_state('input_select.kitchen_recipe_sort', 'A-Z') else 'disabled' }}
+            tap_action:
+              action: perform-action
+              perform_action: input_select.select_option
+              target:
+                entity_id: input_select.kitchen_recipe_sort
+              data:
+                option: A-Z
+          - type: template
+            content: Rating
+            icon: mdi:star
+            icon_color: >-
+              {{ 'blue' if is_state('input_select.kitchen_recipe_sort', 'Rating') else 'disabled' }}
+            tap_action:
+              action: perform-action
+              perform_action: input_select.select_option
+              target:
+                entity_id: input_select.kitchen_recipe_sort
+              data:
+                option: Rating
+          - type: template
+            content: Random
+            icon: mdi:shuffle-variant
+            icon_color: >-
+              {{ 'blue' if is_state('input_select.kitchen_recipe_sort', 'Random') else 'disabled' }}
+            tap_action:
+              action: perform-action
+              perform_action: input_select.select_option
+              target:
+                entity_id: input_select.kitchen_recipe_sort
+              data:
+                option: Random
+          - type: template
+            content: Mealie order
+            icon: mdi:silverware-fork-knife
+            icon_color: >-
+              {{ 'blue' if is_state('input_select.kitchen_recipe_sort', 'Mealie order') else 'disabled' }}
+            tap_action:
+              action: perform-action
+              perform_action: input_select.select_option
+              target:
+                entity_id: input_select.kitchen_recipe_sort
+              data:
+                option: Mealie order
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: input_select.kitchen_recipe_sort
+            state: A-Z
+        card:
+          type: custom:mealie-recipe-card
+          config_entry_id: 01M7BJE8Q2QMY3W9XRRWZ5NNA3
+          url: https://mealie.amer.dev
+          recipe_view: browser
+          recipe_tap_action: view_recipe
+          show_image: true
+          show_search: true
+          show_category_filters: true
+          show_description: false
+          show_prep_time: false
+          show_perform_time: false
+          show_total_time: true
+          sort_by: name
+          page_size: 24
+          card_mod:
+            style: |
+              .recipes-container {
+                grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+              }
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: input_select.kitchen_recipe_sort
+            state: Rating
+        card:
+          type: custom:mealie-recipe-card
+          config_entry_id: 01M7BJE8Q2QMY3W9XRRWZ5NNA3
+          url: https://mealie.amer.dev
+          recipe_view: browser
+          recipe_tap_action: view_recipe
+          show_image: true
+          show_search: true
+          show_category_filters: true
+          show_description: false
+          show_prep_time: false
+          show_perform_time: false
+          show_total_time: true
+          sort_by: rating
+          page_size: 24
+          card_mod:
+            style: |
+              .recipes-container {
+                grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+              }
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: input_select.kitchen_recipe_sort
+            state: Random
+        card:
+          type: custom:mealie-recipe-card
+          config_entry_id: 01M7BJE8Q2QMY3W9XRRWZ5NNA3
+          url: https://mealie.amer.dev
+          recipe_view: browser
+          recipe_tap_action: view_recipe
+          show_image: true
+          show_search: true
+          show_category_filters: true
+          show_description: false
+          show_prep_time: false
+          show_perform_time: false
+          show_total_time: true
+          sort_by: random
+          page_size: 24
+          card_mod:
+            style: |
+              .recipes-container {
+                grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+              }
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: input_select.kitchen_recipe_sort
+            state: Mealie order
+        card:
+          type: custom:mealie-recipe-card
+          config_entry_id: 01M7BJE8Q2QMY3W9XRRWZ5NNA3
+          url: https://mealie.amer.dev
+          recipe_view: browser
+          recipe_tap_action: view_recipe
+          show_image: true
+          show_search: true
+          show_category_filters: true
+          show_description: false
+          show_prep_time: false
+          show_perform_time: false
+          show_total_time: true
+          sort_by: none
+          page_size: 24
+          card_mod:
+            style: |
+              .recipes-container {
+                grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+              }

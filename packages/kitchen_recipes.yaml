@@ -1,0 +1,13 @@
+# WO-0616: the order of the recipes on the Kitchen dashboard Recipes tab.
+# The Recipes tab shows the copy of custom:mealie-recipe-card whose sort_by matches this value
+# (A-Z = name, Rating = rating, Random = random, Mealie order = none). HA keeps the value after
+# a restart, and it is the same on each screen.
+input_select:
+  kitchen_recipe_sort:
+    name: Recipe order
+    icon: mdi:sort
+    options:
+      - A-Z
+      - Rating
+      - Random
+      - Mealie order
