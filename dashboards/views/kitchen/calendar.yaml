@@ -1,6 +1,8 @@
-# Calendar tab of the Kitchen dashboard (WO-0541).
-# Shows each calendar.* entity: Google Calendar and Remote Calendar (ICS URL),
-# set up in the UI. One of them is sufficient. Mealie meal plan calendars are excluded.
+# Calendar tab of the Kitchen dashboard (WO-0541, WO-0612).
+# A core calendar card with each calendar in the list below (Google Calendar of Alex).
+# Add a new calendar here, for example the work ICS calendar (Remote Calendar integration).
+# Not in the list: the Mealie meal plan calendars (calendar.mealie_*).
+# Do not put the calendar card in custom:auto-entities: it then shows only an empty bar (WO-0612).
 title: Calendar
 path: calendar
 icon: mdi:calendar
@@ -14,20 +16,13 @@ sections:
       - type: heading
         heading: Calendar
         icon: mdi:calendar
-      - type: custom:auto-entities
+      - type: calendar
         grid_options:
           columns: full
-        card:
-          type: calendar
-          initial_view: listWeek
-        card_param: entities
-        filter:
-          include:
-            - domain: calendar
-          exclude:
-            - entity_id: calendar.mealie_*
-        else:
-          type: markdown
-          content: >-
-            No calendar yet. Add **Google Calendar** or **Remote Calendar**
-            (ICS URL) in Settings > Devices & services.
+        initial_view: listWeek
+        entities:
+          - calendar.amerenda89_gmail_com
+          - calendar.family
+          - calendar.birthdays
+          - calendar.holidays_in_united_states
+          - calendar.nyt_astronomy_and_space_calendar

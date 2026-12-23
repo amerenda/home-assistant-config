@@ -1,6 +1,8 @@
 # Recipes tab of the Kitchen dashboard (WO-0541).
 # custom:mealie-recipe-card (domodom30/mealie-card, installed by the dean-tofu HA init script).
 # A tap opens the recipe in Mealie in a new browser tab (WO-0541 D1 A).
+# config_entry_id: Settings > Devices & services > Mealie (the URL has config_entry=<id>).
+# A wrong id shows "Error loading data" (WO-0612).
 title: Recipes
 path: recipes
 icon: mdi:chef-hat
@@ -17,7 +19,7 @@ sections:
       - type: custom:mealie-recipe-card
         grid_options:
           columns: full
-        config_entry_id: c1c52b88fb3d9103624164a24b6d90cf
+        config_entry_id: 01M7BJE8Q2QMY3W9XRRWZ5NNA3
         url: https://mealie.amer.dev
         recipe_view: browser
         recipe_tap_action: view_recipe
