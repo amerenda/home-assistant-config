@@ -1,34 +1,32 @@
-# Recipes tab of the Kitchen dashboard (WO-0541).
+# Recipes tab of the Kitchen dashboard (WO-0541, WO-0612).
 # custom:mealie-recipe-card (domodom30/mealie-card, installed by the dean-tofu HA init script).
+# Panel view: the card fills the screen. card_mod sets 4 recipes in a row (the card has no
+# option for this: it uses 6 in a row on a card wider than 1100 px).
 # A tap opens the recipe in Mealie in a new browser tab (WO-0541 D1 A).
 # config_entry_id: Settings > Devices & services > Mealie (the URL has config_entry=<id>).
 # A wrong id shows "Error loading data" (WO-0612).
 title: Recipes
 path: recipes
 icon: mdi:chef-hat
-type: sections
-max_columns: 3
+type: panel
 theme: dean
-sections:
-  - type: grid
-    column_span: 3
-    cards:
-      - type: heading
-        heading: Recipes
-        icon: mdi:chef-hat
-      - type: custom:mealie-recipe-card
-        grid_options:
-          columns: full
-        config_entry_id: 01M7BJE8Q2QMY3W9XRRWZ5NNA3
-        url: https://mealie.amer.dev
-        recipe_view: browser
-        recipe_tap_action: view_recipe
-        show_image: true
-        show_search: true
-        show_category_filters: true
-        show_description: false
-        show_prep_time: false
-        show_perform_time: false
-        show_total_time: true
-        sort_by: name
-        page_size: 24
+cards:
+  - type: custom:mealie-recipe-card
+    config_entry_id: 01M7BJE8Q2QMY3W9XRRWZ5NNA3
+    url: https://mealie.amer.dev
+    recipe_view: browser
+    recipe_tap_action: view_recipe
+    show_image: true
+    show_search: true
+    show_category_filters: true
+    show_description: false
+    show_prep_time: false
+    show_perform_time: false
+    show_total_time: true
+    sort_by: name
+    page_size: 24
+    card_mod:
+      style: |
+        .recipes-container {
+          grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        }

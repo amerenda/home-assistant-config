@@ -1,0 +1,177 @@
+# WO-0612: Kitchen calendar settings (Kitchen dashboard, tabs Calendar and Calendars).
+# Alex shows or hides each calendar and sets its name and colour in the Calendars tab.
+# sensor.kitchen_calendars:
+#   settings  = the changes Alex made: {entity_id: {show, name, color}}
+#   calendars = each calendar.* entity: {entity, name, color, show}. Defaults: the Mealie meal
+#               plan calendars (calendar.mealie_*) are hidden, the others are shown; the name is
+#               the HA name; the colour comes from the palette in the order of the entity ids.
+# Triggers: HA start, entity_registry_updated (a calendar added, removed or renamed) and the
+# event kitchen_calendar_set (script.kitchen_calendar_set). A trigger template sensor keeps its
+# state and attributes after a restart.
+# Colours are HA theme colour names: the Calendars tab uses them for the icon (mushroom
+# color) and the Calendar tab gives var(--<name>-color) to the Week Planner card.
+
+template:
+  - triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: entity_registry_updated
+      - trigger: event
+        event_type: kitchen_calendar_set
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.platform != 'event'
+             or trigger.event.event_type != 'entity_registry_updated'
+             or (trigger.event.data.entity_id | default('')).startswith('calendar.')
+             or (trigger.event.data.old_entity_id | default('')).startswith('calendar.') }}
+    variables:
+      palette: "{{ ['blue', 'orange', 'purple', 'green', 'red', 'teal', 'pink', 'amber', 'grey'] }}"
+      # `this` is not defined in trigger variables: read the last settings from the state machine.
+      old: >-
+        {% set s = state_attr('sensor.kitchen_calendars', 'settings') %}
+        {{ s if s is mapping else {} }}
+      settings: >-
+        {% if trigger.platform == 'event' and trigger.event.event_type == 'kitchen_calendar_set'
+              and (trigger.event.data.entity_id | default('')).startswith('calendar.') %}
+          {% set d = trigger.event.data %}
+          {% set cur = old.get(d.entity_id, {}) %}
+          {% set ns = namespace(c=cur) %}
+          {% if d.show is defined and d.show is not none %}{% set ns.c = dict(ns.c, show=(d.show | bool)) %}{% endif %}
+          {% if d.name is defined and d.name is not none %}{% set ns.c = dict(ns.c, name=(d.name | string | trim)) %}{% endif %}
+          {% if d.color is defined and d.color in palette %}{% set ns.c = dict(ns.c, color=d.color) %}{% endif %}
+          {{ dict(old, **{d.entity_id: ns.c}) }}
+        {% else %}
+          {{ old }}
+        {% endif %}
+      calendars: >-
+        {% set ns = namespace(out=[]) %}
+        {% for s in states.calendar | sort(attribute='entity_id') %}
+          {% set c = settings.get(s.entity_id, {}) %}
+          {% set ns.out = ns.out + [{
+            'entity': s.entity_id,
+            'name': c.name if c.name is defined and c.name else s.name,
+            'color': c.color if c.color is defined else palette[loop.index0 % (palette | count)],
+            'show': c.show if c.show is defined else not s.entity_id.startswith('calendar.mealie_')
+          }] %}
+        {% endfor %}
+        {{ ns.out }}
+    sensor:
+      - name: Kitchen calendars
+        unique_id: kitchen_calendars
+        icon: mdi:calendar-multiple
+        state: "{{ calendars | selectattr('show') | list | count }}"
+        attributes:
+          settings: "{{ settings }}"
+          calendars: "{{ calendars }}"
+
+input_text:
+  kitchen_calendar_edit_entity:
+    name: Kitchen calendar being edited
+    max: 255
+  kitchen_calendar_name:
+    name: Calendar name
+    max: 60
+
+input_select:
+  kitchen_calendar_color:
+    name: Calendar colour
+    options:
+      - blue
+      - orange
+      - purple
+      - green
+      - red
+      - teal
+      - pink
+      - amber
+      - grey
+
+script:
+  kitchen_calendar_set:
+    alias: Kitchen calendar set
+    description: Show or hide a calendar, or set its name or colour (WO-0612).
+    mode: queued
+    fields:
+      entity_id:
+        description: The calendar entity.
+        required: true
+      show:
+        description: true = shown on the Calendar tab.
+      name:
+        description: The name on the Calendar tab.
+      color:
+        description: One of the colours of input_select.kitchen_calendar_color.
+    sequence:
+      - event: kitchen_calendar_set
+        event_data:
+          entity_id: "{{ entity_id }}"
+          show: "{{ show if show is defined else none }}"
+          name: "{{ name if name is defined else none }}"
+          color: "{{ color if color is defined else none }}"
+
+  kitchen_calendar_toggle:
+    alias: Kitchen calendar show or hide
+    description: Show a hidden calendar or hide a shown one (WO-0612).
+    mode: queued
+    fields:
+      entity_id:
+        description: The calendar entity.
+        required: true
+    sequence:
+      - variables:
+          cal: >-
+            {{ state_attr('sensor.kitchen_calendars', 'calendars') | default([], true)
+               | selectattr('entity', 'eq', entity_id) | first | default({}) }}
+      - action: script.kitchen_calendar_set
+        data:
+          entity_id: "{{ entity_id }}"
+          show: "{{ not (cal.show | default(true)) }}"
+
+  kitchen_calendar_edit:
+    alias: Kitchen calendar edit
+    description: Load a calendar into the editor of the Calendars tab (WO-0612).
+    mode: restart
+    fields:
+      entity_id:
+        description: The calendar entity.
+        required: true
+    sequence:
+      - variables:
+          cal: >-
+            {{ state_attr('sensor.kitchen_calendars', 'calendars') | default([], true)
+               | selectattr('entity', 'eq', entity_id) | first | default({}) }}
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.kitchen_calendar_name
+        data:
+          value: "{{ cal.name | default(state_attr(entity_id, 'friendly_name')) }}"
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.kitchen_calendar_color
+        data:
+          option: "{{ cal.color | default('blue') }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.kitchen_calendar_edit_entity
+        data:
+          value: "{{ entity_id }}"
+
+  kitchen_calendar_save:
+    alias: Kitchen calendar save
+    description: Save the name and colour from the editor of the Calendars tab (WO-0612).
+    mode: queued
+    sequence:
+      - condition: template
+        value_template: "{{ states('input_text.kitchen_calendar_edit_entity').startswith('calendar.') }}"
+      - action: script.kitchen_calendar_set
+        data:
+          entity_id: "{{ states('input_text.kitchen_calendar_edit_entity') }}"
+          name: "{{ states('input_text.kitchen_calendar_name') }}"
+          color: "{{ states('input_select.kitchen_calendar_color') }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.kitchen_calendar_edit_entity
+        data:
+          value: ""
