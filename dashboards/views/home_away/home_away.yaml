@@ -22,7 +22,9 @@ sections:
           - entity: person.eirill
             name: Eirill
           - entity: binary_sensor.anyone_home
-            name: Anyone Home (drives all automations)
+            name: Alex or Eirill home (arrival automations)
+          - entity: binary_sensor.home_occupied
+            name: Home occupied, with trusted guests (cameras, everyone left)
       - type: tile
         entity: climate.151732605151026_climate
         name: AC

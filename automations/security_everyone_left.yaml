@@ -3,19 +3,19 @@ id: security_everyone_left
 mode: restart
 trigger:
   - platform: state
-    entity_id: binary_sensor.anyone_home
+    entity_id: binary_sensor.home_occupied
     to: "off"
     from: "on"
     for: "00:05:00"
 condition:
   - condition: state
-    entity_id: binary_sensor.anyone_home
+    entity_id: binary_sensor.home_occupied
     state: "off"
   # Block if the combined sensor is unavailable — prevents cameras activating on HA restart
   - condition: not
     conditions:
       - condition: state
-        entity_id: binary_sensor.anyone_home
+        entity_id: binary_sensor.home_occupied
         state: "unavailable"
   - condition: state
     entity_id: input_boolean.master_automation_pause

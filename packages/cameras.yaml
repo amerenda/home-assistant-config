@@ -45,7 +45,7 @@ automation:
     mode: single
     triggers:
       - trigger: state
-        entity_id: binary_sensor.anyone_home
+        entity_id: binary_sensor.home_occupied
         from: ["on", "off"]
         to: ["on", "off"]
     actions:
@@ -77,13 +77,13 @@ automation:
       - condition: not
         conditions:
           - condition: state
-            entity_id: binary_sensor.anyone_home
+            entity_id: binary_sensor.home_occupied
             state: ["unavailable", "unknown"]
     actions:
       - choose:
           - conditions:
               - condition: state
-                entity_id: binary_sensor.anyone_home
+                entity_id: binary_sensor.home_occupied
                 state: "on"
               - condition: or
                 conditions:
@@ -100,7 +100,7 @@ automation:
               - action: script.camera_privacy_on
           - conditions:
               - condition: state
-                entity_id: binary_sensor.anyone_home
+                entity_id: binary_sensor.home_occupied
                 state: "off"
                 for:
                   minutes: 5

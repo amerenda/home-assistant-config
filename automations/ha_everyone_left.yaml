@@ -1,13 +1,13 @@
 alias: "HA: Everyone Left"
 id: ha_everyone_left
 description: >
-  When all tracked members leave home: turn off all lights and set AC to away
+  When Alex, Eirill and all trusted guests (packages/trusted_guests.yaml) are away: turn off all lights and set AC to away
   temp. Fires after a 1-minute hold so a quick trip to the mailbox doesn't
   trigger it.
 mode: single
 trigger:
   - platform: state
-    entity_id: binary_sensor.anyone_home
+    entity_id: binary_sensor.home_occupied
     from: "on"
     to: "off"
     for: "00:01:00"
@@ -19,7 +19,7 @@ condition:
   - condition: not
     conditions:
       - condition: state
-        entity_id: binary_sensor.anyone_home
+        entity_id: binary_sensor.home_occupied
         state: "unavailable"
 action:
   - if:
