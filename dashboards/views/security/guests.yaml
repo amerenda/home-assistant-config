@@ -68,17 +68,11 @@ sections:
         content: "The phone must be on the Wi-Fi first. iPhone: set **Private Wi-Fi Address** of this network to **Fixed**."
         grid_options: {columns: 12}
       - type: tile
-        entity: select.trusted_guest_device
-        name: UniFi device (newest first)
-        hide_state: true
-        features: [{type: select-options}]
-        grid_options: {columns: 12}
-      - type: tile
-        entity: script.trusted_guest_add
-        name: Add to trusted guests
+        entity: sensor.wifi_clients
+        name: Select a Wi-Fi device
         icon: mdi:account-plus
         hide_state: true
-        tap_action: {action: perform-action, perform_action: script.trusted_guest_add}
+        tap_action: {action: navigate, navigation_path: /security-dashboard/wifi-devices}
         icon_tap_action: {action: none}
         grid_options: {columns: 12}
       - type: tile

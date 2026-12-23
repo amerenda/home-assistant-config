@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""WO-0617: the UniFi side of the trusted guests list (packages/trusted_guests.yaml).
+"""WO-0617, WO-0619: the UniFi side of the trusted guests list (packages/trusted_guests.yaml).
 
-Usage: trusted_guests.py list | check <user_id> | enable <user_id> <unique_id>
-- list: each UniFi client tracker of the entity registry, also the disabled ones, the newest
-  first: {"ok": true, "devices": [{"id", "name", "mac", "entity_id"}]}.
+Usage: trusted_guests.py sync | check <user_id>
+- sync: enable each UniFi client tracker that the integration disabled (it does that for each new
+  client), then list all clients, the newest first:
+  {"ok": true, "devices": [{"id", "name", "mac", "entity_id", "first_seen"}]}. HA loads the
+  integration again about 30 s after an enable, and the tracker then has a state. A tracker that
+  a user disabled stays disabled.
 - check: {"ok": true} if the user is an active admin.
-- enable: the same check, then the tracker is enabled. The UniFi integration disables each new
-  client tracker. HA loads the integration again about 30 s after that, and the tracker has a state.
 A refused call gives {"ok": false, "error": "..."}. The exit code is 0 in each case: HA logs an
 error for any other code, and the HA script reads the output.
 HA runs it through shell_command. The token is an admin token: env WEATHER_PLACES_HA_TOKEN
@@ -56,6 +57,13 @@ async def trackers(ha):
             and '-' in e['unique_id']]
 
 
+async def sync(ha):
+    for e in await trackers(ha):
+        if e.get('disabled_by') == 'integration':
+            await ha.call('config/entity_registry/update', entity_id=e['entity_id'], disabled_by=None)
+    return await devices(ha)
+
+
 async def devices(ha):
     names = {d['id']: d.get('name_by_user') or d.get('name') for d in await ha.call('config/device_registry/list')}
     out = []
@@ -64,6 +72,7 @@ async def devices(ha):
         name = (e.get('name') or names.get(e.get('device_id')) or e.get('original_name') or '').strip()
         # A client with no name has its MAC address as the device name
         out.append({'id': e['unique_id'], 'mac': mac, 'entity_id': e['entity_id'],
+                    'first_seen': round(e.get('created_at') or 0),
                     'name': name if name and name.lower() != mac else 'Unnamed device'})
     return out
 
@@ -75,17 +84,9 @@ async def require_admin(ha, user_id):
     raise Stop('only an admin can change the trusted guests')
 
 
-async def enable(ha, unique_id):
-    e = next((e for e in await trackers(ha) if e['unique_id'] == unique_id), None)
-    if not e:
-        raise Stop('UniFi does not have this device')
-    if e.get('disabled_by'):
-        await ha.call('config/entity_registry/update', entity_id=e['entity_id'], disabled_by=None)
-
-
 async def run(args):
     op = args[0] if args else ''
-    if (op, len(args)) not in (('list', 1), ('check', 2), ('enable', 3)):
+    if (op, len(args)) not in (('sync', 1), ('check', 2)):
         raise Stop('wrong arguments')
     if not TOKEN:
         raise Stop('no HA token: env WEATHER_PLACES_HA_TOKEN is missing (dean-tofu)')
@@ -93,11 +94,9 @@ async def run(args):
         async with session.ws_connect(HA.replace('http', 'ws', 1) + '/api/websocket', max_msg_size=0) as ws:
             ha = Client(ws)
             await ha.login()
-            if op == 'list':
-                return {'ok': True, 'devices': await devices(ha)}
+            if op == 'sync':
+                return {'ok': True, 'devices': await sync(ha)}
             await require_admin(ha, args[1])
-            if op == 'enable':
-                await enable(ha, args[2])
             return {'ok': True}
 
 

@@ -3,3 +3,4 @@ title: Security
 views:
   - !include security/cameras.yaml
   - !include security/guests.yaml
+  - !include security/wifi_devices.yaml
