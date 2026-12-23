@@ -196,6 +196,8 @@ def room_card(r, tap, variant='default', hold=None):
             + " : 'mdi:chevron-right'")}
     elif r.get('speaker'):
         main_icon['origami_base'] = {'icon': js(f"states('{r['speaker']}') === 'playing' ? 'mdi:music-note' : 'mdi:chevron-right'")}
+    elif r.get('tablets'):
+        main_icon['origami_base'] = {'icon': js(f"{list(r['tablets'])}.some((e) => states(e) === 'playing') ? 'mdi:play-circle-outline' : 'mdi:chevron-right'")}
     bottom = []
     if r['temp']:
         bottom += [temp_dot(r),
