@@ -1,0 +1,14 @@
+# WO-0607: who watches what on Jellyfin (the Dean Home tab shows the profile next to the room).
+# scripts_shell/jellyfin_sessions.py reads the Jellyfin session list with env JELLYFIN_API_KEY;
+# the attribute "sessions" has the sessions that play (id, user, device_id, device, title, paused).
+command_line:
+  - sensor:
+      name: "Jellyfin now playing"
+      unique_id: jellyfin_now_playing
+      icon: mdi:play-circle-outline
+      command: "python3 /config/git/current/scripts_shell/jellyfin_sessions.py"
+      value_template: "{{ value_json.playing }}"
+      json_attributes:
+        - sessions
+      scan_interval: 30
+      command_timeout: 15

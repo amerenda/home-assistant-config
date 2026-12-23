@@ -169,8 +169,20 @@ def players(ents, devs, areas):
             continue
         dev = devs.get(e.get('device_id')) or {}
         room = areas.get(e.get('area_id') or dev.get('area_id'))
-        out.append({'entity': e['entity_id'], 'room': room or (dev.get('name_by_user') or dev.get('name') or 'Jellyfin'), 'icon': JELLYFIN_ICON})
+        # unique ID <server id>-<session id>: the session gives the profile (sensor.jellyfin_now_playing)
+        uid = e.get('unique_id') or ''
+        out.append({'entity': e['entity_id'], 'room': room or (dev.get('name_by_user') or dev.get('name') or 'Jellyfin'), 'icon': JELLYFIN_ICON,
+                    'session': uid.split('-', 1)[1] if '-' in uid else '',
+                    'device_id': next((i[1] for i in dev.get('identifiers', []) if len(i) == 2 and i[0] == 'jellyfin'), '')})
     return out
+
+
+def profile_js(p):
+    """The Jellyfin user of the player's session (by session ID, else the only session of its device), first letter capital."""
+    sid, did = json.dumps(p.get('session', '')), json.dumps(p.get('device_id', ''))
+    return ("((s) => s && s.user ? s.user.charAt(0).toUpperCase() + s.user.slice(1) : '')("
+            f"((l) => l.find((x) => x.id === {sid}) || (l.filter((x) => x.device_id === {did}).length === 1 ? l.find((x) => x.device_id === {did}) : null))"
+            "(hass.states['sensor.jellyfin_now_playing']?.attributes?.sessions || []))")
 
 
 # --- Origami Weather helpers ---------------------------------------------------------------------
@@ -593,8 +605,12 @@ def pet_or_media(plist):
         c = media_card(p['entity'], p['room'], icon=p['icon'])
         # A room TV or speaker does not show while a Jellyfin player in the same room plays (the Jellyfin card has the title)
         quiet = [] if p['icon'] == JELLYFIN_ICON else [{'condition': 'state', 'entity': j, 'state_not': 'playing'} for j in jelly.get(p['room'], [])]
+        who = []
+        if p['icon'] == JELLYFIN_ICON:
+            who = [{'entity': 'sensor.jellyfin_now_playing', 'name': 'Profile', 'icon': 'mdi:account', 'show_background': False, 'tap_action': NONE,
+                    'origami_header': {'name': js(profile_js(p)), 'hidden': js(f"!({profile_js(p)})")}}]
         cards.append({'type': 'conditional', 'conditions': somebody + [{'condition': 'state', 'entity': p['entity'], 'state': 'playing'}] + quiet,
-                      'card': {'type': 'vertical-stack', 'cards': [header(f"Playing · {p['room']}"), c]}, 'grid_options': {'columns': 'full'}})
+                      'card': {'type': 'vertical-stack', 'cards': [header(f"Playing · {p['room']}", who or None), c]}, 'grid_options': {'columns': 'full'}})
     return cards
 
 
