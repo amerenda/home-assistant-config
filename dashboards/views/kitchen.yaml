@@ -3,6 +3,8 @@
 # WO-0612: Calendar and Recipes (panel views, full screen) and Calendars (the settings of the
 # Calendar tab). kitchen/jellyfin.yaml and kitchen/media.yaml stay in git; add their !include
 # lines again to show them.
+# HA reloads this YAML dashboard only when this file changes, not when a kitchen/*.yaml file
+# changes: change this file in the same PR (for example this comment).
 title: Kitchen
 views:
   - !include kitchen/calendar.yaml
