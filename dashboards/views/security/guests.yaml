@@ -1,28 +1,90 @@
-# Guests tab of the Security dashboard (WO-0434).
+# Trusted Guests tab of the Security dashboard (WO-0617).
 # Included by dashboards/views/security.yaml. Layout rules: skill ha-dashboards.
-title: Guests
+# visible hides the tab and visibility hides the sections at the direct URL (user alex). The real
+# check is in the scripts of packages/trusted_guests.yaml: admins only.
+title: Trusted Guests
 path: guests
-icon: mdi:account-group
+icon: mdi:account-check
 type: sections
 max_columns: 3
 theme: dean
+visible:
+  - user: 33785ec5d88442eba528b0cbfbbe639d
 sections:
   - type: grid
+    visibility: [{condition: user, users: [33785ec5d88442eba528b0cbfbbe639d]}]
     cards:
       - type: heading
-        heading: Guests Present
+        heading: Trusted Guests
         heading_style: title
         icon: mdi:account-check
-      - type: custom:auto-entities
-        card: {type: entities, show_header_toggle: false, state_color: true}
-        filter: {include: [{group: group.guests, state: home}]}
-        show_empty: false
+      - type: markdown
+        text_only: true
+        content: The cameras stay off while a trusted guest is home.
         grid_options: {columns: 12}
-      - type: heading
-        heading: All Guests
-        heading_style: title
-        icon: mdi:account-group
+      # One row for each guest: name, home or away, Remove
       - type: custom:auto-entities
         card: {type: entities, show_header_toggle: false}
-        filter: {include: [{group: group.guests}]}
+        filter:
+          template: >-
+            {% set ns = namespace(rows=[]) %}
+            {% for g in state_attr('sensor.trusted_guests', 'guests') or [] %}
+              {% set s = states(g.entity_id) %}
+              {% set ns.rows = ns.rows + [{
+                'type': 'button',
+                'name': g.name ~ ' · ' ~ {'home': 'Home', 'not_home': 'Away'}.get(s, 'No state yet'),
+                'icon': 'mdi:home-account' if s == 'home' else 'mdi:account-outline',
+                'action_name': 'Remove',
+                'tap_action': {
+                  'action': 'perform-action',
+                  'perform_action': 'script.trusted_guest_remove',
+                  'data': {'id': g.id},
+                  'confirmation': {'text': 'Remove ' ~ g.name ~ ' from the trusted guests?'}
+                }
+              }] %}
+            {% endfor %}
+            {{ ns.rows }}
+        show_empty: false
+        grid_options: {columns: 12}
+      - type: tile
+        entity: binary_sensor.trusted_guest_home
+        name: Guest home
+        tap_action: {action: more-info}
+        grid_options: {columns: 6}
+      - type: tile
+        entity: binary_sensor.home_occupied
+        name: Home occupied
+        tap_action: {action: more-info}
+        grid_options: {columns: 6}
+  - type: grid
+    visibility: [{condition: user, users: [33785ec5d88442eba528b0cbfbbe639d]}]
+    cards:
+      - type: heading
+        heading: Add a Guest
+        heading_style: title
+        icon: mdi:account-plus
+      - type: markdown
+        text_only: true
+        content: "The phone must be on the Wi-Fi first. iPhone: set **Private Wi-Fi Address** of this network to **Fixed**."
+        grid_options: {columns: 12}
+      - type: tile
+        entity: select.trusted_guest_device
+        name: UniFi device (newest first)
+        hide_state: true
+        features: [{type: select-options}]
+        grid_options: {columns: 12}
+      - type: tile
+        entity: script.trusted_guest_add
+        name: Add to trusted guests
+        icon: mdi:account-plus
+        hide_state: true
+        tap_action: {action: perform-action, perform_action: script.trusted_guest_add}
+        icon_tap_action: {action: none}
+        grid_options: {columns: 12}
+      - type: tile
+        entity: input_text.trusted_guest_status
+        name: Last change
+        icon: mdi:information-outline
+        tap_action: {action: none}
+        icon_tap_action: {action: none}
         grid_options: {columns: 12}

@@ -38,9 +38,10 @@ template:
         # (neither of them home) wasn't counted as occupied, and arrival
         # automations (ha_someone_arrived, security_someone_home) would
         # incorrectly fire "welcome home" behaviors for whoever arrived
-        # next even though someone was already there. Adding a new approved
-        # guest is now just adding their tracker to group.guests in
-        # groups.yaml — no template change needed.
+        # next even though someone was already there.
+        # WO-0617: a trusted guest is not added here. The list is on the Security
+        # dashboard, and binary_sensor.home_occupied (packages/trusted_guests.yaml)
+        # adds it for the cameras and the "everyone left" actions only.
         availability: >
           {{ not (is_state('group.members', 'unavailable')
 
