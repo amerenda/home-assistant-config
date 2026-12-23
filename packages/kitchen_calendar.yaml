@@ -5,7 +5,7 @@
 #   calendars = each calendar.* entity: {entity, name, color, show}. Defaults: the Mealie meal
 #               plan calendars (calendar.mealie_*) are hidden, the others are shown; the name is
 #               the HA name; the colour comes from the palette in the order of the entity ids.
-# Triggers: HA start, entity_registry_updated (a calendar added, removed or renamed) and the
+# Triggers: HA start, template reload, entity_registry_updated (a calendar added, removed or renamed) and the
 # event kitchen_calendar_set (script.kitchen_calendar_set). A trigger template sensor keeps its
 # state and attributes after a restart.
 # Colours are HA theme colour names: the Calendars tab uses them for the icon (mushroom
@@ -15,6 +15,10 @@ template:
   - triggers:
       - trigger: homeassistant
         event: start
+      # After a template reload (git-sync -> reload_all) a new or reloaded trigger sensor has no
+      # value until a trigger fires (WO-0612).
+      - trigger: event
+        event_type: event_template_reloaded
       - trigger: event
         event_type: entity_registry_updated
       - trigger: event
