@@ -15,6 +15,10 @@ frontend:
   # as a dashboard resource. The dean-tofu init container installs the file.
   extra_module_url:
     - /local/origami-header.js?v=0.4.3
+    # WO-0612: card-mod must load before the cards, else card_mod styles do nothing (it is
+    # installed by the dean-tofu init container but not registered as a resource). Keep ?v=
+    # equal to CARD_MOD_VERSION in dean-tofu k3s/apps/prod/home-assistant/values.yaml.
+    - /local/card-mod.js?v=4.2.1
 
 # UI-managed files stay on the PVC (not in git)
 automation: !include automations.yaml
