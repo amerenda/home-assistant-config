@@ -381,7 +381,12 @@ def place_card(L):
                          tx(attribute='templow', fmt='°', precision=0, size='12px', weight='500', color=GREY)],
                      forecast='daily', forecast_offset=d, style='vertical') for d in range(5)],
                 justify_content='between', margin='10px 0 0')]
-    return owx(W, cont, card_tap_action=nav(f"#weather_{L['slug']}"))
+    # The buttons fill the card, and a button without its own tap opens HA's more-info dialog: each one opens the pop-up too
+    tap = nav(f"#weather_{L['slug']}")
+    for c in cont:
+        for b in c['buttons']:
+            b['tap_action'] = tap
+    return owx(W, cont, card_tap_action=tap)
 
 
 # --- Sun and moon (home) -------------------------------------------------------------------------
