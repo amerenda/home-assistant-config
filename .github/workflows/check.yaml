@@ -12,8 +12,8 @@ jobs:
   check-config:
     runs-on: ubuntu-latest
     env:
-      # Keep in step with image.tag in dean-amer-dev/dean-tofu k3s/apps/prod/home-assistant/application.yaml
-      HA_IMAGE: ghcr.io/home-assistant/home-assistant:2026.11.2
+      # Keep in step with image.tag in dean-amer-dev/dean-tofu k3s/apps/prod/home-assistant/values.yaml
+      HA_IMAGE: ghcr.io/home-assistant/home-assistant:2026.12.3
     steps:
       - uses: actions/checkout@v4
       - run: docker run --rm --entrypoint "" -v "$PWD:/repo:ro" "$HA_IMAGE" sh /repo/ci/check.sh
