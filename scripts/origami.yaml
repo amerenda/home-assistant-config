@@ -60,3 +60,34 @@ origami_room_window:
     - action: script.sl_scene_apply_name
       data:
         name: "{{ scene_name }}"
+
+# WO-0607: the scene key of a Dean Demo room pop-up lists the window scenes, then the other
+# scenes of the room in the order of sensor.sl_scenes. A tap gives the position in that list.
+origami_room_scene:
+  alias: "Origami: apply a room scene by its position"
+  mode: queued
+  fields:
+    room:
+      description: "Room name (Living Room, Bedroom, Bathroom, Kitchen, Hallway)"
+      required: true
+      selector:
+        text:
+    index:
+      description: "Position in the scenes of the room that are not window scenes (0 is the first)"
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 20
+  sequence:
+    - variables:
+        names: >-
+          {{ (state_attr('sensor.sl_scenes', 'scenes') or [])
+             | selectattr('room', 'eq', room) | rejectattr('window', 'defined')
+             | map(attribute='name') | list }}
+        position: "{{ index | int(-1) }}"
+    - condition: template
+      value_template: "{{ 0 <= position < names | count }}"
+    - action: script.sl_scene_apply_name
+      data:
+        name: "{{ names[position] }}"
