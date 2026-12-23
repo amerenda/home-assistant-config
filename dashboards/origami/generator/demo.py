@@ -1,10 +1,13 @@
-"""WO-0605: the Dean Demo dashboard (origami/dean_demo.yaml).
+"""WO-0605, WO-0607: the Dean Demo dashboard (origami/dean_demo.yaml).
 
-Home: sketch 36 (Morning paper) without the subway; the Brooklyn weather card opens a weather pop-up.
-Weather: Brooklyn and every other Tomorrow.io location (family), each with the same pop-up.
-Air: air quality (Tomorrow.io), sun and moon. Zigbee: the Zigbee2MQTT mesh.
-Tomorrow.io locations and Zigbee2MQTT devices come from the HA entity and device registries, so a
-new location or device shows at the next run of the generator (HA start, git-sync, Rebuild key).
+Home: "Good <light window>" with the next calendar event, the outside temperature and the light
+window (a tap opens the Calendar subview in the day view); the Brooklyn weather card; the last pet
+while nobody is home, or what plays while somebody is home; the All rooms key; the room tiles (D1)
+with the room pop-ups (E2); 4 scene boxes (F6).
+Weather: Brooklyn and each other Pirate Weather location, each with a pop-up (now, alerts, hours,
+days, air quality, sun); the moon at the bottom. Zigbee: the Zigbee2MQTT mesh.
+Pirate Weather locations, Jellyfin players and Zigbee2MQTT devices come from the HA registries, so
+a new one shows at the next run of the generator (HA start, git-sync, Rebuild key).
 Light on/off only through the SL scripts (skill home-assistant).
 """
 import json, os, pathlib, re, yaml
@@ -15,10 +18,13 @@ import sketches as S
 hdr = S.hdr
 
 HOME_NAME = 'Brooklyn'
-MET = 'weather.forecast_home'  # Met.no, until Tomorrow.io is set up
-TIO_KEYS = ['feels_like', 'us_epa_air_quality_index', 'us_epa_health_concern', 'us_epa_primary_pollutant',
-            'particulate_matter_2_5_mm', 'particulate_matter_10_mm', 'ozone', 'uv_index', 'tree_pollen_index',
-            'grass_pollen_index', 'weed_pollen_index']
+MET = 'weather.forecast_home'  # Met.no, until Pirate Weather has a Brooklyn location
+CALENDAR = 'calendar.amerenda89_gmail_com'
+CAL_PATH = '/dean-demo/calendar'
+# Pirate Weather sensors that the dashboard uses (unique ID <entry>-sensor-<key>, or <entry>-sensor-<key>-daily-0)
+PW_KEYS = ['alerts', 'air_quality_index', 'apparent_temperature', 'ozone', 'smoke', 'uv_index', 'sunrise_time', 'sunset_time']
+# Home scene boxes (F6): label, SL scene name (sensor.sl_scenes)
+HOME_SCENES = [('Chill City', 'Chill City'), ('Movie', 'movie'), ('Lovely Ocean', 'lovely ocean'), ('Shower', 'shower')]
 DARK = '#232427'
 AMBER = '#E6C68A'
 SKY = '#9FD3E6'
@@ -38,35 +44,47 @@ def _load(name):
 def registry():
     ents = _load('core.entity_registry').get('entities', [])
     devs = {d['id']: d for d in _load('core.device_registry').get('devices', [])}
-    return ents, devs
+    entries = _load('core.config_entries').get('entries', [])
+    areas = {a['id']: a['name'] for a in _load('core.area_registry').get('areas', [])}
+    return ents, devs, entries, areas
 
 
 def slug(s):
     return re.sub(r'[^a-z0-9]+', '_', s.lower()).strip('_')
 
 
-def locations(ents, devs):
-    """Tomorrow.io locations: one device for each location, with its weather entity and sensors."""
+PW_UID = re.compile(r'-sensor-([a-z0-9_]+?)(?:-daily-(\d+))?$')
+
+
+def locations(ents, devs, entries):
+    """Pirate Weather locations: one config entry for each place. The name is the entry title."""
+    pw = [e for e in entries if e.get('domain') == 'pirateweather']
+    titles = {e['entry_id']: e.get('title') for e in pw}
+    order = [e['entry_id'] for e in pw]
     locs = {}
     for e in ents:
-        if e.get('platform') != 'tomorrowio':
+        if e.get('platform') != 'pirateweather':
             continue
+        ce = e.get('config_entry_id')
         dev = devs.get(e.get('device_id')) or {}
-        name = dev.get('name_by_user') or dev.get('name') or 'Tomorrow.io'
-        L = locs.setdefault(e.get('device_id') or name, {'name': name, 'weather': None, 'sensors': {}, 'off': []})
+        name = titles.get(ce) or dev.get('name_by_user') or dev.get('name') or 'Pirate Weather'
+        L = locs.setdefault(ce or name, {'name': name, 'weather': None, 'sensors': {}, 'off': [],
+                                         'order': order.index(ce) if ce in order else len(order)})
         eid = e['entity_id']
         if eid.startswith('weather.'):
-            if not e.get('disabled_by') and (L['weather'] is None or 'daily' in eid):
+            if not e.get('disabled_by'):
                 L['weather'] = eid
             continue
-        uid = e.get('unique_id') or ''
-        for k in TIO_KEYS:
-            if uid.endswith('_' + k) or eid.endswith('_' + k):
-                L['sensors'][k] = eid
-                if e.get('disabled_by'):
-                    L['off'].append(k)
-    out = [L for L in locs.values() if L['weather']]
-    home = next((L for L in out if L['name'].lower() in (HOME_NAME.lower(), 'home')), None)
+        m = PW_UID.search(e.get('unique_id') or '')
+        if not m or m.group(1) not in PW_KEYS or m.group(2) not in (None, '0'):
+            continue
+        key = m.group(1)
+        if e.get('disabled_by'):
+            L['off'].append(key)
+        elif key not in L['sensors'] or m.group(2) is None:
+            L['sensors'][key] = eid
+    out = sorted([L for L in locs.values() if L['weather']], key=lambda L: L['order'])
+    home = next((L for L in out if L['name'].strip().lower() in (HOME_NAME.lower(), 'home')), None)
     if home:
         home['name'] = HOME_NAME
         out.remove(home)
@@ -74,7 +92,7 @@ def locations(ents, devs):
         home = {'name': HOME_NAME, 'weather': MET, 'sensors': {}, 'off': []}
     for L in [home] + out:
         L['slug'] = slug(L['name'])
-    return home, sorted(out, key=lambda L: L['name'])
+    return home, out
 
 
 def has_key(e, key):
@@ -115,6 +133,27 @@ def zigbee(ents, devs):
     b = {'version': bridge['version'] if bridge else '', 'permit': bent('permit_join'), 'restart': bent('restart'),
          'link': bent('connection_state') or 'binary_sensor.zigbee2mqtt_bridge_connection_state'}
     return b, sorted(nodes, key=lambda n: n['name'].lower())
+
+
+JELLYFIN_ICON = 'mdi:play-circle-outline'
+
+
+def players(ents, devs, areas):
+    """Media players with a room: the room TVs and speakers, and the Jellyfin players (room = HA area of the device)."""
+    out, seen = [], set()
+    for r in ROOMS:
+        for k, icon in (('tv', 'mdi:television'), ('cast', 'mdi:cast'), ('speaker', 'mdi:speaker')):
+            e = r.get(k)
+            if e and e not in seen:
+                seen.add(e)
+                out.append({'entity': e, 'room': r['name'], 'icon': icon})
+    for e in ents:
+        if e.get('platform') != 'jellyfin' or not e['entity_id'].startswith('media_player.') or e.get('disabled_by'):
+            continue
+        dev = devs.get(e.get('device_id')) or {}
+        room = areas.get(e.get('area_id') or dev.get('area_id'))
+        out.append({'entity': e['entity_id'], 'room': room or (dev.get('name_by_user') or dev.get('name') or 'Jellyfin'), 'icon': JELLYFIN_ICON})
+    return out
 
 
 # --- Origami Weather helpers ---------------------------------------------------------------------
@@ -168,10 +207,18 @@ def caption(text):
     return hdr(text)
 
 
+def tiles(rows, **ot):
+    """An Origami Tiles list (slim rows, lines between them)."""
+    o = {'layout': 'list', 'slim': True, 'dividers': True, 'sign': 'none'}
+    o.update(ot)
+    return bub('sub-buttons', modules=['origami_base', 'origami_tiles'], origami_tiles=o,
+               sub_button={'main': [], 'bottom': rows}, grid_options={'columns': 'full', 'rows': 'auto'})
+
+
 # --- Weather pop-up ------------------------------------------------------------------------------
 def now_card(L, home):
     W = L['weather']
-    feels = L['sensors'].get('feels_like')
+    feels = L['sensors'].get('apparent_temperature')
     cont = [box([btn(W, [tx(attribute='temperature', size='64px', weight='700', precision=0, fmt='°', color=AMBER)]),
                  btn(W, [tx(size='22px', weight='700', color=WHITE, wrap=True)], style='vertical', width='60%')],
                 gap='16px', align_items='center')]
@@ -219,7 +266,7 @@ def hours_card(L):
         days.append(btn(W, [tx(attribute='datetime', fmt='%A', size='15px', weight='700', color=WHITE),
                             ic('weather', '24px'),
                             tx(attribute='templow', fmt='°', precision=0, size='14px', weight='600', color=GREY),
-                            {'type': 'bar', 'bar_min': -15, 'bar_max': 35, 'bar_height': '6px', 'bar_width': '40%', 'bar_color': AMBER,
+                            {'type': 'bar', 'bar_min': -15, 'bar_max': 35, 'bar_height': '6px', 'bar_width': '30%', 'bar_color': AMBER,
                              'bar_values': [{'attribute': 'templow'}, {'attribute': 'temperature'}], 'bar_marker_size': '0'},
                             tx(attribute='temperature', fmt='°', precision=0, size='15px', weight='700', color=WHITE)],
                         forecast='daily', forecast_offset=d, width='100%', align='spread', inner_gap='10px'))
@@ -227,13 +274,83 @@ def hours_card(L):
     return owx(W, cont, visibility_fade=True)
 
 
+def alerts_block(L):
+    """Pirate Weather alerts: the sensor state is the count; one alert has title, severity, expires; more have _0, _1 ..."""
+    a = L['sensors'].get('alerts')
+    if not a:
+        return []
+    text = (f"{{% set n = states('{a}') | int(0) %}}{{% if n == 0 %}}No weather alerts.{{% else %}}{{% for i in range(n) %}}"
+            "{% set k = '' if n == 1 else '_' ~ i %}"
+            f"**{{{{ state_attr('{a}', 'title' ~ k) }}}}** · {{{{ state_attr('{a}', 'severity' ~ k) }}}}  \n"
+            f"Until {{{{ as_timestamp(state_attr('{a}', 'expires' ~ k), 0) | timestamp_custom('%a %-d %b, %H:%M') }}}}\n\n"
+            "{% endfor %}{% endif %}")
+    head = header('Alerts', [{'entity': a, 'icon': 'mdi:alert-circle-outline', 'show_background': False,
+                              'origami_header': {'name': js("(n => n ? n + (n === 1 ? ' alert' : ' alerts') : 'None')(parseInt(state) || 0)"),
+                                                 'color': js("(parseInt(state) || 0) ? 'var(--orange-color)' : 'var(--green-color)'")}}])
+    return [head, S.md(text)]
+
+
+AQI_STEPS = [{'value': 0, 'color': '#7FB069'}, {'value': 51, 'color': '#D9C35A'}, {'value': 101, 'color': '#E39A55'},
+             {'value': 151, 'color': '#D0645A'}, {'value': 201, 'color': '#A58BC4'}, {'value': 301, 'color': '#93485A'}]
+AQI_WORD_JS = ("(v => isNaN(v) ? 'No data' : v <= 50 ? 'Good' : v <= 100 ? 'Moderate' : v <= 150 ? 'Unhealthy for some'"
+               " : v <= 200 ? 'Unhealthy' : v <= 300 ? 'Very unhealthy' : 'Hazardous')(parseFloat(state))")
+
+
+AQI_COLOR_JS = ("(v => isNaN(v) ? 'var(--secondary-text-color)' : " + json.dumps([s['color'] for s in AQI_STEPS])
+                + "[[51, 101, 151, 201, 301].filter((x) => v >= x).length])(parseFloat(state))")
+
+
+def aqi_block(L):
+    s = L['sensors']
+    A = s.get('air_quality_index')
+    if not A:
+        return [S.md(f"*{L['name']}: no air quality yet. Enable the Pirate Weather sensor Air Quality Index (Advanced > Units: us).*")]
+    W = L['weather']
+    head = header('Air quality', [{'entity': A, 'icon': 'mdi:circle', 'show_background': False,
+                                   'origami_header': {'name': js(AQI_WORD_JS), 'color': js(AQI_COLOR_JS)}}])
+    cont = [box([btn(A, [tx(text='US AQI', size='13px', weight='700', color=GREY)], width='100%'),
+                 btn(A, [tx(size='56px', weight='700', precision=0, color=WHITE)]),
+                 btn(A, [ic('mdi:circle', '14px', thresholds=AQI_STEPS, entity=A)])], gap='4px 14px', align_items='center'),
+            box([btn(A, [{'type': 'bar', 'bar_min': 0, 'bar_max': 400, 'bar_height': '8px', 'bar_threshold_mode': 'segments',
+                          'bar_thresholds': AQI_STEPS, 'bar_marker': True, 'bar_marker_size': '16px', 'bar_fill': False}], width='100%')],
+                margin='12px 0 0', gap='4px'),
+            box([btn(A, [tx(text=str(v), size='11px', weight='500', color=GREY)]) for v in (0, 50, 100, 150, 200, 300, 400)],
+                justify_content='between')]
+    more = [(k, n, u) for k, n, u in (('ozone', 'Ozone', ' DU'), ('smoke', 'Smoke', ' µg/m³'), ('uv_index', 'UV index', '')) if s.get(k)]
+    if more:
+        cont.append(box([btn(s[k], [tx(text=n, size='13px', weight='700', color=GREY), tx(size='20px', weight='700', color=WHITE, precision=0, fmt=u, wrap=True)],
+                             style='split', width='30%') for k, n, u in more], margin='16px 0 0', gap='8px', justify_content='between'))
+    return [head, owx(W, cont)]
+
+
+SUN_REL_JS = ("(t => isNaN(t) ? '–' : (m => (m < 0 ? '' : 'in ') + Math.floor(Math.abs(m) / 60) + ' h '"
+              " + String(Math.abs(m) % 60).padStart(2, '0') + ' min' + (m < 0 ? ' ago' : ''))(Math.round((t - Date.now()) / 60000)))"
+              "(Date.parse(state))")
+
+
+def sun_block(L, home=False):
+    """Sunrise and sunset of the place, as a time from now (the place can be in another time zone)."""
+    s = L['sensors']
+    cards = [caption('Sun')]
+    if home:
+        cards.append(sun_card())
+    rows = [{'entity': s[k], 'name': n, 'icon': i, 'tap_action': NONE, 'origami_tiles': {'state': js(SUN_REL_JS)}}
+            for k, n, i in (('sunrise_time', 'Sunrise', 'mdi:weather-sunset-up'), ('sunset_time', 'Sunset', 'mdi:weather-sunset-down')) if s.get(k)]
+    if rows:
+        cards.append(tiles(rows))
+    elif not home:
+        cards.append(S.md(f"*{L['name']}: enable the Pirate Weather sensors Sunrise and Sunset (daily forecast, day 0).*"))
+    return cards
+
+
 def weather_popup(L, home=False):
     hint = []
     if L['weather'] == MET:
-        hint = [S.md('*Met.no until Tomorrow.io is set up: no "feels like", no rain chance per hour, no air quality.*')]
-    p = popup(f"#weather_{L['slug']}", L['name'], [caption('Right now'), now_card(L, home), caption('The next hours and days'), hours_card(L)] + hint,
-              values=[{'entity': L['weather'], 'icon': 'mdi:weather-partly-cloudy', 'show_state': True, 'show_background': False}])
-    return p
+        hint = [S.md('*Met.no until a Pirate Weather location named Brooklyn exists: no "feels like", no alerts, no air quality.*')]
+    cards = ([caption('Right now'), now_card(L, home)] + alerts_block(L) + [caption('The next hours and days'), hours_card(L)]
+             + aqi_block(L) + sun_block(L, home) + hint)
+    return popup(f"#weather_{L['slug']}", L['name'], cards,
+                 values=[{'entity': L['weather'], 'icon': 'mdi:weather-partly-cloudy', 'show_state': True, 'show_background': False}])
 
 
 def place_card(L):
@@ -250,39 +367,7 @@ def place_card(L):
     return owx(W, cont, card_tap_action=nav(f"#weather_{L['slug']}"))
 
 
-# --- Air, sun, moon ----------------------------------------------------------------------------
-AQI_STEPS = [{'value': 0, 'color': '#7FB069'}, {'value': 51, 'color': '#D9C35A'}, {'value': 101, 'color': '#E39A55'},
-             {'value': 151, 'color': '#D0645A'}, {'value': 201, 'color': '#A58BC4'}, {'value': 301, 'color': '#93485A'}]
-
-
-def aqi_card(L, big=True):
-    s = L['sensors']
-    A = s.get('us_epa_air_quality_index')
-    if not A:
-        return S.md(f"**{L['name']}: no air quality yet.** Set up Tomorrow.io (steps below) and enable its air quality sensors.")
-    W = L['weather']
-    cont = [box([btn(A, [tx(text='Index AQI', size='13px', weight='700', color=GREY)], width='100%'),
-                 btn(A, [tx(size='56px' if big else '36px', weight='700', precision=0, color=WHITE)]),
-                 btn(s.get('us_epa_health_concern', A), [ic('mdi:circle', '12px', thresholds=AQI_STEPS, entity=A),
-                                                          tx(size='18px', weight='700', color=WHITE),
-                                                          tx(text=f"  {L['name']} · Tomorrow.io", size='13px', weight='500', color=GREY)])],
-                gap='4px 14px', align_items='center'),
-            box([btn(A, [{'type': 'bar', 'bar_min': 0, 'bar_max': 400, 'bar_height': '8px', 'bar_threshold_mode': 'segments',
-                          'bar_thresholds': AQI_STEPS, 'bar_marker': True, 'bar_marker_size': '16px', 'bar_fill': False}], width='100%'),
-                ], margin='12px 0 0', gap='4px'),
-            box([btn(A, [tx(text=str(v), size='11px', weight='500', color=GREY)]) for v in (0, 50, 100, 150, 200, 300, 400)],
-                justify_content='between')]
-    pm = [(k, n) for k, n in (('particulate_matter_2_5_mm', 'PM2.5'), ('particulate_matter_10_mm', 'PM10'), ('ozone', 'Ozone')) if s.get(k)]
-    if pm and big:
-        cont.append(box([btn(W, [tx(text='Pollutants', size='13px', weight='600', color=GREY)], width='100%')]
-                        + [btn(s[k], [tx(text=n, size='13px', weight='700', color=WHITE), tx(size='20px', weight='700', color=WHITE, precision=1, wrap=True)],
-                               style='split', width='30%') for k, n in pm], margin='16px 0 0', gap='8px', justify_content='between'))
-    if s.get('us_epa_primary_pollutant') and big:
-        cont.append(box([btn(s['us_epa_primary_pollutant'], [tx(text='Main pollutant: ', size='13px', weight='500', color=GREY),
-                                                             tx(size='13px', weight='700', color=WHITE)])], margin='10px 0 0'))
-    return owx(W, cont)
-
-
+# --- Sun and moon (home) -------------------------------------------------------------------------
 def sun_card():
     cd = 'sensor.dean_sun_countdown'
     cont = [box([btn(cd, [tx(attribute='until', size='14px', weight='600', color=GREY)], width='100%'),
@@ -293,12 +378,7 @@ def sun_card():
                  btn(cd, [tx(text='Sunset ', size='13px', weight='500', color=GREY), tx(attribute='sunset', size='13px', weight='700', color=WHITE)])],
                 justify_content='between'),
             box([btn(cd, [tx(text='Day length', size='15px', weight='500', color=WHITE)]),
-                 btn(cd, [tx(attribute='day_length', size='15px', weight='700', color=WHITE)])], justify_content='between', margin='8px 0 0'),
-            box([btn('sun.sun', [ic('mdi:angle-acute', '16px', AMBER), tx(text='Solar elevation', size='13px', weight='500', color=GREY)], width='48%'),
-                 btn('sun.sun', [ic('mdi:compass-outline', '16px', AMBER), tx(text='Azimuth', size='13px', weight='500', color=GREY)], width='48%'),
-                 btn('sun.sun', [tx(attribute='elevation', fmt='°', precision=1, size='22px', weight='700', color=WHITE)], width='48%'),
-                 btn('sun.sun', [tx(attribute='azimuth', fmt='°', precision=0, size='22px', weight='700', color=WHITE)], width='48%')],
-                margin='16px 0 0', gap='4px')]
+                 btn(cd, [tx(attribute='day_length', size='15px', weight='700', color=WHITE)])], justify_content='between', margin='8px 0 0')]
     return owx(MET, cont)
 
 
@@ -314,29 +394,20 @@ def moon_card():
                  btn(M, [tx(attribute='illumination', fmt='% of the disc is lit', size='14px', weight='500', color=GREY)], width='100%')], gap='2px'),
             box([btn(M, [ic(i, '30px', 'rgba(229, 227, 221, 0.35)', thresholds=[{'value': n, 'color': WHITE}])], style='vertical') for n, i in PHASES],
                 justify_content='between', margin='16px 0 4px'),
-            box([btn(M, [tx(text='New moon', size='12px', weight='500', color=GREY)]), btn(M, [tx(text='Full moon', size='12px', weight='500', color=GREY)]),
-                 btn(M, [tx(text='Waning', size='12px', weight='500', color=GREY)])], justify_content='between'),
             box([btn(M, [tx(text='Next phase', size='13px', weight='500', color=GREY), tx(attribute='next_phase', size='17px', weight='700', color=WHITE)], style='split', width='48%'),
                  btn(M, [tx(text='In days', size='13px', weight='500', color=GREY), tx(attribute='next_phase_in_days', size='17px', weight='700', color=WHITE)], style='split', width='48%')],
                 margin='16px 0 0', justify_content='between')]
     return owx(MET, cont)
 
 
-def tio_help(home, others):
-    off = sorted(set(home['off']))
-    if home['weather'] != MET and not off:
-        return []
-    lines = ['### Weather data: Tomorrow.io']
-    if home['weather'] == MET:
-        lines += ['Tomorrow.io is not set up. Until then Brooklyn uses Met.no (no air quality, no "feels like").',
-                  '1. Make a free account at tomorrow.io and copy the API key.',
-                  '2. Settings > Devices & services > Add integration > **Tomorrow.io**: paste the key.',
-                  '3. Add a location named **Brooklyn**; add one location for each family member (their city).',
-                  '4. On each location, enable the sensors: Feels like, US EPA air quality index, US EPA health concern, '
-                  'US EPA primary pollutant, PM2.5, PM10, Ozone.',
-                  '5. Tap **Rebuild** below (or wait for the next HA start).']
-    else:
-        lines += ['Enable these Tomorrow.io sensors for Brooklyn: ' + ', '.join(off) + '. Then tap **Rebuild**.']
+def pw_help():
+    lines = ['### Weather places: Pirate Weather',
+             'Settings > Devices & services > Add integration > **Pirate Weather**, one time for each place:',
+             '1. API key: from BWS `ha-pirate-weather-api-key`. Latitude and longitude of the place.',
+             '2. Select **Weather entity and sensors**. Conditions: Alerts, Air Quality Index, Apparent Temperature, Ozone, Smoke, '
+             'UV Index, Sunrise, Sunset. Daily forecast: day 0. Advanced > Units: **us** (US EPA AQI; HA still shows °C).',
+             '3. Rename the entry: **Brooklyn**, **West Hartford**, **Frisco**. The places show in the order of the entries.',
+             '4. Tap **Rebuild** (or wait for the next HA start).']
     return [S.md('\n'.join(lines)), rebuild_key()]
 
 
@@ -370,10 +441,8 @@ def zigbee_section(b, nodes):
     score = bub('separator', name='Mesh score', modules=['origami_base', 'origami_header'],
                 origami_header={'value_position': 'above', 'value_size': '72px', 'weight': 'bold'},
                 sub_button={'main': [{'show_icon': False, 'tap_action': NONE, 'origami_header': {'name': js(score_js)}}]}, grid_options={'columns': 'full'})
-    facts_ = bub('sub-buttons', modules=['origami_base', 'origami_tiles'], origami_tiles={'layout': 'list', 'slim': True, 'dividers': True, 'sign': 'none'},
-                 sub_button={'main': [], 'bottom': [
-                     {'name': 'Average LQI', 'icon': 'mdi:signal', 'origami_tiles': {'state': js(f"((v) => v === null ? 'No data' : v + ' / 255')({lqi_js})")}},
-                     {'name': 'Devices', 'icon': 'mdi:zigbee', 'origami_tiles': {'state': str(len(nodes))}}]})
+    facts_ = tiles([{'name': 'Average LQI', 'icon': 'mdi:signal', 'origami_tiles': {'state': js(f"((v) => v === null ? 'No data' : v + ' / 255')({lqi_js})")}},
+                    {'name': 'Devices', 'icon': 'mdi:zigbee', 'origami_tiles': {'state': str(len(nodes))}}])
     stats = header('', [
         {'name': 'Online', 'icon': 'mdi:check-network-outline', 'origami_header': {'name': js(f"({on_js}) + ' online'"), 'color': 'var(--green-color)'}},
         {'name': 'Offline', 'icon': 'mdi:close-network-outline', 'origami_header': {'name': js(f"({off_js}) + ' offline'"), 'color': 'var(--red-color)'}},
@@ -418,12 +487,136 @@ def zigbee_section(b, nodes):
     return [section([head, score, facts_, stats] + note + ctrl), section([issues]), section([hdr('Devices'), table], 2)]
 
 
-# --- The dashboard -----------------------------------------------------------------------------
-def lead():
-    s = S.onoff_sentence()
-    s = s.replace("Subway: {{ states('sensor.subway_status') }}. ", '')
-    return ("# {{ 'Good morning' if now().hour < 12 else 'Good evening' if now().hour >= 18 else 'Good afternoon' }}\n"
-            "**{{ now().strftime('%A %-d %B') }}** — " + s)
+# --- Home: greeting ------------------------------------------------------------------------------
+WINDOW_JS = "states('sensor.sl_current_window')"
+# A Date whose fields are the time in the HA time zone (the SL windows and the calendar use HA local time)
+HA_NOW_JS = "new Date(new Date().toLocaleString('en-US', { timeZone: hass.config.time_zone }))"
+# The start of the next light window, from the SL profiles (sensor.sl_windows): today after now, or the first one tomorrow
+NEXT_WINDOW_JS = (
+    "(() => { const d = hass.states['sensor.sl_windows']?.attributes?.data || {};"
+    " const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];"
+    " const iso = (t) => t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');"
+    " const prof = (t) => (d.profiles || {})[(d.date_assignments || {})[iso(t)] || (d.day_assignments || {})[days[t.getDay()]]] || {};"
+    f" const now = {HA_NOW_JS}; const hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');"
+    " const today = Object.values(prof(now)).filter((v) => v > hm).sort();"
+    " const first = Object.values(prof(new Date(now.getTime() + 86400000))).sort();"
+    " return today.length ? today[0] : first.length ? first[0] : ''; })()")
+CAP_JS = "(s => s ? s.charAt(0).toUpperCase() + s.slice(1) : '')"
+GREET_JS = f"'Good ' + ({WINDOW_JS} || 'day')"
+WINDOW_STATE_JS = f"{CAP_JS}({WINDOW_JS}) + ((t => t ? ' · until ' + t : '')({NEXT_WINDOW_JS}))"
+EVENT_NAME_JS = f"(hass.states['{CALENDAR}']?.attributes?.message || 'No event').trim()"
+EVENT_WHEN_JS = (
+    "((a, on) => { if (!a.start_time) return ''; if (on) return 'Now';"
+    f" const s = new Date(a.start_time.replace(' ', 'T')); const now = {HA_NOW_JS};"
+    " const day = (t) => new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();"
+    " const diff = Math.round((day(s) - day(now)) / 86400000);"
+    " const d = diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : s.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });"
+    " return a.all_day ? d : d + ' ' + s.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }); })"
+    f"(hass.states['{CALENDAR}']?.attributes || {{}}, states('{CALENDAR}') === 'on')")
+
+
+def greeting(home):
+    W = home['weather']
+    big = bub('separator', name='', modules=['origami_base', 'origami_header'],
+              origami_header={'value_position': 'above', 'value_size': '44px', 'weight': 'bold'},
+              sub_button={'main': [{'show_icon': False, 'tap_action': nav(CAL_PATH), 'origami_header': {'name': js(GREET_JS)}}]},
+              grid_options={'columns': 'full'})
+    facts = tiles([
+        {'entity': CALENDAR, 'icon': 'mdi:calendar-outline', 'tap_action': nav(CAL_PATH),
+         'origami_tiles': {'name': js(EVENT_NAME_JS), 'state': js(EVENT_WHEN_JS)}},
+        {'entity': W, 'name': 'Outside', 'icon': 'mdi:thermometer', 'tap_action': nav(f"#weather_{home['slug']}"),
+         'origami_tiles': {'state': js(f"(a => a.temperature !== undefined ? num(a.temperature, 0) + '°' : '–')(hass.states['{W}']?.attributes || {{}})")}},
+        {'entity': 'sensor.sl_current_window', 'name': 'Light window', 'icon': 'mdi:clock-time-four-outline', 'tap_action': NONE,
+         'origami_tiles': {'state': js(WINDOW_STATE_JS)}}])
+    return [big, facts]
+
+
+def calendar_view():
+    return {'title': 'Calendar', 'path': 'calendar', 'icon': 'mdi:calendar', 'subview': True, 'back_path': '/dean-demo/home',
+            'type': 'panel', 'cards': [{'type': 'calendar', 'entities': [CALENDAR], 'initial_view': 'dayGridDay'}]}
+
+
+# --- Home: pet or media --------------------------------------------------------------------------
+def pet_or_media(plist):
+    nobody = [{'condition': 'state', 'entity': 'zone.home', 'state': '0'}]
+    somebody = [{'condition': 'state', 'entity': 'zone.home', 'state_not': '0'}]
+    loc, ts = 'input_text.event_image_location', 'input_text.event_image_timestamp'
+    where = f"(s => s ? s.split('_').map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') : '–')(states('{loc}'))"
+    when = ("(s => /^\\d{8}_\\d{6}$/.test(s) ? new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), +s.slice(9, 11), +s.slice(11, 13))"
+            ".toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '')"
+            f"(states('{ts}'))")
+    pet = {'type': 'vertical-stack', 'cards': [
+        header('Last pet seen', [{'entity': loc, 'icon': 'mdi:paw', 'show_background': False, 'origami_header': {'name': js(f"{where} + ' · ' + {when}")}}]),
+        {'type': 'conditional', 'conditions': [{'condition': 'state', 'entity': loc, 'state_not': ''},
+                                               {'condition': 'state', 'entity': loc, 'state_not': 'unknown'}],
+         'card': {'type': 'markdown', 'content': f"{{% set loc = states('{loc}') %}}{{% set ts = states('{ts}') %}}![Pet](/local/pets/{{{{ loc }}}}_{{{{ ts }}}}.jpg)"}}]}
+    cards = [{'type': 'conditional', 'conditions': nobody, 'card': pet, 'grid_options': {'columns': 'full'}}]
+    jelly = {}
+    for p in plist:
+        if p['icon'] == JELLYFIN_ICON:
+            jelly.setdefault(p['room'], []).append(p['entity'])
+    for p in plist:
+        c = media_card(p['entity'], p['room'], icon=p['icon'])
+        # A room TV or speaker does not show while a Jellyfin player in the same room plays (the Jellyfin card has the title)
+        quiet = [] if p['icon'] == JELLYFIN_ICON else [{'condition': 'state', 'entity': j, 'state_not': 'playing'} for j in jelly.get(p['room'], [])]
+        cards.append({'type': 'conditional', 'conditions': somebody + [{'condition': 'state', 'entity': p['entity'], 'state': 'playing'}] + quiet,
+                      'card': {'type': 'vertical-stack', 'cards': [header(f"Playing · {p['room']}"), c]}, 'grid_options': {'columns': 'full'}})
+    return cards
+
+
+# --- Home: rooms and scenes ------------------------------------------------------------------------
+def room_scenes_js(r):
+    return (f"((hass.states['sensor.sl_scenes']?.attributes?.scenes) || [])"
+            f".filter((s) => s.room === {json.dumps(r['name'])} && s.window === undefined)")
+
+
+TITLE_JS = "(s => s.replace(/\\b\\w/g, (c) => c.toUpperCase()))"
+
+
+def scenes_mini_all(r, slots=8):
+    """E3 scene key: the 4 window keys of the room, then its other SL scenes (script.origami_room_scene, by position)."""
+    bottom = [{'name': n, 'icon': i, 'show_name': True, 'tap_action': room_window(r, w)} for w, n, i in WINDOWS]
+    for i in range(slots):
+        one = f"{room_scenes_js(r)}[{i}]"
+        bottom.append({'name': f'Scene {i + 1}', 'icon': 'mdi:palette-outline', 'show_name': True,
+                       'tap_action': act('script.origami_room_scene', room=r['name'], index=i),
+                       'origami_button': {'hidden': js(f"!{one}"), 'name': js(f"(s => s ? {TITLE_JS}(s.name) : '')({one})")}})
+    # A fixed width: the scene names come from templates, so fit-content does not see them
+    return {'width': '230px', 'frameless': True, 'cards': [bub(
+        'sub-buttons', modules=['origami_base', 'origami_button'],
+        origami_button={'columns': 1, 'icon_size': 'var(--icon-size-xs)', 'active': js("states('sensor.sl_current_window')")},
+        sub_button={'main': [], 'bottom': bottom})]}
+
+
+def room_popup(r, Z):
+    """E2 room pop-up without the time-of-day keys; its scene key (E3) also lists the other scenes of the room."""
+    p = D.room_popup(r, Z, f"#popup_{r['key']}", windows=False)
+    p['origami_popup']['mini_popups']['scenes'] = scenes_mini_all(r)
+    return p
+
+
+# Colors of an SL scene for its box: up to 3 bulbs (xy color, color temperature, or white)
+SCENE_GRAD_JS = (
+    "(s => { const g = (v) => v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;"
+    " const xy = (x, y) => { const Y = 1, X = Y / y * x, Z = Y / y * (1 - x - y);"
+    " const c = [X * 1.656492 - Y * 0.354851 - Z * 0.255038, -X * 0.707196 + Y * 1.655397 + Z * 0.036152, X * 0.051713 - Y * 0.121364 + Z * 1.011530].map((v) => Math.max(0, g(v)));"
+    " const m = Math.max(...c, 1e-6); return 'rgb(' + c.map((v) => Math.round(v / m * 255)).join(', ') + ')'; };"
+    " const one = (l) => l.color && l.color.x ? xy(l.color.x, l.color.y) : l.color_temp ? (l.color_temp >= 400 ? '#FFB46B' : l.color_temp >= 300 ? '#FFD39B' : '#FFF0DA') : '#FFE2B0';"
+    " const c = Object.values(s.lights || {}).slice(0, 3).map(one);"
+    " return 'linear-gradient(135deg, ' + (c.length > 1 ? c : [c[0] || '#FFE2B0', c[0] || '#FFE2B0']).join(', ') + ')'; })")
+
+
+def scene_boxes():
+    bottom = []
+    for label_, name in HOME_SCENES:
+        find = f"((hass.states['sensor.sl_scenes']?.attributes?.scenes) || []).find((s) => s.name === {json.dumps(name)})"
+        bottom.append({'name': label_, 'icon': 'mdi:palette', 'show_name': True, 'content_layout': 'icon-top',
+                       'tap_action': act('script.sl_scene_apply_name', name=name),
+                       'origami_button': {'field': js(f"(s => s ? {SCENE_GRAD_JS}(s) : 'var(--fill-quiet)')({find})"),
+                                          'label': js(f"(s => s ? s.room : 'Not found')({find})"),
+                                          'disabled': js(f"!{find}")}})
+    return bub('sub-buttons', modules=['origami_base', 'origami_button'], origami_button={'columns': 2},
+               sub_button={'main': [], 'bottom': bottom}, grid_options={'columns': 'full', 'rows': 'auto'})
 
 
 def brooklyn_card(L):
@@ -436,10 +629,12 @@ def brooklyn_card(L):
     return c
 
 
+# --- The dashboard -----------------------------------------------------------------------------
 def main(out):
-    ents, devs = registry()
-    home, others = locations(ents, devs)
+    ents, devs, entries, areas = registry()
+    home, others = locations(ents, devs, entries)
     bridge, nodes = zigbee(ents, devs)
+    plist = players(ents, devs, areas)
     Z = D.Codes('Y', 'Dean Demo')
     out = pathlib.Path(out)
     (out / 'demo').mkdir(parents=True, exist_ok=True)
@@ -448,24 +643,24 @@ def main(out):
         t = yaml.dump(obj, Dumper=D.NoAlias, sort_keys=False, allow_unicode=True, width=160)
         return re.sub(r'Y[0-9]+ · ', '', t)
 
-    room_pops = [D.room_popup(r, Z, f"#popup_{r['key']}", windows=False) for r in ROOMS]
     places = [home] + others
+    rooms = [room_card(r, nav(f"#popup_{r['key']}")) for r in ROOMS]
     tabs = {
-        'home': [section([S.md(lead()), brooklyn_card(home)], 2), section([hdr('Rooms'), S.rooms_list(slim=True)]),
-                 section(room_pops + [weather_popup(home, home=True), D.climate_popup(Z), D.media_popup(Z)])],
-        'weather': [section([hdr('Home'), place_card(home)] + ([hdr('Family')] + [place_card(L) for L in others] if others else
-                                                                [S.md('*Family places: add one Tomorrow.io location for each place (see the Air tab), then Rebuild.*')]), 2),
+        'home': [section(greeting(home) + [brooklyn_card(home)], 2),
+                 section(pet_or_media(plist) + [D.all_rooms_card(), hdr('Rooms')] + rooms),
+                 section([hdr('Scenes'), scene_boxes()]),
+                 section([room_popup(r, Z) for r in ROOMS] + [weather_popup(home, home=True)])],
+        'weather': [section([hdr('Home'), place_card(home)] + ([hdr('Family')] + [place_card(L) for L in others] if others else [])
+                            + (pw_help() if home['weather'] == MET or not others else []), 2),
+                    section([caption('Moon'), moon_card()], 2),
                     section([weather_popup(L, home=(L is home)) for L in places])],
-        'air': [section([caption('Air quality'), aqi_card(home)] + [aqi_card(L, big=False) for L in others if L['sensors'].get('us_epa_air_quality_index')]
-                        + tio_help(home, others)),
-                section([caption('Sun'), sun_card(), caption('Moon'), moon_card()])],
         'zigbee': zigbee_section(bridge, nodes),
     }
     for k, secs in tabs.items():
-        (out / 'demo' / f'{k}.yaml').write_text(f'# WO-0605 Dean Demo, tab {k}. Generated.\n' + dump(secs))
+        (out / 'demo' / f'{k}.yaml').write_text(f'# WO-0605/WO-0607 Dean Demo, tab {k}. Generated.\n' + dump(secs))
     D.CODES[:] = [c for c in D.CODES if not c[0].startswith('Y')]
     views = [{'title': t, 'path': k, 'icon': i, 'type': 'sections', 'max_columns': 3, 'theme': 'Origami Light', 'sections': f'INCLUDE:demo/{k}.yaml'}
-             for k, t, i in (('home', 'Home', 'mdi:home'), ('weather', 'Weather', 'mdi:weather-partly-cloudy'),
-                             ('air', 'Air', 'mdi:weather-windy'), ('zigbee', 'Zigbee', 'mdi:zigbee'))]
+             for k, t, i in (('home', 'Home', 'mdi:home'), ('weather', 'Weather', 'mdi:weather-partly-cloudy'), ('zigbee', 'Zigbee', 'mdi:zigbee'))]
+    views.append(calendar_view())
     D.write_dashboard('dean_demo', 'Dean Demo', views)
-    print('dean demo:', len(places), 'places,', len(nodes), 'zigbee devices')
+    print('dean demo:', len(places), 'places,', len(nodes), 'zigbee devices,', len(plist), 'players')
