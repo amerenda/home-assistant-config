@@ -50,7 +50,11 @@ sections:
         conditions:
           - condition: state
             entity: input_text.kitchen_calendar_edit_entity
-            state_not: ""
+            # Before its first use the helper is unknown, not empty (WO-0612).
+            state_not:
+              - ""
+              - unknown
+              - unavailable
         card:
           type: vertical-stack
           cards:
