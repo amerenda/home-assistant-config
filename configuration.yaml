@@ -36,7 +36,6 @@ http:
     - 127.0.0.1
 
 lovelace:
-  mode: storage
   dashboards:
     dean-dashboard:
       mode: yaml
