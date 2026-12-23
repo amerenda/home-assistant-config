@@ -1,6 +1,6 @@
 """WO-0605, WO-0607: the Dean Demo dashboard (origami/dean_demo.yaml).
 
-Home: "Good <light window>" with the next calendar event, the outside temperature and the light
+Home: "Good <light window>", who is home, the next calendar event, the outside temperature and the light
 window (a tap opens the Calendar subview in the day view); the Brooklyn weather card; the last pet
 while nobody is home, or what plays while somebody is home; the All rooms key; the room tiles (D1)
 with the room pop-ups (E2); 4 scene boxes (F6).
@@ -46,7 +46,9 @@ def registry():
     devs = {d['id']: d for d in _load('core.device_registry').get('devices', [])}
     entries = _load('core.config_entries').get('entries', [])
     areas = {a['id']: a['name'] for a in _load('core.area_registry').get('areas', [])}
-    return ents, devs, entries, areas
+    core = _load('core.config')
+    home_at = (core.get('latitude'), core.get('longitude'))
+    return ents, devs, entries, areas, home_at
 
 
 def slug(s):
@@ -56,10 +58,24 @@ def slug(s):
 PW_UID = re.compile(r'-sensor-([a-z0-9_]+?)(?:-daily-(\d+))?$')
 
 
-def locations(ents, devs, entries):
+def at_home(entry, home_at):
+    """An entry at the HA home location (or 0/0, "use current location") is Brooklyn, whatever its title."""
+    cfg = {**(entry.get('data') or {}), **(entry.get('options') or {})}
+    try:
+        lat, lon = float(cfg.get('latitude')), float(cfg.get('longitude'))
+    except (TypeError, ValueError):
+        return False
+    if lat == 0 and lon == 0:
+        return True
+    hl, ho = home_at
+    return hl is not None and ho is not None and abs(lat - hl) < 0.01 and abs(lon - ho) < 0.01
+
+
+def locations(ents, devs, entries, home_at=(None, None)):
     """Pirate Weather locations: one config entry for each place. The name is the entry title."""
     pw = [e for e in entries if e.get('domain') == 'pirateweather']
     titles = {e['entry_id']: e.get('title') for e in pw}
+    homes = {e['entry_id'] for e in pw if at_home(e, home_at)}
     order = [e['entry_id'] for e in pw]
     locs = {}
     for e in ents:
@@ -68,7 +84,7 @@ def locations(ents, devs, entries):
         ce = e.get('config_entry_id')
         dev = devs.get(e.get('device_id')) or {}
         name = titles.get(ce) or dev.get('name_by_user') or dev.get('name') or 'Pirate Weather'
-        L = locs.setdefault(ce or name, {'name': name, 'weather': None, 'sensors': {}, 'off': [],
+        L = locs.setdefault(ce or name, {'name': name, 'weather': None, 'sensors': {}, 'off': [], 'home': ce in homes,
                                          'order': order.index(ce) if ce in order else len(order)})
         eid = e['entity_id']
         if eid.startswith('weather.'):
@@ -84,7 +100,8 @@ def locations(ents, devs, entries):
         elif key not in L['sensors'] or m.group(2) is None:
             L['sensors'][key] = eid
     out = sorted([L for L in locs.values() if L['weather']], key=lambda L: L['order'])
-    home = next((L for L in out if L['name'].strip().lower() in (HOME_NAME.lower(), 'home')), None)
+    home = next((L for L in out if L['name'].strip().lower() in (HOME_NAME.lower(), 'home')), None) \
+        or next((L for L in out if L['home']), None)
     if home:
         home['name'] = HOME_NAME
         out.remove(home)
@@ -406,7 +423,7 @@ def pw_help():
              '1. API key: from BWS `ha-pirate-weather-api-key`. Latitude and longitude of the place.',
              '2. Select **Weather entity and sensors**. Conditions: Alerts, Air Quality Index, Apparent Temperature, Ozone, Smoke, '
              'UV Index, Sunrise, Sunset. Daily forecast: day 0. Advanced > Units: **us** (US EPA AQI; HA still shows °C).',
-             '3. Rename the entry: **Brooklyn**, **West Hartford**, **Frisco**. The places show in the order of the entries.',
+             '3. Rename the entry of each other place (**West Hartford**, **Frisco**). The entry at the HA home location is Brooklyn. The places show in the order of the entries.',
              '4. Tap **Rebuild** (or wait for the next HA start).']
     return [S.md('\n'.join(lines)), rebuild_key()]
 
@@ -504,6 +521,10 @@ NEXT_WINDOW_JS = (
 CAP_JS = "(s => s ? s.charAt(0).toUpperCase() + s.slice(1) : '')"
 GREET_JS = f"'Good ' + ({WINDOW_JS} || 'day')"
 WINDOW_STATE_JS = f"{CAP_JS}({WINDOW_JS}) + ((t => t ? ' · until ' + t : '')({NEXT_WINDOW_JS}))"
+# Who is home: the first name of each person at home (PEOPLE in common.py)
+PRESENCE_JS = ("(p => { const n = p.filter((e) => states(e) === 'home').map((e) => (hass.states[e]?.attributes?.friendly_name || e).split(' ')[0]);"
+               " return n.length === 0 ? 'No one is home' : n.length === 1 ? n[0] + ' is home'"
+               " : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] + ' are home'; })(" + json.dumps(PEOPLE) + ")")
 EVENT_NAME_JS = f"(hass.states['{CALENDAR}']?.attributes?.message || 'No event').trim()"
 EVENT_WHEN_JS = (
     "((a, on) => { if (!a.start_time) return ''; if (on) return 'Now';"
@@ -521,6 +542,10 @@ def greeting(home):
               origami_header={'value_position': 'above', 'value_size': '44px', 'weight': 'bold'},
               sub_button={'main': [{'show_icon': False, 'tap_action': nav(CAL_PATH), 'origami_header': {'name': js(GREET_JS)}}]},
               grid_options={'columns': 'full'})
+    who = bub('separator', name='', modules=['origami_base', 'origami_header'],
+              origami_header={'value_position': 'above', 'value_size': 'var(--ha-font-size-l)', 'weight': 'medium'},
+              sub_button={'main': [{'show_icon': False, 'tap_action': NONE, 'origami_header': {'name': js(PRESENCE_JS)}}]},
+              grid_options={'columns': 'full'})
     facts = tiles([
         {'entity': CALENDAR, 'icon': 'mdi:calendar-outline', 'tap_action': nav(CAL_PATH),
          'origami_tiles': {'name': js(EVENT_NAME_JS), 'state': js(EVENT_WHEN_JS)}},
@@ -528,7 +553,7 @@ def greeting(home):
          'origami_tiles': {'state': js(f"(a => a.temperature !== undefined ? num(a.temperature, 0) + '°' : '–')(hass.states['{W}']?.attributes || {{}})")}},
         {'entity': 'sensor.sl_current_window', 'name': 'Light window', 'icon': 'mdi:clock-time-four-outline', 'tap_action': NONE,
          'origami_tiles': {'state': js(WINDOW_STATE_JS)}}])
-    return [big, facts]
+    return [big, who, facts]
 
 
 def calendar_view():
@@ -631,8 +656,8 @@ def brooklyn_card(L):
 
 # --- The dashboard -----------------------------------------------------------------------------
 def main(out):
-    ents, devs, entries, areas = registry()
-    home, others = locations(ents, devs, entries)
+    ents, devs, entries, areas, home_at = registry()
+    home, others = locations(ents, devs, entries, home_at)
     bridge, nodes = zigbee(ents, devs)
     plist = players(ents, devs, areas)
     Z = D.Codes('Y', 'Dean Demo')

@@ -287,31 +287,6 @@ def navbar(other_tab=None):
             'styles': NAV_STYLES}
 
 
-# --- A, B, C - Dean -----------------------------------------------------------
-def dean_home(letter, mode, room_tap, base, color_screen=False):
-    C = Codes(letter, f'{letter} - Dean')
-    first = [greeting(C('Greeting and notifications')),
-             {'type': 'vertical-stack', 'grid_options': {'columns': 'full'}, 'cards': [header(f"{C('Weather (diorama)')} · Weather"), weather('diorama')]}]
-    lights = [lights_header(C('Lights header'), tap=nav('#popup_lights')), all_rooms_card(C('All rooms key')),
-              header(f"{C('Home time-window keys')} · Time of day"), window_buttons()]
-    # The climate table opens under the rooms header (chevron, temperature or lights chip)
-    rooms = [rooms_header(f"{C('Rooms header')} · Rooms"), climate_table()]
-    rc = C('Room card')
-    for r in ROOMS:
-        card = room_card(r, room_tap(r))
-        card['name'] = f'{rc} · {r["name"]}' if r is ROOMS[0] else r['name']
-        rooms.append(card)
-    other = [t for t in THEMES if t[0] != mode][0]
-    secs = [section(first + lights), section(rooms + [pet_card(C('Latest pet detection'))])]
-    pops = [navbar(other_tab=(f'{base}/{other[0]}', other[3], other[2]))]
-    if letter != 'B':
-        for r in ROOMS:
-            pops.append(room_popup(r, C, f"#popup_{r['key']}", color_screen=color_screen))
-    pops += [lights_popup(C), climate_popup(C), media_popup(C)]
-    secs.append(section(pops))
-    return secs, C
-
-
 def write_dashboard(name, title, views, hide_codes=None):
     """hide_codes: a code letter whose labels do not show ("C3 · Lights" shows as "Lights")."""
     OUT.mkdir(parents=True, exist_ok=True)
@@ -323,32 +298,6 @@ def write_dashboard(name, title, views, hide_codes=None):
     if hide_codes:
         text = re.sub(hide_codes + r'[0-9]+ · ', '', text)
     (OUT / f'{name}.yaml').write_text(head + text)
-
-
-def dean(letter):
-    base = f'/origami-{letter.lower()}'
-    views = []
-    subviews = []
-    for mode, theme, icon, label_ in THEMES:
-        if letter == 'B':
-            tap = lambda r, m=mode: nav(f"{base}/{r['key'].replace('_', '-')}-{m}")
-        else:
-            tap = lambda r: nav(f"#popup_{r['key']}")
-        secs, C = dean_home(letter, mode, tap, base, color_screen=(letter == 'C'))
-        views.append({'title': label_, 'path': mode, 'icon': icon, 'type': 'sections', 'max_columns': 3, 'theme': theme,
-                      'sections': secs})
-        if letter == 'B':
-            for r in ROOMS:
-                # A room page has no pop-up, so no mini pop-ups: no palette key, and the groups show as a list.
-                cards = room_blocks(r, C, header_tap=nav(f'{base}/{mode}#popup_lights'), minis=False)
-                secs2 = [section([header(f"{C('Room page')} · {r['name']}", size='large')])] + [section([c]) for c in cards]
-                subviews.append({'title': f"{r['name']} ({label_})", 'path': f"{r['key'].replace('_', '-')}-{mode}", 'icon': r['icon'],
-                                 'subview': True, 'back_path': f'{base}/{mode}', 'type': 'sections', 'max_columns': 3,
-                                 'theme': theme, 'sections': secs2})
-    # C is the live candidate (Alex, 2026-12-21): its cards show no codes
-    write_dashboard(f'origami_{letter.lower()}', f'{letter} - Dean', views + subviews, hide_codes='C' if letter == 'C' else None)
-    if letter == 'C':
-        CODES[:] = [c for c in CODES if not c[0].startswith('C')]
 
 
 # --- Origami Lab ----------------------------------------------------------------
@@ -803,23 +752,18 @@ def menu_dashboard():
         menu = {'type': 'custom:origami-header-card', 'mode': 'menu', 'position': 'top', 'layout': 'grid', 'all_users': True,
                 'buttons': [{'name': other[3], 'icon': other[2], 'tap_action': nav(f'/origami-menu/{other[0]}')},
                             {'name': 'Lab', 'icon': 'mdi:flask-outline', 'tap_action': nav('/origami-lab/index')},
-                            {'name': 'A - Dean', 'icon': 'mdi:alpha-a-box-outline', 'tap_action': nav('/origami-a/light')},
-                            {'name': 'B - Dean', 'icon': 'mdi:alpha-b-box-outline', 'tap_action': nav('/origami-b/light')},
-                            {'name': 'C - Dean', 'icon': 'mdi:alpha-c-box-outline', 'tap_action': nav('/origami-c/light')},
                             {'name': 'Menu', 'icon': 'mdi:menu', 'special': 'sidebar'},
                             {'name': 'Edit', 'icon': 'mdi:pencil-outline', 'special': 'edit'}],
                 'cards': room_card(BY_KEY['living_room'], nav('/origami-lab/d-light'))}
         views.append({'title': label_, 'path': mode, 'icon': micon, 'type': 'sections', 'max_columns': 2, 'theme': theme,
                       'sections': [section([label(c, 'Menu: Origami Header card', 'this dashboard has no header: pull the menu down at the top'),
-                                            menu, header('Menu: Dark or Light, Lab, A, B, C')], 2)]})
+                                            menu, header('Menu: Dark or Light, Lab')], 2)]})
     write_dashboard('origami_menu', 'Origami Menu', views)
 
 
 def main(out):
     global OUT
     OUT = pathlib.Path(out)
-    for L in 'ABC':
-        dean(L)
     lab()
     menu_dashboard()
     # WO-0605: the Dean Demo dashboard

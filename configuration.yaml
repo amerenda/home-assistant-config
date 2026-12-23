@@ -63,24 +63,6 @@ lovelace:
       filename: git/current/dashboards/views/uni.yaml
     # WO-0586: Origami dashboards. shell_command.dean_origami_generate writes them to /config/origami
     # (HA start, git-sync) from dashboards/origami/generator. Sample codes: /config/origami/CODES.md.
-    origami-a:
-      mode: yaml
-      title: A - Dean
-      icon: mdi:alpha-a-box-outline
-      show_in_sidebar: true
-      filename: origami/origami_a.yaml
-    origami-b:
-      mode: yaml
-      title: B - Dean
-      icon: mdi:alpha-b-box-outline
-      show_in_sidebar: true
-      filename: origami/origami_b.yaml
-    origami-c:
-      mode: yaml
-      title: C - Dean
-      icon: mdi:alpha-c-box-outline
-      show_in_sidebar: true
-      filename: origami/origami_c.yaml
     origami-lab:
       mode: yaml
       title: Origami Lab
