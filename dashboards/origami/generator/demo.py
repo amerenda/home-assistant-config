@@ -657,7 +657,7 @@ def main(out):
                  section(pet_or_media(plist) + [D.all_rooms_card(), hdr('Rooms')] + rooms),
                  section([hdr('Scenes'), scene_boxes()]),
                  section([room_popup(r, Z) for r in ROOMS] + [weather_popup(home, home=True)])],
-        'weather': [section([hdr('Home'), place_card(home)] + ([hdr('Family')] + [place_card(L) for L in others] if others else []), 2),
+        'weather': [section([hdr('Home'), place_card(home)] + ([hdr('Watched')] + [place_card(L) for L in others] if others else []), 2),
                     section([caption('Moon'), moon_card()], 2),
                     section([weather_popup(L, home=(L is home)) for L in places])],
         'zigbee': zigbee_section(bridge, nodes),
