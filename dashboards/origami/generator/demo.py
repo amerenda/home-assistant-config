@@ -422,6 +422,28 @@ def moon_card():
     return owx(MET, cont)
 
 
+# --- Weather places form (packages/weather_places.yaml, scripts_shell/weather_places.py) --------------
+def places_form():
+    """Add, rename and remove a watched place. The city is looked up with Open-Meteo; the script copies the home settings."""
+    inputs = {'type': 'entities', 'grid_options': {'columns': 'full'}, 'entities': [
+        {'entity': 'input_text.weather_place_city', 'name': 'City (for example Frisco, CO)', 'icon': 'mdi:city-variant-outline'},
+        {'entity': 'input_text.weather_place_name', 'name': 'Name (empty = the city)', 'icon': 'mdi:rename'},
+        {'entity': 'select.weather_place', 'name': 'Watched place (rename, remove)', 'icon': 'mdi:map-marker'}]}
+    remove = act('script.weather_place_remove')
+    remove['confirmation'] = {'text': 'Remove the selected watched place?'}
+    keys = bub('sub-buttons', modules=['origami_base', 'origami_button'], origami_button={'columns': 3},
+               sub_button={'main': [], 'bottom': [
+                   {'name': 'Add', 'icon': 'mdi:map-marker-plus', 'show_name': True, 'tap_action': act('script.weather_place_add')},
+                   {'name': 'Rename', 'icon': 'mdi:rename', 'show_name': True, 'tap_action': act('script.weather_place_rename')},
+                   {'name': 'Remove', 'icon': 'mdi:map-marker-remove', 'show_name': True, 'tap_action': remove}]},
+               grid_options={'columns': 'full', 'rows': 'auto'})
+    usage = tiles([{'entity': 'sensor.weather_places', 'name': 'Pirate Weather calls', 'icon': 'mdi:counter', 'tap_action': NONE,
+                    'origami_tiles': {'state': js("(a => a.calls_per_day ? a.calls_per_day + ' a day (limit about ' + Math.round(a.calls_per_month_limit / 31) + ')' : '–')"
+                                                  "(hass.states['sensor.weather_places']?.attributes || {})")}}])
+    status = S.md("{{ states('input_text.weather_place_status') if states('input_text.weather_place_status') not in ['', 'unknown'] else '' }}")
+    return [hdr('Edit places'), inputs, keys, status, usage]
+
+
 # --- Zigbee ------------------------------------------------------------------------------------
 def zigbee_section(b, nodes):
     if not nodes:
@@ -663,6 +685,7 @@ def main(out):
                  section([hdr('Scenes'), scene_boxes()]),
                  section([room_popup(r, Z) for r in ROOMS] + [weather_popup(home, home=True)])],
         'weather': [section([hdr('Home'), place_card(home)] + ([hdr('Watched')] + [place_card(L) for L in others] if others else []), 2),
+                    section(places_form(), 2),
                     section([caption('Moon'), moon_card()], 2),
                     section([weather_popup(L, home=(L is home)) for L in places])],
         'zigbee': zigbee_section(bridge, nodes),

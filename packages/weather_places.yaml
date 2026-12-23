@@ -1,0 +1,102 @@
+# WO-0607: the watched weather places of the Dean Weather tab (Pirate Weather entries).
+# The form on the Weather tab (dashboards/origami/generator/demo.py) sets the inputs and runs a
+# script. scripts_shell/weather_places.py does the work through the HA API: the token is env
+# WEATHER_PLACES_HA_TOKEN (BWS prod-home-assistant-weather-places-token, dean-tofu). After a
+# change the generator writes the dashboard again (not after a refused input: the output
+# starts with "Not done" or "Error"). sensor.weather_places is set by the script
+# (at HA start and after each change); its attribute "places" gives the select its options.
+input_text:
+  weather_place_city:
+    name: "Weather place: city"
+    max: 100
+  weather_place_name:
+    name: "Weather place: name"
+    max: 50
+  weather_place_selected:
+    name: "Weather place: selected"
+    max: 50
+  weather_place_status:
+    name: "Weather place: status"
+    max: 255
+
+template:
+  - select:
+      - name: "Weather place"
+        unique_id: weather_place_select
+        default_entity_id: select.weather_place
+        icon: mdi:map-marker
+        # The watched places (not the home place); the stored choice if it still exists, else the first
+        state: >-
+          {% set opts = (state_attr('sensor.weather_places', 'places') or []) | rejectattr('home') | map(attribute='title') | list %}
+          {% set sel = states('input_text.weather_place_selected') %}
+          {{ sel if sel in opts else (opts[0] if opts else 'none') }}
+        options: >-
+          {% set opts = (state_attr('sensor.weather_places', 'places') or []) | rejectattr('home') | map(attribute='title') | list %}
+          {{ opts if opts else ['none'] }}
+        select_option:
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.weather_place_selected
+            data:
+              value: "{{ option }}"
+
+shell_command:
+  weather_places_list: 'python3 /config/git/current/scripts_shell/weather_places.py list'
+  weather_places_add: 'python3 /config/git/current/scripts_shell/weather_places.py add'
+  weather_places_rename: 'python3 /config/git/current/scripts_shell/weather_places.py rename'
+  weather_places_remove: 'python3 /config/git/current/scripts_shell/weather_places.py remove'
+
+script:
+  weather_place_add:
+    alias: "Weather place: add"
+    icon: mdi:map-marker-plus
+    mode: single
+    sequence:
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.weather_place_status
+        data:
+          value: "Adding {{ states('input_text.weather_place_city') }} ..."
+      - action: shell_command.weather_places_add
+        response_variable: result
+      - if:
+          - condition: template
+            value_template: "{{ result.returncode == 0 and not result.stdout.startswith(('Not done', 'Error')) }}"
+        then:
+          - action: shell_command.dean_origami_generate
+  weather_place_rename:
+    alias: "Weather place: rename"
+    icon: mdi:rename
+    mode: single
+    sequence:
+      - action: shell_command.weather_places_rename
+        response_variable: result
+      - if:
+          - condition: template
+            value_template: "{{ result.returncode == 0 and not result.stdout.startswith(('Not done', 'Error')) }}"
+        then:
+          - action: shell_command.dean_origami_generate
+  weather_place_remove:
+    alias: "Weather place: remove"
+    icon: mdi:map-marker-remove
+    mode: single
+    sequence:
+      - action: shell_command.weather_places_remove
+        response_variable: result
+      - if:
+          - condition: template
+            value_template: "{{ result.returncode == 0 and not result.stdout.startswith(('Not done', 'Error')) }}"
+        then:
+          - action: shell_command.dean_origami_generate
+
+automation:
+  - id: weather_places_list_on_start
+    alias: "Weather places: list at HA start"
+    description: sensor.weather_places is not restored at a start; the script sets it again when the integrations are loaded.
+    mode: single
+    triggers:
+      - trigger: homeassistant
+        event: start
+    actions:
+      - delay: "00:01:00"
+      - action: shell_command.weather_places_list
