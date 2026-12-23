@@ -1,0 +1,88 @@
+# Wi-Fi Devices tab of the Security dashboard (WO-0619).
+# Included by dashboards/views/security.yaml. Layout rules: skill ha-dashboards.
+# visible hides the tab and visibility hides the section at the direct URL (user alex). The real
+# check for Add is in script.trusted_guest_add: admins only.
+title: Wi-Fi Devices
+path: wifi-devices
+icon: mdi:wifi
+type: sections
+max_columns: 3
+theme: dean
+visible:
+  - user: 33785ec5d88442eba528b0cbfbbe639d
+sections:
+  - type: grid
+    column_span: 3
+    visibility: [{condition: user, users: [33785ec5d88442eba528b0cbfbbe639d]}]
+    cards:
+      - type: heading
+        heading: Wi-Fi Devices
+        heading_style: title
+        icon: mdi:wifi
+        badges:
+          - type: entity
+            entity: sensor.wifi_clients
+      - type: markdown
+        text_only: true
+        content: Newest first. Sort by
+        grid_options: {columns: 12}
+      - type: custom:mushroom-template-card
+        entity: input_select.wifi_devices_sort
+        primary: First seen
+        icon: mdi:new-box
+        color: "{{ 'primary' if is_state(entity, 'First seen') else 'disabled' }}"
+        tap_action:
+          action: perform-action
+          perform_action: input_select.select_option
+          target: {entity_id: input_select.wifi_devices_sort}
+          data: {option: First seen}
+        grid_options: {columns: 6}
+      - type: custom:mushroom-template-card
+        entity: input_select.wifi_devices_sort
+        primary: Last connected
+        icon: mdi:history
+        color: "{{ 'primary' if is_state(entity, 'Last connected') else 'disabled' }}"
+        tap_action:
+          action: perform-action
+          perform_action: input_select.select_option
+          target: {entity_id: input_select.wifi_devices_sort}
+          data: {option: Last connected}
+        grid_options: {columns: 6}
+      # One card for each UniFi client. Add is only on a device that is not a guest and not of a member.
+      - type: custom:auto-entities
+        card: {type: grid, square: false, columns: 1}
+        card_param: cards
+        filter:
+          template: >-
+            {% set members = (state_attr('group.members', 'entity_id') or []) | map('state_attr', 'device_trackers') | select | sum(start=[]) %}
+            {% set guests = (state_attr('sensor.trusted_guests', 'guests') or []) | map(attribute='id') | list %}
+            {% set history = state_attr('sensor.wifi_client_history', 'clients') or {} %}
+            {% set key = 'at' if is_state('input_select.wifi_devices_sort', 'Last connected') else 'first_seen' %}
+            {% set ns = namespace(l=[], cards=[]) %}
+            {% for d in state_attr('sensor.trusted_guests', 'devices') or [] %}
+              {% set ns.l = ns.l + [dict(d, first_seen=d.get('first_seen', 0), at=(history.get(d.id) or {}).get('at', 0))] %}
+            {% endfor %}
+            {% for d in ns.l | sort(attribute='first_seen', reverse=true) | sort(attribute=key, reverse=true) %}
+              {% set on = is_state(d.entity_id, 'home') %}
+              {% set role = 'Trusted guest' if d.id in guests else ('House member' if d.entity_id in members else '') %}
+              {% set year = '%b %-d, %H:%M' if (d.first_seen | timestamp_custom('%Y')) == (now().year | string) else '%b %-d, %Y' %}
+              {% set seen = 'First seen ' ~ (d.first_seen | timestamp_custom(year) if d.first_seen else 'not known') %}
+              {# No time: HA did not see this device join yet #}
+              {% set last = (('Connected ' if on else 'Last on ') ~ d.at | timestamp_custom('%b %-d, %H:%M')) if d.at else ('Connected' if on else 'Not connected') %}
+              {% set card = {
+                'type': 'custom:mushroom-template-card',
+                'entity': 'script.trusted_guest_add',
+                'primary': d.name ~ (' · ' ~ role if role else ''),
+                'secondary': seen ~ '\n' ~ last ~ '\n' ~ d.mac,
+                'multiline_secondary': true,
+                'icon': 'mdi:wifi' if on else 'mdi:wifi-off',
+                'color': 'green' if on else 'disabled',
+                'tap_action': {'action': 'none'}
+              } %}
+              {% if not role %}
+                {% set card = dict(card, features_position='inline', features=[{'type': 'button', 'action_name': 'Add', 'data': {'id': d.id}}]) %}
+              {% endif %}
+              {% set ns.cards = ns.cards + [card] %}
+            {% endfor %}
+            {{ ns.cards }}
+        grid_options: {columns: full}

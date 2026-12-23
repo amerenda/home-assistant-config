@@ -4,20 +4,27 @@
 # use binary_sensor.anyone_home (Alex and Eirill), which does not know the trusted guests.
 # - sensor.trusted_guests: the store. HA restores it at each restart. Only the event
 #   trusted_guests_set changes it (only an admin can fire an event through the API):
-#     {op: devices, devices: [{id, name, mac, entity_id}]}  all UniFi clients
+#     {op: devices, devices: [{id, name, mac, entity_id, first_seen}]}  all UniFi clients
 #     {op: add, id: <id>}, {op: remove, id: <id>}           id = unique_id of the UniFi tracker
 #   A guest stays on the list when UniFi forgets the device; it is then not home.
 # - The two scripts below are the only writers. scripts_shell/trusted_guests.py checks that the
-#   user is an admin (a hidden tab does not stop a service call) and enables the tracker.
+#   user is an admin (a hidden tab does not stop a service call).
+# - WO-0619: all UniFi client trackers are enabled, also each new one (automation below), so the tab
+#   Wi-Fi Devices shows who is on the Wi-Fi. sensor.wifi_client_history has the last connection times.
 # - binary_sensor.home_occupied: Alex, Eirill or a trusted guest is home. Used by the camera
 #   automations and ha_everyone_left.
 input_text:
-  trusted_guest_selected:
-    name: "Trusted guest: selected device"
-    max: 255
   trusted_guest_status:
     name: "Trusted guest: status"
     max: 255
+
+input_select:
+  wifi_devices_sort:
+    name: "Wi-Fi devices: sort"
+    icon: mdi:sort
+    options:
+      - First seen
+      - Last connected
 
 template:
   - triggers:
@@ -72,65 +79,82 @@ template:
         availability: "{{ has_value('binary_sensor.anyone_home') }}"
         state: "{{ is_state('binary_sensor.anyone_home', 'on') or is_state('binary_sensor.trusted_guest_home', 'on') }}"
 
-  - select:
-      - name: "Trusted Guest Device"
-        unique_id: trusted_guest_device
-        default_entity_id: select.trusted_guest_device
-        icon: mdi:cellphone-link
-        state: >-
-          {% set sel = states('input_text.trusted_guest_selected') %}
-          {% set ns = namespace(ok=false) %}
-          {% for d in state_attr('sensor.trusted_guests', 'devices') or [] if d.name ~ ' (' ~ d.mac ~ ')' == sel %}
-            {% set ns.ok = true %}
-          {% endfor %}
-          {{ sel if ns.ok else 'Select a device' }}
-        # The newest device first. Not the guests, and not the devices of Alex and Eirill.
-        options: >-
-          {% set members = (state_attr('group.members', 'entity_id') or []) | map('state_attr', 'device_trackers') | select | sum(start=[]) %}
-          {% set guests = (state_attr('sensor.trusted_guests', 'guests') or []) | map(attribute='id') | list %}
-          {% set ns = namespace(l=['Select a device']) %}
-          {% for d in state_attr('sensor.trusted_guests', 'devices') or [] if d.id not in guests and d.entity_id not in members %}
-            {% set ns.l = ns.l + [d.name ~ ' (' ~ d.mac ~ ')'] %}
-          {% endfor %}
-          {{ ns.l }}
-        select_option:
-          - action: input_text.set_value
-            target:
-              entity_id: input_text.trusted_guest_selected
-            data:
-              value: "{{ option }}"
+  # The clients that are on the Wi-Fi now. A client with no state yet, or during a UniFi drop, is in no list.
+  - sensor:
+      - name: "Wi-Fi Clients"
+        unique_id: wifi_clients
+        default_entity_id: sensor.wifi_clients
+        icon: mdi:wifi
+        state: "{{ (state_attr('sensor.trusted_guests', 'devices') or []) | selectattr('entity_id', 'is_state', 'home') | list | count }}"
+        attributes:
+          connected: "{{ (state_attr('sensor.trusted_guests', 'devices') or []) | selectattr('entity_id', 'is_state', 'home') | map(attribute='id') | list }}"
+          away: "{{ (state_attr('sensor.trusted_guests', 'devices') or []) | selectattr('entity_id', 'is_state', 'not_home') | map(attribute='id') | list }}"
+
+  # The last time that each client joined the Wi-Fi (WO-0619). HA restores it at each restart.
+  # clients = {<id>: {on: true or false, at: <timestamp> or 0 = not known}}
+  # Changed only by the event wifi_clients_seen (automation wifi_clients_seen). Not by a state
+  # trigger: at a YAML reload it runs before HA restores this sensor, and the history is lost.
+  - triggers:
+      - trigger: event
+        event_type: wifi_clients_seen
+    sensor:
+      - name: "Wi-Fi Client History"
+        unique_id: wifi_client_history
+        default_entity_id: sensor.wifi_client_history
+        icon: mdi:history
+        state: "{{ now().isoformat() }}"
+        attributes:
+          clients: >-
+            {% set old = this.attributes.get('clients') or {} %}
+            {% set on = trigger.event.data.connected %}
+            {% set away = trigger.event.data.away %}
+            {% set devices = state_attr('sensor.trusted_guests', 'devices') or [] %}
+            {% set t = now() | as_timestamp | round(0) | int %}
+            {% set ns = namespace(c={}) %}
+            {% for d in devices %}
+              {% set o = old.get(d.id) %}
+              {% if o is none %}
+                {# First record: a client of the last 10 minutes joined when it was first seen. An older
+                   one: not known, and no record before its tracker has a state. #}
+                {% set new = t - d.get('first_seen', 0) < 600 %}
+                {% set r = {'on': new or d.id in on, 'at': d.first_seen if new else 0} if new or d.id in on or d.id in away else none %}
+              {% elif d.id in on %}
+                {% set r = o if o.on else {'on': true, 'at': t} %}
+              {% elif d.id in away %}
+                {% set r = {'on': false, 'at': o.at} %}
+              {% else %}
+                {% set r = o %}
+              {% endif %}
+              {% if r %}{% set ns.c = dict(ns.c, **{d.id: r}) %}{% endif %}
+            {% endfor %}
+            {{ ns.c if devices else old }}
 
 shell_command:
-  trusted_guests_list: 'python3 /config/git/current/scripts_shell/trusted_guests.py list'
+  trusted_guests_sync: 'python3 /config/git/current/scripts_shell/trusted_guests.py sync'
   trusted_guests_check: "python3 /config/git/current/scripts_shell/trusted_guests.py check '{{ user_id }}'"
-  trusted_guests_enable: "python3 /config/git/current/scripts_shell/trusted_guests.py enable '{{ user_id }}' '{{ id }}'"
 
 script:
   trusted_guest_add:
     alias: "Trusted guest: add"
-    description: Add the device of select.trusted_guest_device to the trusted guests. Admins only.
+    description: Add a UniFi device to the trusted guests. Admins only.
     icon: mdi:account-plus
     mode: single
+    fields:
+      id: &id_field
+        description: The id of the device (unique_id of the UniFi tracker)
+        required: true
+        example: default-aa:bb:cc:dd:ee:ff
+        selector:
+          text:
     sequence:
       - variables:
-          device: >-
-            {% set ns = namespace(d={}) %}
-            {% for d in state_attr('sensor.trusted_guests', 'devices') or [] if d.name ~ ' (' ~ d.mac ~ ')' == states('select.trusted_guest_device') %}
-              {% set ns.d = d %}
-            {% endfor %}
-            {{ ns.d }}
+          device: "{{ (state_attr('sensor.trusted_guests', 'devices') or []) | selectattr('id', 'eq', id) | first | default({}) }}"
       - if: "{{ not device }}"
         then:
-          - action: input_text.set_value
-            target:
-              entity_id: input_text.trusted_guest_status
-            data:
-              value: Select a device first
-          - stop: No device selected
-      - action: shell_command.trusted_guests_enable
+          - stop: Not a UniFi device
+      - action: shell_command.trusted_guests_check
         data:
           user_id: "{{ context.user_id }}"
-          id: "{{ device.id }}"
         response_variable: result
       - variables:
           answer: "{{ result.stdout | from_json(default={'ok': false, 'error': 'no answer'}) }}"
@@ -139,12 +163,7 @@ script:
           - event: trusted_guests_set
             event_data:
               op: add
-              id: "{{ device.id }}"
-          - action: input_text.set_value
-            target:
-              entity_id: input_text.trusted_guest_selected
-            data:
-              value: ""
+              id: "{{ id }}"
       - action: input_text.set_value
         target:
           entity_id: input_text.trusted_guest_status
@@ -157,12 +176,7 @@ script:
     icon: mdi:account-remove
     mode: single
     fields:
-      id:
-        description: The id of the guest (unique_id of the UniFi tracker)
-        required: true
-        example: default-aa:bb:cc:dd:ee:ff
-        selector:
-          text:
+      id: *id_field
     sequence:
       - variables:
           guest: "{{ (state_attr('sensor.trusted_guests', 'guests') or []) | selectattr('id', 'eq', id) | first | default({}) }}"
@@ -191,10 +205,13 @@ automation:
   - id: trusted_guests_devices
     alias: "Trusted guests: read the UniFi devices"
     description: >
-      Read the UniFi clients into sensor.trusted_guests at HA start, after a YAML reload and when a
-      device tracker is added, changed or removed (a new phone on the Wi-Fi). The delay joins a
-      group of registry events into one read.
-    mode: restart
+      Enable the new UniFi client trackers and read the clients into sensor.trusted_guests at HA
+      start, after a YAML reload, when a device tracker is added, changed or removed (a new phone on
+      the Wi-Fi) and when a device gets a new name. The delay joins a group of registry events into
+      one read. Queued, not restart: a restart stops a read that enables trackers.
+    mode: queued
+    max: 2
+    max_exceeded: silent
     triggers:
       - trigger: homeassistant
         event: start
@@ -202,14 +219,20 @@ automation:
         event_type: automation_reloaded
       - trigger: event
         event_type: entity_registry_updated
+        id: entity
+      - trigger: event
+        event_type: device_registry_updated
+        id: device
     conditions:
       - condition: template
         value_template: >-
-          {{ trigger.platform != 'event' or trigger.event.event_type != 'entity_registry_updated'
-             or trigger.event.data.entity_id.startswith('device_tracker.') }}
+          {% set d = trigger.event.data if trigger.id in ['entity', 'device'] else {} %}
+          {{ (trigger.id == 'entity' and d.entity_id.startswith('device_tracker.'))
+             or (trigger.id == 'device' and d.action == 'update' and ('name' in d.changes or 'name_by_user' in d.changes))
+             or trigger.id not in ['entity', 'device'] }}
     actions:
       - delay: "00:00:05"
-      - action: shell_command.trusted_guests_list
+      - action: shell_command.trusted_guests_sync
         response_variable: result
       - variables:
           answer: "{{ result.stdout | from_json(default={'ok': false, 'error': 'no answer'}) }}"
@@ -225,3 +248,26 @@ automation:
               level: warning
               logger: trusted_guests
               message: "UniFi devices not read: {{ answer.error }}"
+
+  - id: wifi_clients_seen
+    alias: "Wi-Fi clients: record the connections"
+    description: Record a join or a leave of a UniFi client in sensor.wifi_client_history. The delay is for a YAML reload (HA restores the sensors first).
+    mode: queued
+    max: 2
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id:
+          - sensor.wifi_clients
+          - sensor.trusted_guests
+        not_to: ["unavailable", "unknown"]
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: automation_reloaded
+    actions:
+      - delay: "00:00:03"
+      - event: wifi_clients_seen
+        event_data:
+          connected: "{{ state_attr('sensor.wifi_clients', 'connected') or [] }}"
+          away: "{{ state_attr('sensor.wifi_clients', 'away') or [] }}"
