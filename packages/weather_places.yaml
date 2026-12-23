@@ -64,6 +64,10 @@ script:
             value_template: "{{ result.returncode == 0 and not result.stdout.startswith(('Not done', 'Error')) }}"
         then:
           - action: shell_command.dean_origami_generate
+          # An open Dean dashboard loads the new file at once (the frontend reloads on this event)
+          - event: lovelace_updated
+            event_data:
+              url_path: dean-demo
   weather_place_rename:
     alias: "Weather place: rename"
     icon: mdi:rename
@@ -76,6 +80,10 @@ script:
             value_template: "{{ result.returncode == 0 and not result.stdout.startswith(('Not done', 'Error')) }}"
         then:
           - action: shell_command.dean_origami_generate
+          # An open Dean dashboard loads the new file at once (the frontend reloads on this event)
+          - event: lovelace_updated
+            event_data:
+              url_path: dean-demo
   weather_place_remove:
     alias: "Weather place: remove"
     icon: mdi:map-marker-remove
@@ -88,6 +96,10 @@ script:
             value_template: "{{ result.returncode == 0 and not result.stdout.startswith(('Not done', 'Error')) }}"
         then:
           - action: shell_command.dean_origami_generate
+          # An open Dean dashboard loads the new file at once (the frontend reloads on this event)
+          - event: lovelace_updated
+            event_data:
+              url_path: dean-demo
 
 automation:
   - id: weather_places_list_on_start
