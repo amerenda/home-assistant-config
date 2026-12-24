@@ -22,28 +22,44 @@ sections:
         text_only: true
         content: The cameras stay off while a trusted guest is home.
         grid_options: {columns: 12}
-      # One row for each guest: name, home or away, Remove
+      # WO-0623: Rename gives the guest this nickname
+      - type: entities
+        show_header_toggle: false
+        entities:
+          - entity: input_text.trusted_guest_nickname
+            name: New nickname for Rename
+        grid_options: {columns: 12}
+      # One card for each guest: nickname (device), home or away; Rename; a tap removes it (with a confirmation)
       - type: custom:auto-entities
-        card: {type: entities, show_header_toggle: false}
+        card: {type: grid, square: false, columns: 1}
+        card_param: cards
         filter:
           template: >-
-            {% set ns = namespace(rows=[]) %}
+            {% set ns = namespace(cards=[]) %}
             {% for g in state_attr('sensor.trusted_guests', 'guests') or [] %}
               {% set s = states(g.entity_id) %}
-              {% set ns.rows = ns.rows + [{
-                'type': 'button',
-                'name': g.name ~ ' · ' ~ {'home': 'Home', 'not_home': 'Away'}.get(s, 'No state yet'),
+              {% set nick = g.get('nickname') %}
+              {% set ns.cards = ns.cards + [{
+                'type': 'custom:mushroom-template-card',
+                'entity': 'script.trusted_guest_rename',
+                'primary': (nick or g.name) ~ ' · ' ~ {'home': 'Home', 'not_home': 'Away'}.get(s, 'No state yet'),
+                'secondary': (g.name ~ ' · ' if nick else '') ~ 'Tap to remove',
+                'multiline_secondary': true,
                 'icon': 'mdi:home-account' if s == 'home' else 'mdi:account-outline',
-                'action_name': 'Remove',
+                'color': 'green' if s == 'home' else 'disabled',
+                'features_position': 'inline',
+                'features': [{'type': 'button', 'action_name': 'Rename', 'data': {'id': g.id}}],
                 'tap_action': {
                   'action': 'perform-action',
                   'perform_action': 'script.trusted_guest_remove',
                   'data': {'id': g.id},
-                  'confirmation': {'text': 'Remove ' ~ g.name ~ ' from the trusted guests?'}
-                }
+                  'confirmation': {'text': 'Remove ' ~ (nick or g.name) ~ ' from the trusted guests?'}
+                },
+                'icon_tap_action': {'action': 'none'},
+                'hold_action': {'action': 'none'}
               }] %}
             {% endfor %}
-            {{ ns.rows }}
+            {{ ns.cards }}
         show_empty: false
         grid_options: {columns: 12}
       - type: tile
