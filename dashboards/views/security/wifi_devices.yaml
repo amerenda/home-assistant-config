@@ -22,6 +22,13 @@ sections:
         badges:
           - type: entity
             entity: sensor.wifi_clients
+      # WO-0623: Add saves the guest with this nickname (empty = the device name)
+      - type: entities
+        show_header_toggle: false
+        entities:
+          - entity: input_text.trusted_guest_nickname
+            name: Nickname for Add
+        grid_options: {columns: 12}
       - type: markdown
         text_only: true
         content: Newest first. Sort by
@@ -55,7 +62,8 @@ sections:
         filter:
           template: >-
             {% set members = (state_attr('group.members', 'entity_id') or []) | map('state_attr', 'device_trackers') | select | sum(start=[]) %}
-            {% set guests = (state_attr('sensor.trusted_guests', 'guests') or []) | map(attribute='id') | list %}
+            {% set glist = state_attr('sensor.trusted_guests', 'guests') or [] %}
+            {% set guests = glist | map(attribute='id') | list %}
             {% set history = state_attr('sensor.wifi_client_history', 'clients') or {} %}
             {% set key = 'at' if is_state('input_select.wifi_devices_sort', 'Last connected') else 'first_seen' %}
             {% set ns = namespace(l=[], cards=[]) %}
@@ -65,6 +73,7 @@ sections:
             {% for d in ns.l | sort(attribute='first_seen', reverse=true) | sort(attribute=key, reverse=true) %}
               {% set on = is_state(d.entity_id, 'home') %}
               {% set role = 'Trusted guest' if d.id in guests else ('House member' if d.entity_id in members else '') %}
+              {% set nick = (glist | selectattr('id', 'eq', d.id) | first | default({})).get('nickname') %}
               {% set year = '%b %-d, %H:%M' if (d.first_seen | timestamp_custom('%Y')) == (now().year | string) else '%b %-d, %Y' %}
               {% set seen = 'First seen ' ~ (d.first_seen | timestamp_custom(year) if d.first_seen else 'not known') %}
               {# No time: HA did not see this device join yet #}
@@ -72,7 +81,7 @@ sections:
               {% set card = {
                 'type': 'custom:mushroom-template-card',
                 'entity': 'script.trusted_guest_add',
-                'primary': d.name ~ (' · ' ~ role if role else ''),
+                'primary': (nick ~ ' (' ~ d.name ~ ')' if nick else d.name) ~ (' · ' ~ role if role else ''),
                 'secondary': seen ~ '\n' ~ last ~ '\n' ~ d.mac,
                 'multiline_secondary': true,
                 'icon': 'mdi:wifi' if on else 'mdi:wifi-off',
