@@ -41,12 +41,6 @@ http:
 
 lovelace:
   dashboards:
-    dean-dashboard:
-      mode: yaml
-      title: Dean - Legacy
-      icon: mdi:home
-      show_in_sidebar: true
-      filename: git/current/dashboards/views/dean.yaml
     subway-dashboard:
       mode: yaml
       title: Subway
@@ -71,14 +65,9 @@ lovelace:
       mode: yaml
       title: Origami Lab
       icon: mdi:flask-outline
-      show_in_sidebar: true
+      # WO-0622: hidden from the sidebar; open it at /origami-lab
+      show_in_sidebar: false
       filename: origami/origami_lab.yaml
-    origami-menu:
-      mode: yaml
-      title: Origami Menu
-      icon: mdi:menu-open
-      show_in_sidebar: true
-      filename: origami/origami_menu.yaml
     # WO-0605: Dean Demo (dashboards/origami/generator/demo.py)
     dean-demo:
       mode: yaml

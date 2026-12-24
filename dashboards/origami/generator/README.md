@@ -2,7 +2,7 @@
 
 HA runs `generate.py` at start and after each git-sync (`shell_command.dean_origami_generate`):
 
-- the dashboards A, B, C - Dean, Origami Lab and Origami Menu go to `/config/origami/`
+- the dashboards Dean (dean-demo) and Origami Lab (hidden from the sidebar) go to `/config/origami/`
   (`configuration.yaml`, `lovelace.dashboards`), with the sample codes in `/config/origami/CODES.md`;
 - the 11 Origami modules go to `/config/www/bubble/bubble-modules.yaml` (Bubble Card reads this
   file when Bubble Card Tools is not installed).

@@ -740,37 +740,16 @@ def lab():
             views.append({'title': f'{letter} {title}' + (' (dark)' if mode == 'dark' else ''), 'path': f'{letter.lower()}-{mode}',
                           'type': 'sections', 'max_columns': 4, 'theme': theme,
                           'sections': secs})
-    views[0]['sections'][0]['cards'][0]['content'] += '\n| **O1** | Menu (Origami Header) | Origami Menu dashboard |'
     # WO-0587: the layout sketches, a Sketches tab after the Index and one subview for each sketch
     import sketches
     views[1:1] = sketches.views(OUT)
     write_dashboard('origami_lab', 'Origami Lab', views)
 
 
-def menu_dashboard():
-    """O: the Origami Header card replaces the header of the whole dashboard, so it has a dashboard of its own."""
-    C = Codes('O', 'Origami Menu')
-    c = C('Menu (Origami Header)')
-    views = []
-    for mode, theme, micon, label_ in THEMES:
-        other = [t for t in THEMES if t[0] != mode][0]
-        menu = {'type': 'custom:origami-header-card', 'mode': 'menu', 'position': 'top', 'layout': 'grid', 'all_users': True,
-                'buttons': [{'name': other[3], 'icon': other[2], 'tap_action': nav(f'/origami-menu/{other[0]}')},
-                            {'name': 'Lab', 'icon': 'mdi:flask-outline', 'tap_action': nav('/origami-lab/index')},
-                            {'name': 'Menu', 'icon': 'mdi:menu', 'special': 'sidebar'},
-                            {'name': 'Edit', 'icon': 'mdi:pencil-outline', 'special': 'edit'}],
-                'cards': room_card(BY_KEY['living_room'], nav('/origami-lab/d-light'))}
-        views.append({'title': label_, 'path': mode, 'icon': micon, 'type': 'sections', 'max_columns': 2, 'theme': theme,
-                      'sections': [section([label(c, 'Menu: Origami Header card', 'this dashboard has no header: pull the menu down at the top'),
-                                            menu, header('Menu: Dark or Light, Lab')], 2)]})
-    write_dashboard('origami_menu', 'Origami Menu', views)
-
-
 def main(out):
     global OUT
     OUT = pathlib.Path(out)
     lab()
-    menu_dashboard()
     # WO-0605: the Dean Demo dashboard
     import demo
     demo.main(OUT)
