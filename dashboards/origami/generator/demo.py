@@ -30,6 +30,9 @@ AMBER = '#E6C68A'
 SKY = '#9FD3E6'
 GREY = 'rgba(229, 227, 221, 0.62)'
 WHITE = '#E5E3DD'
+# WO-0621: theme "Origami" has a light and a dark mode; HA picks the mode from the profile (Light, Dark, Auto).
+# HA shows dark only if the profile theme also has a dark mode; with a theme without modes (dean) it forces light.
+THEME = 'Origami'
 
 
 # --- Registry ----------------------------------------------------------------------------------
@@ -590,7 +593,7 @@ def greeting(home):
 
 def calendar_view():
     return {'title': 'Calendar', 'path': 'calendar', 'icon': 'mdi:calendar', 'subview': True, 'back_path': '/dean-demo/home',
-            'type': 'panel', 'cards': [{'type': 'calendar', 'entities': [CALENDAR], 'initial_view': 'dayGridDay'}]}
+            'type': 'panel', 'theme': THEME, 'cards': [{'type': 'calendar', 'entities': [CALENDAR], 'initial_view': 'dayGridDay'}]}
 
 
 # --- Home: pet or media --------------------------------------------------------------------------
@@ -721,7 +724,7 @@ def main(out):
     for k, secs in tabs.items():
         (out / 'demo' / f'{k}.yaml').write_text(f'# WO-0605/WO-0607 Dean Demo, tab {k}. Generated.\n' + dump(secs))
     D.CODES[:] = [c for c in D.CODES if not c[0].startswith('Y')]
-    views = [{'title': t, 'path': k, 'icon': i, 'type': 'sections', 'max_columns': 3, 'theme': 'Origami Light', 'sections': f'INCLUDE:demo/{k}.yaml'}
+    views = [{'title': t, 'path': k, 'icon': i, 'type': 'sections', 'max_columns': 3, 'theme': THEME, 'sections': f'INCLUDE:demo/{k}.yaml'}
              for k, t, i in (('home', 'Home', 'mdi:home'), ('weather', 'Weather', 'mdi:weather-partly-cloudy'), ('zigbee', 'Zigbee', 'mdi:zigbee'))]
     views.append(calendar_view())
     D.write_dashboard('dean_demo', 'Dean', views)
