@@ -5,9 +5,11 @@
 # - sensor.trusted_guests: the store. HA restores it at each restart. Only the event
 #   trusted_guests_set changes it (only an admin can fire an event through the API):
 #     {op: devices, devices: [{id, name, mac, entity_id, first_seen}]}  all UniFi clients
-#     {op: add, id: <id>}, {op: remove, id: <id>}           id = unique_id of the UniFi tracker
-#   A guest stays on the list when UniFi forgets the device; it is then not home.
-# - The two scripts below are the only writers. scripts_shell/trusted_guests.py checks that the
+#     {op: add, id: <id>, nickname: <text>}, {op: remove, id: <id>}   id = unique_id of the UniFi tracker
+#     {op: rename, id: <id>, nickname: <text>}
+#   A guest is a copy of its device record, with the key nickname when it has one (WO-0623). An empty
+#   nickname = the device name. A guest stays on the list when UniFi forgets the device; it is then not home.
+# - The three scripts below are the only writers. scripts_shell/trusted_guests.py checks that the
 #   user is an admin (a hidden tab does not stop a service call).
 # - WO-0619: all UniFi client trackers are enabled, also each new one (automation below), so the tab
 #   Wi-Fi Devices shows who is on the Wi-Fi. sensor.wifi_client_history has the last connection times.
@@ -17,6 +19,11 @@ input_text:
   trusted_guest_status:
     name: "Trusted guest: status"
     max: 255
+  # WO-0623: the nickname for Add (tab Wi-Fi Devices) and Rename (tab Trusted Guests). The scripts clear it.
+  trusted_guest_nickname:
+    name: "Trusted guest: nickname"
+    icon: mdi:account-edit
+    max: 40
 
 input_select:
   wifi_devices_sort:
@@ -45,15 +52,24 @@ template:
             {% set d = trigger.event.data %}
             {% set guests = this.attributes.get('guests') or [] %}
             {% set devices = d.devices if d.op == 'devices' else (this.attributes.get('devices') or []) %}
+            {% set nick = (d.get('nickname') or '') | string | trim %}
             {% if d.op == 'add' %}
-              {{ (guests | rejectattr('id', 'eq', d.id) | list) + (devices | selectattr('id', 'eq', d.id) | list) }}
+              {% set new = devices | selectattr('id', 'eq', d.id) | list %}
+              {{ (guests | rejectattr('id', 'eq', d.id) | list) + ([dict(new[0], nickname=nick)] if new and nick else new) }}
             {% elif d.op == 'remove' %}
               {{ guests | rejectattr('id', 'eq', d.id) | list }}
-            {% else %}
-              {# A new name or entity_id of a guest comes from the new device list #}
+            {% elif d.op == 'rename' %}
               {% set ns = namespace(l=[]) %}
               {% for g in guests %}
-                {% set ns.l = ns.l + [devices | selectattr('id', 'eq', g.id) | first | default(g)] %}
+                {% set ns.l = ns.l + [dict(g, nickname=nick) if g.id == d.id and nick else g] %}
+              {% endfor %}
+              {{ ns.l }}
+            {% else %}
+              {# A new name or entity_id of a guest comes from the new device list; the nickname stays #}
+              {% set ns = namespace(l=[]) %}
+              {% for g in guests %}
+                {% set new = devices | selectattr('id', 'eq', g.id) | first | default(none) %}
+                {% set ns.l = ns.l + [(dict(new, nickname=g.nickname) if g.get('nickname') else new) if new else g] %}
               {% endfor %}
               {{ ns.l }}
             {% endif %}
@@ -136,7 +152,7 @@ shell_command:
 script:
   trusted_guest_add:
     alias: "Trusted guest: add"
-    description: Add a UniFi device to the trusted guests. Admins only.
+    description: Add a UniFi device to the trusted guests, with the nickname of the field (empty = the device name). Admins only.
     icon: mdi:account-plus
     mode: single
     fields:
@@ -146,9 +162,17 @@ script:
         example: default-aa:bb:cc:dd:ee:ff
         selector:
           text:
+      nickname: &nickname_field
+        description: The nickname. If it is not given, the script uses input_text.trusted_guest_nickname.
+        example: Maria
+        selector:
+          text:
     sequence:
       - variables:
           device: "{{ (state_attr('sensor.trusted_guests', 'devices') or []) | selectattr('id', 'eq', id) | first | default({}) }}"
+          nick: &nick >-
+            {{ ((nickname if nickname is defined else states('input_text.trusted_guest_nickname'))
+                | string | trim)[:40] if (nickname is defined or has_value('input_text.trusted_guest_nickname')) else '' }}
       - if: "{{ not device }}"
         then:
           - stop: Not a UniFi device
@@ -164,11 +188,61 @@ script:
             event_data:
               op: add
               id: "{{ id }}"
+              nickname: "{{ nick }}"
+          - &clear_nickname
+            action: input_text.set_value
+            target:
+              entity_id: input_text.trusted_guest_nickname
+            data:
+              value: ""
       - action: input_text.set_value
         target:
           entity_id: input_text.trusted_guest_status
         data:
-          value: "{{ ('Added ' ~ device.name if answer.ok else 'Not done: ' ~ answer.error)[:255] }}"
+          value: "{{ ('Added ' ~ (nick ~ ' (' ~ device.name ~ ')' if nick else device.name) if answer.ok else 'Not done: ' ~ answer.error)[:255] }}"
+
+  trusted_guest_rename:
+    alias: "Trusted guest: rename"
+    description: Give a trusted guest the nickname of the field. Admins only.
+    icon: mdi:account-edit
+    mode: single
+    fields:
+      id: *id_field
+      nickname: *nickname_field
+    sequence:
+      - variables:
+          guest: "{{ (state_attr('sensor.trusted_guests', 'guests') or []) | selectattr('id', 'eq', id) | first | default({}) }}"
+          nick: *nick
+      - if: "{{ not guest }}"
+        then:
+          - stop: Not on the list
+      - if: "{{ not nick }}"
+        then:
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.trusted_guest_status
+            data:
+              value: "Not done: type a nickname first"
+          - stop: No nickname
+      - action: shell_command.trusted_guests_check
+        data:
+          user_id: "{{ context.user_id }}"
+        response_variable: result
+      - variables:
+          answer: "{{ result.stdout | from_json(default={'ok': false, 'error': 'no answer'}) }}"
+      - if: "{{ answer.ok }}"
+        then:
+          - event: trusted_guests_set
+            event_data:
+              op: rename
+              id: "{{ id }}"
+              nickname: "{{ nick }}"
+          - *clear_nickname
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.trusted_guest_status
+        data:
+          value: "{{ ('Renamed ' ~ (guest.get('nickname') or guest.name) ~ ' to ' ~ nick if answer.ok else 'Not done: ' ~ answer.error)[:255] }}"
 
   trusted_guest_remove:
     alias: "Trusted guest: remove"
@@ -199,7 +273,7 @@ script:
         target:
           entity_id: input_text.trusted_guest_status
         data:
-          value: "{{ ('Removed ' ~ guest.name if answer.ok else 'Not done: ' ~ answer.error)[:255] }}"
+          value: "{{ ('Removed ' ~ (guest.get('nickname') or guest.name) if answer.ok else 'Not done: ' ~ answer.error)[:255] }}"
 
 automation:
   - id: trusted_guests_devices
