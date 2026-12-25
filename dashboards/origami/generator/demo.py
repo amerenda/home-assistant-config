@@ -616,7 +616,8 @@ def pet_or_media(plist):
         if p['icon'] == JELLYFIN_ICON:
             jelly.setdefault(p['room'], []).append(p['entity'])
     for p in plist:
-        c = media_card(p['entity'], p['room'], icon=p['icon'])
+        # WO-0626: a Jellyfin card shows read-only progress; its volume goes through CEC to the receiver, so HA cannot show it
+        c = media_card(p['entity'], p['room'], icon=p['icon'], progress=p['icon'] == JELLYFIN_ICON)
         # A room TV or speaker does not show while a Jellyfin player in the same room plays (the Jellyfin card has the title)
         quiet = [] if p['icon'] == JELLYFIN_ICON else [{'condition': 'state', 'entity': j, 'state_not': 'playing'} for j in jelly.get(p['room'], [])]
         who = []
