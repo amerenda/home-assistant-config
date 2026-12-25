@@ -1,0 +1,43 @@
+dean_media_progress:
+  name: "Dean • Media progress"
+  version: "1.0.0"
+  supported:
+    - media-player
+  description: "WO-0626. The slider of a media player card shows how far the title has played (media_position of media_duration), not the volume. The fill moves while the player plays and stops when it pauses. Set read_only_slider on the slider sub-button, so a drag does not seek. Text: played / length."
+  code: |
+    ${(() => {
+      // Runs at each render. A new fill starts only when the player reports a new position, state or length, so other updates leave the moving fill alone.
+      const st = hass.states[this.config.entity];
+      const a = st?.attributes ?? {};
+      const len = Number(a.media_duration);
+      const pos = Number(a.media_position);
+      const timed = ["playing", "paused", "buffering"].includes(st?.state) && len > 0 && Number.isFinite(pos);
+      const sig = timed ? [st.state, pos, a.media_position_updated_at, len].join("|") : "none";
+      if (card._deanProg?.sig !== sig) {
+        const runs = st?.state === "playing";
+        const at = Date.parse(a.media_position_updated_at);
+        const now = timed ? Math.min(len, Math.max(0, pos + (runs && Number.isFinite(at) ? (Date.now() - at) / 1000 : 0))) : 0;
+        const hm = (s) => { s = Math.floor(s / 60); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+        const n = (card._deanProg?.n ?? 0) + 1;
+        card._deanProg = { sig, n, timed, runs: runs && timed && now < len, p0: timed ? (now / len) * 100 : 0,
+                           left: timed ? Math.max(0, len - now) : 0, text: timed ? hm(now) + " / " + hm(len) : "" };
+      }
+      return "";
+    })()}
+    /* An animation beats Bubble Card's inline transform (the volume), but not an important one, so a moving fill has no important transform */
+    ha-card .bubble-sub-slider-wrapper .bubble-range-fill {
+      transition: none !important;
+      ${card._deanProg.runs ? `animation: dean-prog-${card._deanProg.n} ${card._deanProg.left.toFixed(1)}s linear forwards;` : `animation: none; transform: translateX(${card._deanProg.p0.toFixed(3)}%) !important;`}
+    }
+    @keyframes dean-prog-${card._deanProg.n} {
+      from { transform: translateX(${card._deanProg.p0.toFixed(3)}%); }
+      to { transform: translateX(100%); }
+    }
+    /* No knob and no volume value: the text is the played time and the length */
+    ha-card .bubble-sub-slider-wrapper .bubble-range-fill::after { display: none !important; }
+    ha-card .bubble-sub-slider-wrapper .bubble-range-value { font-size: 0 !important; }
+    ha-card .bubble-sub-slider-wrapper .bubble-range-value::after {
+      content: "${card._deanProg.text}";
+      font-size: var(--bubble-range-value-font-size, 13px);
+    }
+    ha-card .bubble-sub-slider-wrapper { pointer-events: none; }
