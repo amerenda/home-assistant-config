@@ -180,7 +180,7 @@ def room_blocks(r, C, color_screen=False, header_tap=None, minis=True, windows=T
     if r.get('speaker'):
         media.append(media_card(r['speaker'], r['speaker'].split('.')[1].replace('_', ' ').capitalize(), icon='mdi:speaker'))
     for i, e in enumerate(r.get('tablets') or []):  # one Jellyfin player for each user of the tablet
-        c = media_card(e, f"{r['name']} tablet", icon='mdi:tablet')
+        c = media_card(e, f"{r['name']} tablet", icon='mdi:tablet', progress=True)  # WO-0626: read-only progress
         if i:
             c = {'type': 'conditional', 'conditions': [{'condition': 'state', 'entity': e, 'state': ['playing', 'paused']}], 'card': c}
         media.append(c)
