@@ -366,7 +366,8 @@ def hue_cards(r):
             for e, t in BULBS[r['key']]]
 
 
-def media_card(entity, name, icon='mdi:speaker', layout=None, players=None, compact=False, extra_ob=None, cover=None):
+def media_card(entity, name, icon='mdi:speaker', layout=None, players=None, compact=False, extra_ob=None, cover=None, progress=False):
+    """progress (WO-0626): the slider shows how far the title has played, read-only (module dean_media_progress), not the volume."""
     om = {}
     if layout:
         om['layout'] = layout
@@ -380,7 +381,7 @@ def media_card(entity, name, icon='mdi:speaker', layout=None, players=None, comp
     if extra_ob:
         ob.update(extra_ob)
     c = bub('media-player', button_type='state', entity=entity, name=name, icon=icon,
-            modules=['origami_base', 'origami_media'], origami_base=ob,
+            modules=['origami_base', 'origami_media'] + (['dean_media_progress'] if progress and not compact else []), origami_base=ob,
             hide={'power_button': True, 'previous_button': True, 'next_button': True, 'volume_button': True,
                   'play_pause_button': True},
             sub_button={'main': [
@@ -392,7 +393,7 @@ def media_card(entity, name, icon='mdi:speaker', layout=None, players=None, comp
     if om:
         c['origami_media'] = om
     if not compact:
-        c['sub_button']['bottom'] = [{'entity': entity, 'sub_button_type': 'slider', 'always_visible': True}]
+        c['sub_button']['bottom'] = [{'entity': entity, 'sub_button_type': 'slider', 'always_visible': True, **({'read_only_slider': True} if progress else {})}]
     return c
 
 

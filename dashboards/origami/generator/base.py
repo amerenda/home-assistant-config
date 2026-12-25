@@ -74,6 +74,12 @@ def modules(path):
         text += '\n' + raw + ('' if raw.endswith('\n') else '\n')
     norm = lambda d: {k: {kk: (vv.rstrip() if isinstance(vv, str) else vv) for kk, vv in v.items()} for k, v in d.items()}
     assert norm(yaml.safe_load(text)) == norm(merged)  # only a final newline of a code block can differ
+    # WO-0626: our own modules (modules/*.yaml), after the Origami modules
+    for p in sorted((pathlib.Path(__file__).parent / 'modules').glob('*.yaml')):
+        d = yaml.safe_load(p.read_text())
+        assert len(d) == 1 and p.stem in d and p.stem not in merged, p
+        raw = p.read_text()
+        text += '\n' + raw + ('' if raw.endswith('\n') else '\n')
     p = pathlib.Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix('.tmp')
