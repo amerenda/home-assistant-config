@@ -557,9 +557,13 @@ CAP_JS = "(s => s ? s.charAt(0).toUpperCase() + s.slice(1) : '')"
 GREET_JS = f"'Good ' + ({WINDOW_JS} || 'day')"
 WINDOW_STATE_JS = f"{CAP_JS}({WINDOW_JS}) + ((t => t ? ' · until ' + t : '')({NEXT_WINDOW_JS}))"
 # Who is home: the first name of each person at home (PEOPLE in common.py)
+# WO-0641: the trusted guests that are home (packages/trusted_guests.yaml) add "A guest is home"
 PRESENCE_JS = ("(p => { const n = p.filter((e) => states(e) === 'home').map((e) => (hass.states[e]?.attributes?.friendly_name || e).split(' ')[0]);"
-               " return n.length === 0 ? 'No one is home' : n.length === 1 ? n[0] + ' is home'"
-               " : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] + ' are home'; })(" + json.dumps(PEOPLE) + ")")
+               " const g = (hass.states['sensor.trusted_guests']?.attributes?.guests || []).filter((x) => states(x.entity_id) === 'home').length;"
+               " const guests = g === 0 ? '' : g === 1 ? 'A guest is home' : g + ' guests are home';"
+               " const members = n.length === 0 ? '' : n.length === 1 ? n[0] + ' is home'"
+               " : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] + ' are home';"
+               " return [members, guests].filter(Boolean).join(' · ') || 'No one is home'; })(" + json.dumps(PEOPLE) + ")")
 EVENT_NAME_JS = f"(hass.states['{CALENDAR}']?.attributes?.message || 'No event').trim()"
 EVENT_WHEN_JS = (
     "((a, on) => { if (!a.start_time) return ''; if (on) return 'Now';"
