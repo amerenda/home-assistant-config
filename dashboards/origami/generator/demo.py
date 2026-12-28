@@ -280,7 +280,9 @@ def now_card(L, home):
     return owx(W, cont)
 
 
-TABS = [('temp', 'Temp.', 'temperature', '°', 0), ('rain', 'Rain chance', 'precipitation_probability', '%', 0), ('precip', 'Precip.', 'precipitation', ' mm', 1)]
+# key, name, forecast attribute, unit, decimals, scale of the curve (none: lowest to highest value)
+TABS = [('temp', 'Temp.', 'temperature', '°', 0, {}), ('rain', 'Rain chance', 'precipitation_probability', '%', 0, {'bar_min': 0, 'bar_max': 100}),
+        ('precip', 'Precip.', 'precipitation', ' mm', 1, {'bar_min': 0})]
 
 
 def hours_card(L):
@@ -289,16 +291,16 @@ def hours_card(L):
                  btn(W, [tx(text='Hourly forecast', size='22px', weight='700', color=WHITE)], width='100%')], gap='2px'),
             box([btn(W, [tx(text=n, size='13px', weight='700', color=WHITE)], tap_action={'action': 'toggle', 'entity': 'origami.hours', 'state': k},
                      background=True, background_color='rgba(229, 227, 221, 0.10)', button_round=True, padding='6px 12px')
-                 for k, n, _, _, _ in TABS], gap='8px', margin='14px 0 6px')]
-    for i, (k, n, attr, unit, prec) in enumerate(TABS):
+                 for k, n, *_ in TABS], gap='8px', margin='14px 0 6px')]
+    for i, (k, n, attr, unit, prec, scale) in enumerate(TABS):
         states = ['off', k] if i == 0 else [k]
         hours = []
         for h in range(12):
             els = [tx(attribute='datetime', fmt='%H:%M', size='12px', weight='600', color=GREY), ic('weather', '26px'),
                    tx(attribute=attr, fmt=unit, precision=prec, size='14px', weight='700', color=WHITE)]
-            if k == 'temp':
-                els.append({'type': 'bar', 'bar_shape': 'curve', 'bar_height': '2px', 'bar_color': AMBER,
-                            'bar_values': [{'attribute': 'temperature', 'marker_size': '6px', 'marker_color': AMBER}]})
+            # the same curve in each tab: the rows have the same height, so a tab change does not move the card
+            els.append(dict({'type': 'bar', 'bar_shape': 'curve', 'bar_height': '2px', 'bar_color': AMBER,
+                             'bar_values': [{'attribute': attr, 'marker_size': '6px', 'marker_color': AMBER}]}, **scale))
             hours.append(btn(W, els, forecast='hourly', forecast_offset=h, style='vertical'))
         cont.append(box(hours, layout='horizontal-scroll', scroll_count=6, gap='6px', align='center', scroll_fade=True,
                         visibility=[{'condition': 'state', 'entity': 'origami.hours', 'state': states}]))
@@ -314,7 +316,8 @@ def hours_card(L):
                             tx(attribute='temperature', fmt='°', precision=0, size='15px', weight='700', color=WHITE)],
                         forecast='daily', forecast_offset=d, width='100%', align='spread', inner_gap='10px'))
     cont.append(box(days, layout='grid', columns=1, gap='10px'))
-    return owx(W, cont, visibility_fade=True)
+    # no visibility_fade: it keeps the old row in the layout for 350 ms, so the card grows and then shrinks
+    return owx(W, cont)
 
 
 def alerts_block(L):
