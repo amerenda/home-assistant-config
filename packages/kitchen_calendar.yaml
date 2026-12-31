@@ -5,6 +5,9 @@
 #   calendars = each calendar.* entity: {entity, name, color, show}. Defaults: the Mealie meal
 #               plan calendars (calendar.mealie_*) are hidden, the others are shown; the name is
 #               the HA name; the colour comes from the palette in the order of the entity ids.
+#   days      = the number of days on the Calendar tab (WO-0662). Default: 10.
+# number.kitchen_calendar_days = the control for days in the Calendars tab. Not an input_number:
+# without `initial` it starts at its minimum, and with `initial` it loses the value at a restart.
 # Triggers: HA start, template reload, entity_registry_updated (a calendar added, removed or renamed) and the
 # event kitchen_calendar_set (script.kitchen_calendar_set). A trigger template sensor keeps its
 # state and attributes after a restart.
@@ -49,6 +52,10 @@ template:
         {% else %}
           {{ old }}
         {% endif %}
+      days: >-
+        {% set d = trigger.event.data.days | default(none)
+             if trigger.platform == 'event' and trigger.event.event_type == 'kitchen_calendar_set' else none %}
+        {{ d | int(state_attr('sensor.kitchen_calendars', 'days') | int(10)) }}
       calendars: >-
         {% set ns = namespace(out=[]) %}
         {% for s in states.calendar | sort(attribute='entity_id') %}
@@ -69,6 +76,20 @@ template:
         attributes:
           settings: "{{ settings }}"
           calendars: "{{ calendars }}"
+          days: "{{ days }}"
+    number:
+      - name: Kitchen calendar days
+        unique_id: kitchen_calendar_days
+        icon: mdi:calendar-range
+        unit_of_measurement: days
+        min: 1
+        max: 31
+        step: 1
+        state: "{{ days }}"
+        set_value:
+          - event: kitchen_calendar_set
+            event_data:
+              days: "{{ value | int }}"
 
 input_text:
   kitchen_calendar_edit_entity:
