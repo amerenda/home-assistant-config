@@ -1,6 +1,7 @@
 # Calendars tab of the Kitchen dashboard (WO-0612): the settings of the Calendar tab.
 # One row for each calendar.* entity (sensor.kitchen_calendars, packages/kitchen_calendar.yaml):
 # tap = show or hide it on the Calendar tab, hold = change its name and colour (editor below).
+# number.kitchen_calendar_days = the number of days on the Calendar tab (WO-0662).
 title: Calendars
 path: calendars
 icon: mdi:calendar-edit
@@ -14,6 +15,12 @@ sections:
       - type: heading
         heading: Calendars
         icon: mdi:calendar-multiple
+      - type: entities
+        grid_options:
+          columns: full
+        entities:
+          - entity: number.kitchen_calendar_days
+            name: Days to show
       - type: markdown
         grid_options:
           columns: full
