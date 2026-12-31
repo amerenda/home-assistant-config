@@ -8,6 +8,8 @@
 #   days      = the number of days on the Calendar tab (WO-0662). Default: 10.
 # number.kitchen_calendar_days = the control for days in the Calendars tab. Not an input_number:
 # without `initial` it starts at its minimum, and with `initial` it loses the value at a restart.
+# max is 365 so that the tab shows a text input: HA shows a slider for a number with 256 steps or
+# less, and a template number has no `mode` option.
 # Triggers: HA start, template reload, entity_registry_updated (a calendar added, removed or renamed) and the
 # event kitchen_calendar_set (script.kitchen_calendar_set). A trigger template sensor keeps its
 # state and attributes after a restart.
@@ -83,7 +85,7 @@ template:
         icon: mdi:calendar-range
         unit_of_measurement: days
         min: 1
-        max: 31
+        max: 365
         step: 1
         state: "{{ days }}"
         set_value:
