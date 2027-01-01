@@ -218,11 +218,11 @@ async def run(a):
     await petivity(scooped=ago(hours=11), last=ago(hours=3)); ck('litter: scooped 11 h ago', (await story())[1] == [])
     await petivity(scooped=ago(hours=13), last=ago(hours=14)); ck('litter: not used after the scoop', (await story())[1] == [])
     await petivity()
-    M = 'sensor.home_pirate_weather_minutely_summary'
+    M = 'sensor.home_current_location_pirate_weather_minutely_summary'
     await a.set(M, 'Light rain starting in 20 min.'); ck('umbrella: Alex is not home', (await story())[1] == [])
     await a.set('person.alex_merenda', 'home', friendly_name='Alex Merenda'); t, k = await story()
     ck('umbrella: rain in 20 min', t == '**Alex** and **Eirill** are home. [Bring an umbrella](/dean-demo/weather): rain starts in 20 minutes.', t)
-    for text, want in (('Rain starting in 45 min.', 0), ('Possible light rain starting in 8 min., stopping 20 min. later.', 1), ('Rain stopping in 10 min.', 1), ('Light rain for the hour.', 1), ('Clear for the hour.', 0), ('Snow for the hour.', 0), ('unavailable', 0)):
+    for text, want in (('Rain starting in 45 min.', 0), ('Possible light rain starting in 8 min., stopping 20 min. later.', 1), ('Rain stopping in 10 min.', 1), ('Light rain for the hour.', 1), ('Clear for the hour.', 0), ('No precipitation for the hour.', 0), ('Snow for the hour.', 0), ('unavailable', 0)):
         await a.set(M, text); ck(f'umbrella: {text}', (await story())[1] == ['umbrella'] * want, await story())
     await a.req('DELETE', '/api/states/' + M); await a.set('weather.home_pirate_weather', 'rainy')
     ck('umbrella: rain now, no minute data', (await story())[1] == ['umbrella'], await story())
@@ -241,7 +241,9 @@ async def run(a):
         await a.req('POST', '/api/services/calendar/create_event', {'entity_id': CAL, 'summary': name, **kw})
     loc = dt.datetime.now(zoneinfo.ZoneInfo('America/New_York')); today = loc.date()
     await event('Time Off', start_date=(today - dt.timedelta(days=2)).isoformat(), end_date=(today + dt.timedelta(days=1)).isoformat())
-    t, k = await story(); ck('all-day event is not a task', 'Today is [Time Off](/dean-demo/calendar). Nothing needs you right now.' in t, t)
+    t, k = await story(); ck('all-day event, not its first day', k == [], t)
+    await event('Birthday', start_date=today.isoformat(), end_date=(today + dt.timedelta(days=3)).isoformat())
+    t, k = await story(); ck('all-day event is not a task', '[Birthday](/dean-demo/calendar) is on your calendar today. Nothing needs you right now.' in t, t)
     end = dt.datetime.combine(today + dt.timedelta(days=1), dt.time(0), loc.tzinfo)
     if (end - loc).total_seconds() > 7200:
         s2, s1 = loc + dt.timedelta(minutes=90), loc + dt.timedelta(minutes=45)
