@@ -8,6 +8,8 @@ live data, and a second run adds nothing.
 - Login: the ID token of the Petivity config entry, read only. It never renews the token: the refresh token
   rotates, so a renewal here would end the login of the integration.
 - HA token: env WEATHER_PLACES_HA_TOKEN (admin, packages/weather_places.yaml).
+- Load on Petivity: about 10 requests, one at a time, 1 s apart. At "too many requests" (HTTP 429) or after
+  45 s it stops and imports nothing.
 - After a success it writes UNI_BACKFILL_MARK and does nothing at the next start.
 The last line of the output is the result. Tokens are never in the output.
 """
@@ -25,7 +27,9 @@ TOKEN = os.environ.get('WEATHER_PLACES_HA_TOKEN', '')
 STORAGE = pathlib.Path(os.environ.get('UNI_BACKFILL_STORAGE', '/config/.storage'))
 MARK = pathlib.Path(os.environ.get('UNI_BACKFILL_MARK', '/config/.uni_backfill_done'))
 API = os.environ.get('UNI_BACKFILL_API', 'https://api.petivity.com/graphql')
-DAYS, WINDOW, PER_PAGE, MAX_PAGES = 90, 10, 100, 20
+DAYS, WINDOW, PER_PAGE, MAX_PAGES = 90, 30, 100, 10
+PAUSE = 1  # seconds between two requests
+READ_LIMIT = 45  # seconds for all requests: HA kills a shell_command after 60 s
 CAT = 'Uni'
 UTC = dt.timezone.utc
 HOUR = dt.timedelta(hours=1)
@@ -58,12 +62,15 @@ def id_token():
 async def petivity(session, query, **variables):
     """One GraphQL query; the household object. Akamai refuses the default user agent of aiohttp."""
     body = {'query': query, 'variables': {'jwt': id_token(), **variables}}
+    await asyncio.sleep(PAUSE)
     for last in (False, True):
         async with session.post(API, json=body, headers={'User-Agent': 'petivity-homeassistant/0.4.0', 'Accept': 'application/json'},
                                 timeout=aiohttp.ClientTimeout(total=60)) as r:
             if r.status in (502, 503, 504) and not last:
                 await asyncio.sleep(5)
                 continue
+            if r.status == 429:
+                raise Stop('Petivity says too many requests; the next HA start tries again')
             if r.status != 200:
                 raise Stop(f'Petivity answered HTTP {r.status}')
             answer = await r.json(content_type=None)
@@ -163,7 +170,11 @@ async def run():
         return 'Already done: ' + MARK.read_text().strip()
     now = dt.datetime.now(UTC)
     async with aiohttp.ClientSession() as session:
-        events = await visits(session, now)
+        try:
+            async with asyncio.timeout(READ_LIMIT):
+                events = await visits(session, now)
+        except TimeoutError:
+            raise Stop('Petivity is too slow; the next HA start tries again') from None
         if not events:
             raise Stop('Petivity has no old visits')
         async with session.ws_connect(HA.replace('http', 'ws', 1) + '/api/websocket', max_msg_size=0) as raw:
