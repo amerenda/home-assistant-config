@@ -1,31 +1,253 @@
-# Uni tab of the Uni dashboard (WO-0434).
-# Included by dashboards/views/uni.yaml. Layout rules: skill ha-dashboards.
+# Uni tab of the Uni dashboard (WO-0434, WO-0673). Included by dashboards/views/uni.yaml.
+# Origami style, like Dean (theme Origami: light or dark from the profile). The Origami modules of Bubble
+# Card come from dashboards/origami/generator. Data: packages/uni_health.yaml and the Petivity integration.
 title: Uni
 path: uni
 icon: mdi:cat
 type: sections
 max_columns: 3
-theme: dean
+theme: Origami
 sections:
   - type: grid
     cards:
-      - type: heading
-        heading: Cat Monitor
-        heading_style: title
-        icon: mdi:cat
+      - type: custom:bubble-card
+        card_type: separator
+        name: ""
+        modules: [origami_base, origami_header]
+        origami_header: {value_position: above, value_size: 44px, weight: bold}
+        sub_button:
+          main:
+            - {show_icon: false, tap_action: {action: none}, origami_header: {name: Uni}}
+        grid_options: {columns: full}
+      # The problems first, then where she was seen last
       - type: markdown
-        grid_options: {columns: 12}
-        content: |
-          {% set loc = states('input_text.event_image_location') %}
-          {% set ts = states('input_text.event_image_timestamp') %}
-          {% set dt = strptime(ts, '%Y%m%d_%H%M%S', none) %}
-          ### {{ 'Unknown' if loc in ['unknown', 'unavailable', ''] else loc | replace('_', ' ') | title }}
-          Last seen: {{ dt.strftime('%-I:%M %p') if dt else 'Unknown' }}
-      - type: markdown
-        content: |
-          {% set loc = states('input_text.event_image_location') %} {% set ts = states('input_text.event_image_timestamp') %} {% if loc and loc not in ['unknown', 'unavailable', ''] %}
-            ![Pet](/local/pets/{{ loc }}_{{ ts }}.jpg)
-          {% else %}
-            No pet detected recently.
+        text_only: true
+        content: >-
+          {% set ns = namespace(l=[]) %}
+          {% for k in ['no_pee', 'enters_no_pee', 'weight_drop_large', 'weight_drop', 'no_poop', 'pees_more', 'poops_more', 'litter_monitor_offline'] %}
+          {% set e = 'binary_sensor.uni_' ~ k %}
+          {% if is_state(e, 'on') %}{% set ns.l = ns.l + [(state_attr(e, 'sentence') or '') | trim | replace('[', '**') | replace('](/uni-dashboard/uni)', '**')] %}{% endif %}
+          {% endfor %}
+          {% set scoop = as_timestamp(states('sensor.living_room_living_room_last_scooped'), 0) %}
+          {% set used = as_timestamp(states('sensor.home_uni_last_visit'), 0) %}
+          {% if scoop > 0 and used > scoop and now().timestamp() - scoop >= 43200 %}
+          {% set ns.l = ns.l + ['**The litter needs to be scooped.**'] %}
           {% endif %}
-        grid_options: {columns: 12}
+          {% set loc = states('input_text.event_image_location') %}
+          {% set dt = strptime(states('input_text.event_image_timestamp'), '%Y%m%d_%H%M%S', none) %}
+          {% if loc not in ['unknown', 'unavailable', ''] and dt %}
+          {% set day = '' if dt.date() == now().date() else dt.strftime('%a ') %}
+          {% set ns.l = ns.l + ['Last seen in the **' ~ loc | replace('_', ' ') | title ~ '** at ' ~ day ~ dt.strftime('%H:%M') ~ '.'] %}
+          {% endif %}
+          {{ ns.l | join(' ') or 'No data.' }}
+        grid_options: {columns: full}
+        card_mod:
+          style:
+            ha-markdown$: |
+              p { margin: 0; font-size: 18px; line-height: 1.5; font-weight: 500; color: var(--secondary-text-color); text-wrap: pretty; }
+              strong { color: var(--primary-text-color); font-weight: 700; }
+            .: |
+              ha-card ha-markdown { padding-left: 2px !important; padding-right: 0 !important; }
+      - type: markdown
+        content: >-
+          {% set loc = states('input_text.event_image_location') %}{% set ts = states('input_text.event_image_timestamp') %}
+          {% if loc not in ['unknown', 'unavailable', ''] %}![Uni](/local/pets/{{ loc }}_{{ ts }}.jpg){% else %}No picture of Uni.{% endif %}
+        grid_options: {columns: full}
+        card_mod:
+          style:
+            ha-markdown$: |
+              p { margin: 0; }
+              img { display: block; width: 100%; border-radius: 22px; }
+            .: |
+              ha-card { overflow: hidden; }
+              ha-markdown { padding: 0 !important; }
+      - type: custom:bubble-card
+        card_type: separator
+        name: Today
+        modules: [origami_base, origami_header]
+        origami_header: {weight: medium}
+        grid_options: {columns: full}
+      - type: custom:bubble-card
+        card_type: sub-buttons
+        modules: [origami_base, origami_tiles]
+        origami_tiles: {layout: list, slim: true, dividers: true, sign: none}
+        sub_button:
+          main: []
+          bottom:
+            - entity: sensor.home_uni_visits_today
+              name: Visits
+              icon: mdi:paw
+              tap_action: {action: more-info}
+              origami_tiles: {state: "${isNaN(parseInt(state)) ? '-' : state}"}
+            - entity: sensor.home_uni_urinations_today
+              name: Pee
+              icon: mdi:water-outline
+              tap_action: {action: more-info}
+              origami_tiles: {state: "${isNaN(parseInt(state)) ? '-' : state}"}
+            - entity: sensor.home_uni_defecations_today
+              name: Poop
+              icon: mdi:emoticon-poop-outline
+              tap_action: {action: more-info}
+              origami_tiles: {state: "${isNaN(parseInt(state)) ? '-' : state}"}
+        grid_options: {columns: full, rows: auto}
+      - type: custom:bubble-card
+        card_type: separator
+        name: Litter box
+        modules: [origami_base, origami_header]
+        origami_header: {weight: medium}
+        grid_options: {columns: full}
+      - type: custom:bubble-card
+        card_type: sub-buttons
+        modules: [origami_base, origami_tiles]
+        origami_tiles: {layout: list, slim: true, dividers: true, sign: none}
+        sub_button:
+          main: []
+          bottom:
+            - entity: sensor.home_uni_last_visit
+              name: Last visit
+              icon: mdi:clock-outline
+              tap_action: {action: more-info}
+              origami_tiles:
+                state: &ago "${(m => isNaN(m) ? '-' : m < 60 ? m + ' min ago' : m < 2880 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago')(Math.round((Date.now() - new Date(state)) / 60000))}"
+            - entity: sensor.home_uni_last_visit_type
+              name: Visit type
+              icon: mdi:paw-outline
+              tap_action: {action: more-info}
+              origami_tiles: {state: "${({urination: 'Pee', defecation: 'Poop', combo: 'Pee and poop', none: 'Not used'})[state] || '-'}"}
+            - entity: sensor.home_uni_last_visit_duration
+              name: Time in the box
+              icon: mdi:timer-outline
+              tap_action: {action: more-info}
+              origami_tiles: {state: "${(s => isNaN(s) ? '-' : s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + (s % 60) + ' s')(Math.round(parseFloat(state)))}"}
+            - entity: sensor.living_room_living_room_last_scooped
+              name: Last scooped
+              icon: mdi:shovel
+              tap_action: {action: more-info}
+              origami_tiles: {state: *ago}
+        grid_options: {columns: full, rows: auto}
+  - type: grid
+    column_span: 2
+    cards:
+      - type: custom:bubble-card
+        card_type: separator
+        name: Weight
+        modules: [origami_base, origami_header]
+        origami_header: {weight: medium, value_style: chip}
+        sub_button:
+          main:
+            - entity: sensor.uni_weight
+              icon: mdi:scale
+              tap_action: {action: more-info}
+              origami_header: {name: "${isNaN(parseFloat(state)) ? '-' : num(state, 1) + ' lb'}"}
+        grid_options: {columns: full}
+      - type: grid
+        columns: 2
+        square: false
+        grid_options: {columns: full}
+        cards:
+          - type: statistic
+            entity: sensor.uni_weight
+            name: 30-day avg
+            icon: mdi:blank
+            stat_type: mean
+            period: {rolling_window: {duration: {days: 30}}}
+          - type: statistic
+            entity: sensor.uni_weight
+            name: 90-day avg
+            icon: mdi:blank
+            stat_type: mean
+            period: {rolling_window: {duration: {days: 90}}}
+      - type: statistics-graph
+        chart_type: line
+        period: day
+        days_to_show: 90
+        stat_types: [mean]
+        hide_legend: true
+        fit_y_data: true
+        entities:
+          - {entity: sensor.uni_weight, name: Weight, color: "#E0A458"}
+        grid_options: {columns: full, rows: 5}
+      - type: custom:bubble-card
+        card_type: separator
+        name: Litter box use each day
+        modules: [origami_base, origami_header]
+        origami_header: {weight: medium}
+        grid_options: {columns: full}
+      - type: statistics-graph
+        chart_type: bar
+        period: day
+        # 6 days back and today = 7 bars
+        days_to_show: 6
+        stat_types: [change]
+        entities:
+          - {entity: sensor.home_uni_urinations_today, name: Pee, color: "#7FB2C9"}
+          - {entity: sensor.home_uni_defecations_today, name: Poop, color: "#B08D6A"}
+        grid_options: {columns: full, rows: 5}
+  # Each check, its limit and its value. Red or orange = problem (the same problem is in the story on Dean).
+  - type: grid
+    cards:
+      - type: custom:bubble-card
+        card_type: separator
+        name: Health checks
+        modules: [origami_base, origami_header]
+        origami_header: {weight: medium}
+        sub_button:
+          main:
+            - entity: sensor.uni_litter_log
+              icon: mdi:stethoscope
+              show_background: false
+              tap_action: {action: none}
+              origami_header:
+                name: "${(n => n ? n + (n === 1 ? ' problem' : ' problems') : 'All OK')(Object.keys(hass.states).filter((e) => /^binary_sensor\\.uni_(no_pee|enters_no_pee|weight_drop|weight_drop_large|no_poop|pees_more|poops_more|litter_monitor_offline)$/.test(e) && states(e) === 'on').length)}"
+        grid_options: {columns: full}
+      - type: custom:bubble-card
+        card_type: sub-buttons
+        modules: [origami_base, origami_tiles]
+        origami_tiles: {layout: list, slim: true, dividers: true, sign: none}
+        sub_button:
+          main: []
+          bottom:
+            - entity: binary_sensor.uni_no_pee
+              name: Pee in 24 h
+              icon: mdi:water-outline
+              tap_action: {action: more-info}
+              origami_tiles: {state: &value "${attr.value ?? '-'}", color: &urgent "${state === 'on' ? 'var(--red-color)' : ''}"}
+            - entity: binary_sensor.uni_enters_no_pee
+              name: Empty visits, 12 h
+              icon: mdi:paw-off-outline
+              tap_action: {action: more-info}
+              origami_tiles: {state: *value, color: *urgent}
+            - entity: binary_sensor.uni_no_poop
+              name: Poop in 48 h
+              icon: mdi:emoticon-poop-outline
+              tap_action: {action: more-info}
+              origami_tiles: {state: *value, color: &warning "${state === 'on' ? 'var(--orange-color)' : ''}"}
+            - entity: binary_sensor.uni_poops_more
+              name: Poops, max 4 a day
+              icon: mdi:counter
+              tap_action: {action: more-info}
+              origami_tiles: {state: *value, color: *warning}
+            - entity: binary_sensor.uni_pees_more
+              name: Pee trend, max +50 %
+              icon: mdi:trending-up
+              tap_action: {action: more-info}
+              origami_tiles: {state: *value, color: *warning}
+            - entity: binary_sensor.uni_weight_drop
+              name: Weight
+              icon: mdi:scale
+              tap_action: {action: more-info}
+              origami_tiles:
+                name: "${(w => 'Weight, min ' + (w * 0.95).toFixed(1) + ' lb')(parseFloat(states('number.uni_normal_weight')) || 10)}"
+                state: *value
+                color: "${states('binary_sensor.uni_weight_drop_large') === 'on' ? 'var(--red-color)' : state === 'on' ? 'var(--orange-color)' : ''}"
+            - entity: binary_sensor.uni_litter_monitor_offline
+              name: Monitor
+              icon: mdi:access-point
+              tap_action: {action: more-info}
+              origami_tiles: {state: "${state === 'on' ? 'Problem' : 'Online'}", color: *warning}
+            - entity: number.uni_normal_weight
+              name: Normal weight
+              icon: mdi:scale-balance
+              tap_action: {action: more-info}
+              origami_tiles: {state: "${isNaN(parseFloat(state)) ? '-' : num(state, 1) + ' lb'}"}
+        grid_options: {columns: full, rows: auto}

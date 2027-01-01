@@ -1,0 +1,294 @@
+# WO-0673: health checks for Uni (the cat), from the Petivity litter box monitor in the Living Room.
+# One definition for three users: the story on Dean (packages/dean_story.yaml), the Uni dashboard,
+# and the Pushover alerts (WO-0674: dean-tofu k3s/infra/prod/monitoring, metric homeassistant_binary_sensor_state).
+# - sensor.uni_litter_log: what Petivity does not give: the time of the last pee and the last poop, and the
+#   visits with no pee and no poop. HA restores it at a restart. Sources: event.living_room_living_room_visit
+#   (exact time), and the counters of today: Petivity sends no event for a visit during an HA restart.
+# - number.uni_normal_weight: her normal weight in lb (default 10). Not an input_number: see kitchen_calendar.yaml.
+# - sensor.uni_weight: her weight in lb. sensor.uni_weight_average: the mean of the last 7 days that have data.
+# - binary_sensor.uni_*: on = problem. Attributes: severity, sentence (markdown for the story), limit, value.
+#   No data gives off; binary_sensor.uni_litter_monitor_offline is on in that case.
+# A check is a hint for a person, not a diagnosis.
+
+template:
+  - triggers:
+      - trigger: homeassistant
+        event: start
+      # After a template reload a trigger sensor has no value until a trigger fires (WO-0612)
+      - trigger: event
+        event_type: event_template_reloaded
+      - trigger: event
+        event_type: uni_normal_weight_set
+      - trigger: state
+        entity_id: event.living_room_living_room_visit
+        not_to: [unknown, unavailable]
+      - trigger: state
+        entity_id:
+          - sensor.home_uni_urinations_today
+          - sensor.home_uni_defecations_today
+        not_to: [unknown, unavailable]
+      - trigger: time_pattern
+        minutes: "/5"
+    variables:
+      log: "{{ state_attr('sensor.uni_litter_log', 'log') or {} }}"
+      today: "{{ now().date().isoformat() }}"
+      # The visit of this trigger: {type, started}. Empty for the other triggers and for another cat.
+      visit: >-
+        {% if trigger.platform == 'state' and trigger.entity_id.startswith('event.') %}
+          {% set a = trigger.to_state.attributes %}
+          {{ {'type': a.visit_type, 'started': a.started}
+             if a.get('cat') in ['Uni', none] and a.get('started') and a.get('visit_type') else {} }}
+        {% else %}{{ {} }}{% endif %}
+      new: >-
+        {% set ns = namespace(l=dict(log)) %}
+        {% for key, types, counter in [('pee', ['urination', 'combo'], 'sensor.home_uni_urinations_today'),
+                                       ('poop', ['defecation', 'combo'], 'sensor.home_uni_defecations_today')] %}
+          {% set last = ns.l.get(key) %}
+          {% set n = states(counter) | int(-1) %}
+          {% set seen = ns.l.get(key ~ '_count', 0) if ns.l.get('day') == today else 0 %}
+          {# The counter went up with no event for it: take the last visit if it has this type, else now #}
+          {% if n > seen and visit.get('type') not in types %}
+            {% set t = states('sensor.home_uni_last_visit') if states('sensor.home_uni_last_visit_type') in types else now().isoformat() %}
+            {% set last = t if last is none or as_timestamp(t, 0) > as_timestamp(last, 0) else last %}
+          {% endif %}
+          {% if visit.get('type') in types and (last is none or as_timestamp(visit.started) > as_timestamp(last, 0)) %}
+            {% set last = visit.started %}
+          {% endif %}
+          {# No data at all (first start): count from now, so that there is no false alert #}
+          {% set ns.l = dict(ns.l, **{key: last or now().isoformat(), key ~ '_count': n if n >= 0 else seen}) %}
+        {% endfor %}
+        {% set empty = ns.l.get('empty', []) %}
+        {% if visit.get('type') == 'none' and visit.started not in empty %}{% set empty = empty + [visit.started] %}{% endif %}
+        {% set keep = namespace(e=[]) %}
+        {% for t in empty if as_timestamp(t, 0) > now().timestamp() - 172800 %}{% set keep.e = keep.e + [t] %}{% endfor %}
+        {% set w = trigger.event.data.weight | float(0) if trigger.platform == 'event' and trigger.event.event_type == 'uni_normal_weight_set' else 0 %}
+        {{ dict(ns.l, day=today, empty=keep.e, normal_weight=w if w > 0 else ns.l.get('normal_weight', 10)) }}
+    sensor:
+      - name: Uni litter log
+        unique_id: uni_litter_log
+        default_entity_id: sensor.uni_litter_log
+        icon: mdi:notebook-outline
+        # Visits today with no pee and no poop
+        state: >-
+          {% set midnight = today_at('00:00').timestamp() %}
+          {% set ns = namespace(n=0) %}
+          {% for t in new.empty if as_timestamp(t) >= midnight %}{% set ns.n = ns.n + 1 %}{% endfor %}
+          {{ ns.n }}
+        attributes:
+          log: "{{ new }}"
+
+  # Averages from the long-term statistics (the recorder keeps 14 days of history)
+  - triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+      - trigger: time_pattern
+        minutes: 12
+    actions:
+      - action: recorder.get_statistics
+        data:
+          start_time: "{{ today_at('00:00') - timedelta(days=37) }}"
+          end_time: "{{ now() }}"
+          statistic_ids: [sensor.uni_weight, sensor.home_uni_urinations_today]
+          period: day
+          types: [mean, change]
+        response_variable: stats
+    sensor:
+      - name: Uni weight average
+        unique_id: uni_weight_average
+        default_entity_id: sensor.uni_weight_average
+        icon: mdi:scale
+        device_class: weight
+        unit_of_measurement: lb
+        # Less than 3 days of data: no average, so one bad measurement gives no alert
+        availability: >-
+          {{ (stats.statistics.get('sensor.uni_weight', []) | rejectattr('mean', 'none') | list)[-7:] | count >= 3 }}
+        state: >-
+          {{ ((stats.statistics.get('sensor.uni_weight', []) | rejectattr('mean', 'none') | map(attribute='mean') | list)[-7:] | average) | round(2) }}
+      - name: Uni pee trend
+        unique_id: uni_pee_trend
+        default_entity_id: sensor.uni_pee_trend
+        icon: mdi:water-percent
+        unit_of_measurement: "%"
+        # The last 7 full days compared with the 30 days before them; it needs 21 of those 30 days
+        availability: >-
+          {% set d = stats.statistics.get('sensor.home_uni_urinations_today', []) | rejectattr('change', 'none') | list %}
+          {% set ns = namespace(a=0, b=0) %}{% set mid = today_at('00:00') - timedelta(days=7) %}
+          {% for x in d if as_datetime(x.start) < today_at('00:00') %}
+            {% if as_datetime(x.start) >= mid %}{% set ns.a = ns.a + 1 %}{% elif x.change > 0 %}{% set ns.b = ns.b + 1 %}{% endif %}
+          {% endfor %}
+          {{ ns.a >= 5 and ns.b >= 21 }}
+        state: >-
+          {% set d = stats.statistics.get('sensor.home_uni_urinations_today', []) | rejectattr('change', 'none') | list %}
+          {% set ns = namespace(a=[], b=[]) %}{% set mid = today_at('00:00') - timedelta(days=7) %}
+          {% for x in d if as_datetime(x.start) < today_at('00:00') %}
+            {% if as_datetime(x.start) >= mid %}{% set ns.a = ns.a + [x.change] %}{% else %}{% set ns.b = ns.b + [x.change] %}{% endif %}
+          {% endfor %}
+          {% set b = ns.b | average(0) %}
+          {{ ((ns.a | average(0)) / b * 100 - 100) | round(0) if b > 0 else 0 }}
+
+  - sensor:
+      - name: Uni weight
+        unique_id: uni_weight_lb
+        default_entity_id: sensor.uni_weight
+        icon: mdi:scale
+        device_class: weight
+        state_class: measurement
+        unit_of_measurement: lb
+        availability: "{{ has_value('sensor.home_uni_weight') }}"
+        state: >-
+          {% set f = 1 if state_attr('sensor.home_uni_weight', 'unit_of_measurement') == 'lb' else 2.2046226 %}
+          {{ (states('sensor.home_uni_weight') | float * f) | round(2) }}
+
+  - number:
+      - name: Uni normal weight
+        unique_id: uni_normal_weight
+        default_entity_id: number.uni_normal_weight
+        icon: mdi:scale-balance
+        unit_of_measurement: lb
+        # More than 256 steps: HA shows a text input, not a slider
+        min: 1
+        max: 30
+        step: 0.1
+        state: "{{ (state_attr('sensor.uni_litter_log', 'log') or {}).get('normal_weight', 10) }}"
+        set_value:
+          - event: uni_normal_weight_set
+            event_data:
+              weight: "{{ value }}"
+
+  - binary_sensor:
+      - name: Uni litter monitor offline
+        unique_id: uni_litter_monitor_offline
+        default_entity_id: binary_sensor.uni_litter_monitor_offline
+        device_class: problem
+        # Unavailable for 30 min = network fault, Petivity cloud down or login lost
+        state: >-
+          {% set u = states.sensor.living_room_living_room_last_upload %}
+          {{ u is none
+             or (u.state in ['unavailable', 'unknown'] and (now() - u.last_changed).total_seconds() > 1800)
+             or (u.state not in ['unavailable', 'unknown'] and now().timestamp() - as_timestamp(u.state, 0) > 43200)
+             or is_state('binary_sensor.living_room_living_room_upload_warning', 'on')
+             or is_state('binary_sensor.living_room_living_room_battery_warning', 'on') }}
+        attributes:
+          severity: warning
+          limit: No data for 30 min, or no upload for 12 h
+          sentence: >-
+            {{ "[Uni's litter monitor has a low battery](/uni-dashboard/uni)."
+               if is_state('binary_sensor.living_room_living_room_battery_warning', 'on')
+               else "[Uni's litter monitor is offline](/uni-dashboard/uni)." }}
+          value: >-
+            {% set u = as_datetime(states('sensor.living_room_living_room_last_upload'), none) %}
+            {{ 'Last upload ' ~ time_since(u) ~ ' ago' if u else 'No data' }}
+
+      - name: Uni no pee
+        unique_id: uni_no_pee
+        default_entity_id: binary_sensor.uni_no_pee
+        device_class: problem
+        state: >-
+          {% set t = (state_attr('sensor.uni_litter_log', 'log') or {}).get('pee') %}
+          {{ t is not none and now().timestamp() - as_timestamp(t, now().timestamp()) >= 86400
+             and is_state('binary_sensor.uni_litter_monitor_offline', 'off') and has_value('sensor.home_uni_last_visit') }}
+        attributes:
+          severity: critical
+          limit: 24 h
+          sentence: >-
+            {% set t = (state_attr('sensor.uni_litter_log', 'log') or {}).get('pee') %}
+            [Uni has not peed for {{ ((now().timestamp() - as_timestamp(t, now().timestamp())) // 3600) | int }} hours](/uni-dashboard/uni).
+          value: >-
+            {% set t = (state_attr('sensor.uni_litter_log', 'log') or {}).get('pee') %}
+            {{ time_since(as_datetime(t)) ~ ' ago' if t else 'No data' }}
+
+      - name: Uni enters and does not pee
+        unique_id: uni_enters_no_pee
+        default_entity_id: binary_sensor.uni_enters_no_pee
+        device_class: problem
+        state: >-
+          {% set log = state_attr('sensor.uni_litter_log', 'log') or {} %}
+          {% set from = [as_timestamp(log.get('pee'), 0), now().timestamp() - 43200] | max %}
+          {% set ns = namespace(n=0) %}
+          {% for t in log.get('empty', []) if as_timestamp(t, 0) > from %}{% set ns.n = ns.n + 1 %}{% endfor %}
+          {{ ns.n >= 2 }}
+        attributes:
+          severity: critical
+          limit: 2 empty visits in 12 h, no pee between
+          sentence: >-
+            {% set log = state_attr('sensor.uni_litter_log', 'log') or {} %}
+            {% set from = [as_timestamp(log.get('pee'), 0), now().timestamp() - 43200] | max %}
+            {% set ns = namespace(n=0) %}
+            {% for t in log.get('empty', []) if as_timestamp(t, 0) > from %}{% set ns.n = ns.n + 1 %}{% endfor %}
+            [Uni has entered the litter and not used it {{ ns.n }} times](/uni-dashboard/uni), and has not peed since.
+          value: >-
+            {% set log = state_attr('sensor.uni_litter_log', 'log') or {} %}
+            {% set from = [as_timestamp(log.get('pee'), 0), now().timestamp() - 43200] | max %}
+            {% set ns = namespace(n=0) %}
+            {% for t in log.get('empty', []) if as_timestamp(t, 0) > from %}{% set ns.n = ns.n + 1 %}{% endfor %}
+            {{ ns.n }}
+
+      - name: Uni weight drop large
+        unique_id: uni_weight_drop_large
+        default_entity_id: binary_sensor.uni_weight_drop_large
+        device_class: problem
+        state: >-
+          {{ has_value('sensor.uni_weight_average')
+             and states('sensor.uni_weight_average') | float <= states('number.uni_normal_weight') | float(10) * 0.9 }}
+        attributes:
+          severity: critical
+          limit: "{{ (states('number.uni_normal_weight') | float(10) * 0.9) | round(1) }} lb (10 % below normal)"
+          sentence: "[Uni lost a lot of weight](/uni-dashboard/uni): {{ states('sensor.uni_weight_average') | float(0) | round(1) }} lb."
+          value: "{{ states('sensor.uni_weight_average') | float | round(1) ~ ' lb' if has_value('sensor.uni_weight_average') else 'No data yet' }}"
+
+      - name: Uni weight drop
+        unique_id: uni_weight_drop
+        default_entity_id: binary_sensor.uni_weight_drop
+        device_class: problem
+        # Off while the large drop is on: one alert for one problem
+        state: >-
+          {% set n = states('number.uni_normal_weight') | float(10) %}
+          {{ has_value('sensor.uni_weight_average')
+             and n * 0.9 < states('sensor.uni_weight_average') | float <= n * 0.95 }}
+        attributes:
+          severity: warning
+          limit: "{{ (states('number.uni_normal_weight') | float(10) * 0.95) | round(1) }} lb (5 % below normal)"
+          sentence: "[Uni lost weight](/uni-dashboard/uni): {{ states('sensor.uni_weight_average') | float(0) | round(1) }} lb."
+          value: "{{ states('sensor.uni_weight_average') | float | round(1) ~ ' lb' if has_value('sensor.uni_weight_average') else 'No data yet' }}"
+
+      - name: Uni no poop
+        unique_id: uni_no_poop
+        default_entity_id: binary_sensor.uni_no_poop
+        device_class: problem
+        state: >-
+          {% set t = (state_attr('sensor.uni_litter_log', 'log') or {}).get('poop') %}
+          {{ t is not none and now().timestamp() - as_timestamp(t, now().timestamp()) >= 172800
+             and is_state('binary_sensor.uni_litter_monitor_offline', 'off') and has_value('sensor.home_uni_last_visit') }}
+        attributes:
+          severity: warning
+          limit: 48 h
+          sentence: >-
+            {% set t = (state_attr('sensor.uni_litter_log', 'log') or {}).get('poop') %}
+            [Uni has not pooped for {{ ((now().timestamp() - as_timestamp(t, now().timestamp())) // 3600) | int }} hours](/uni-dashboard/uni).
+          value: >-
+            {% set t = (state_attr('sensor.uni_litter_log', 'log') or {}).get('poop') %}
+            {{ time_since(as_datetime(t)) ~ ' ago' if t else 'No data' }}
+
+      - name: Uni pees more
+        unique_id: uni_pees_more
+        default_entity_id: binary_sensor.uni_pees_more
+        device_class: problem
+        state: "{{ states('sensor.uni_pee_trend') | float(0) >= 50 }}"
+        attributes:
+          severity: warning
+          limit: 7-day average 50 % above normal
+          sentence: "[Uni pees much more than normal](/uni-dashboard/uni) this week."
+          value: "{{ '%+d %%' | format(states('sensor.uni_pee_trend') | int) if has_value('sensor.uni_pee_trend') else 'No data yet' }}"
+
+      - name: Uni poops more
+        unique_id: uni_poops_more
+        default_entity_id: binary_sensor.uni_poops_more
+        device_class: problem
+        state: "{{ states('sensor.home_uni_defecations_today') | int(0) >= 5 }}"
+        attributes:
+          severity: warning
+          limit: 5 in one day
+          sentence: "[Uni pooped {{ states('sensor.home_uni_defecations_today') }} times today](/uni-dashboard/uni)."
+          value: "{{ states('sensor.home_uni_defecations_today') ~ ' today' if has_value('sensor.home_uni_defecations_today') else 'No data' }}"

@@ -33,3 +33,5 @@ if grep -rnE '(action|service): *mqtt\.publish' "$REPO/scripts" "$REPO/packages"
   echo "FAIL: mqtt.publish in a script or package (non-admin users get Unauthorized). Use event sl_mqtt_publish (WO-0542)." >&2
   exit 1
 fi
+# WO-0673: the health checks of Uni and the story on Dean, on a real Home Assistant (about 1 min)
+python3 "$REPO/ci/tests/uni_story.py" "$(mktemp -d)"

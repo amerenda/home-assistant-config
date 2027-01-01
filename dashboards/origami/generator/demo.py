@@ -1,7 +1,7 @@
 """WO-0605, WO-0607: the Dean Demo dashboard (origami/dean_demo.yaml).
 
-Home: "Good <light window>", who is home, the next calendar event, the outside temperature and the light
-window (a tap opens the Calendar subview in the day view); the Brooklyn weather card; the last pet
+Home: "Good <light window>" (a tap opens the Calendar subview in the day view); the story: who is home and
+what to do next (packages/dean_story.yaml); the outside temperature and the light window; the Brooklyn weather card; the last pet
 while nobody is home, or what plays while somebody is home; the All rooms key; the room tiles (D1)
 with the room pop-ups (E2); 4 scene boxes (F6).
 Weather: Brooklyn and each other Pirate Weather location, each with a pop-up (now, alerts, hours,
@@ -559,23 +559,15 @@ NEXT_WINDOW_JS = (
 CAP_JS = "(s => s ? s.charAt(0).toUpperCase() + s.slice(1) : '')"
 GREET_JS = f"'Good ' + ({WINDOW_JS} || 'day')"
 WINDOW_STATE_JS = f"{CAP_JS}({WINDOW_JS}) + ((t => t ? ' · until ' + t : '')({NEXT_WINDOW_JS}))"
-# Who is home: the first name of each person at home (PEOPLE in common.py)
-# WO-0641: the trusted guests that are home (packages/trusted_guests.yaml) add "A guest is home"
-PRESENCE_JS = ("(p => { const n = p.filter((e) => states(e) === 'home').map((e) => (hass.states[e]?.attributes?.friendly_name || e).split(' ')[0]);"
-               " const g = (hass.states['sensor.trusted_guests']?.attributes?.guests || []).filter((x) => states(x.entity_id) === 'home').length;"
-               " const guests = g === 0 ? '' : g === 1 ? 'A guest is home' : g + ' guests are home';"
-               " const members = n.length === 0 ? '' : n.length === 1 ? n[0] + ' is home'"
-               " : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] + ' are home';"
-               " return [members, guests].filter(Boolean).join(' · ') || 'No one is home'; })(" + json.dumps(PEOPLE) + ")")
-EVENT_NAME_JS = f"(hass.states['{CALENDAR}']?.attributes?.message || 'No event').trim()"
-EVENT_WHEN_JS = (
-    "((a, on) => { if (!a.start_time) return ''; if (on) return 'Now';"
-    f" const s = new Date(a.start_time.replace(' ', 'T')); const now = {HA_NOW_JS};"
-    " const day = (t) => new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();"
-    " const diff = Math.round((day(s) - day(now)) / 86400000);"
-    " const d = diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : s.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });"
-    " return a.all_day ? d : d + ' ' + s.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }); })"
-    f"(hass.states['{CALENDAR}']?.attributes || {{}}, states('{CALENDAR}') === 'on')")
+
+
+def story_card(content, size):
+    """Large text on the page background: grey, with the bold words and the links in the primary color."""
+    return {'type': 'markdown', 'text_only': True, 'content': content, 'grid_options': {'columns': 'full'}, 'card_mod': {'style': {
+        'ha-markdown$': (f"p {{ margin: 0; font-size: {size}; line-height: 1.5; font-weight: 500; color: var(--secondary-text-color); text-wrap: pretty; }}"
+                         " a { color: var(--primary-text-color) !important; font-weight: 700; text-decoration: none; }"
+                         " strong { color: var(--primary-text-color); font-weight: 700; }"),
+        '.': 'ha-card ha-markdown { padding-left: 2px !important; padding-right: 0 !important; }'}}}
 
 
 def greeting(home):
@@ -584,18 +576,14 @@ def greeting(home):
               origami_header={'value_position': 'above', 'value_size': '44px', 'weight': 'bold'},
               sub_button={'main': [{'show_icon': False, 'tap_action': nav(CAL_PATH), 'origami_header': {'name': js(GREET_JS)}}]},
               grid_options={'columns': 'full'})
-    who = bub('separator', name='', modules=['origami_base', 'origami_header'],
-              origami_header={'value_position': 'above', 'value_size': 'var(--ha-font-size-l)', 'weight': 'medium'},
-              sub_button={'main': [{'show_icon': False, 'tap_action': NONE, 'origami_header': {'name': js(PRESENCE_JS)}}]},
-              grid_options={'columns': 'full'})
+    # WO-0673: who is home and what to do next (packages/dean_story.yaml)
+    story = story_card("{{ state_attr('sensor.dean_story', 'story') or '' }}", '21px')
     facts = tiles([
-        {'entity': CALENDAR, 'icon': 'mdi:calendar-outline', 'tap_action': nav(CAL_PATH),
-         'origami_tiles': {'name': js(EVENT_NAME_JS), 'state': js(EVENT_WHEN_JS)}},
         {'entity': W, 'name': 'Outside', 'icon': 'mdi:thermometer', 'tap_action': nav(f"#weather_{home['slug']}"),
          'origami_tiles': {'state': js(f"(a => a.temperature !== undefined ? num(a.temperature, 0) + '°' : '–')(hass.states['{W}']?.attributes || {{}})")}},
         {'entity': 'sensor.sl_current_window', 'name': 'Light window', 'icon': 'mdi:clock-time-four-outline', 'tap_action': NONE,
          'origami_tiles': {'state': js(WINDOW_STATE_JS)}}])
-    return [big, who, facts]
+    return [big, story, facts]
 
 
 def calendar_view():
