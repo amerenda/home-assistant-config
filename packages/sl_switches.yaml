@@ -5,7 +5,10 @@
 # - sensor.sl_switch_config: the store. Attribute "switches" maps the IEEE
 #   address of each switch to its settings. HA restores it at each restart.
 #   Only the event sl_switch_set changes it: {ieee, key, value} sets one key,
-#   {ieee, values} sets each key of values. The attribute "migrated" records
+#   {ieee, values} sets each key of values. Inovelli keys with no entity:
+#   led_off_segments (list of 7: brightness 0-100, null, or {color, hue,
+#   brightness}) and led_off_windows ({<window>: {color, hue, brightness,
+#   segments}}); led_off_color also takes "Scene". The attribute "migrated" records
 #   the one-time copy of WO-0474 (done; the copy automation is removed).
 # - sensor.sl_switch_all: each known switch (found or stored) with its name,
 #   type, room and full config (the defaults of its type, then the stored
@@ -45,7 +48,7 @@ template:
                            'b1_short', 'b1_long', 'b2_short', 'b2_long', 'b3_short', 'b3_long', 'b4_short', 'b4_long', 'disabled',
                            'button_delay', 'smart_bulb_mode', 'bound', 'max_level',
                            'led_on_level', 'led_on_color', 'led_on_brightness', 'led_off_color', 'led_off_brightness', 'hold_dim_rate',
-                           'led_on_scene_brightness',
+                           'led_on_scene_brightness', 'led_off_segments', 'led_off_windows',
                            'up_single', 'up_double', 'up_triple', 'up_held',
                            'down_single', 'down_double', 'down_triple', 'down_held',
                            'config_single', 'config_double', 'config_triple', 'config_held'] %}
