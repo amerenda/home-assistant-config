@@ -1,0 +1,157 @@
+# WO-0673: the story at the top of Dean (dashboards/origami/generator/demo.py, greeting): who is home and
+# what to do next. sensor.dean_story: state = number of sentences, attribute items = [{key, md}] in order
+# of urgency. md is markdown: bold words are links to the related page.
+# Each sentence shows only when it is true; at most 4 after "who is home". The health checks of Uni come
+# from packages/uni_health.yaml. Umbrella in the next 30 minutes: Pirate Weather "Minutely Summary"
+# (sensor.home_pirate_weather_minutely_summary); without it only the present weather counts.
+template:
+  # The rest of today from the calendar. Apart from the story: a trigger with actions drops each
+  # trigger that comes while it runs, and the story must not miss a change.
+  - triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+      - trigger: time_pattern
+        minutes: "/5"
+      - trigger: state
+        entity_id: calendar.amerenda89_gmail_com
+    actions:
+      - action: calendar.get_events
+        target:
+          entity_id: calendar.amerenda89_gmail_com
+        data:
+          start_date_time: "{{ now() }}"
+          end_date_time: "{{ today_at('00:00') + timedelta(days=1) }}"
+        response_variable: cal
+        # A calendar fault must not stop the other sentences
+        continue_on_error: true
+    sensor:
+      - name: Dean events today
+        unique_id: dean_events_today
+        default_entity_id: sensor.dean_events_today
+        icon: mdi:calendar-today
+        state: "{{ ((cal | default({})).get('calendar.amerenda89_gmail_com') or {}).get('events', []) | count }}"
+        attributes:
+          events: "{{ ((cal | default({})).get('calendar.amerenda89_gmail_com') or {}).get('events', []) }}"
+
+  - triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+      - trigger: time_pattern
+        minutes: "/2"
+      - trigger: state
+        entity_id:
+          - sensor.dean_events_today
+          - person.alex_merenda
+          - person.eirill
+          - binary_sensor.trusted_guest_home
+          - sensor.uni_litter_log
+          - sensor.living_room_living_room_last_scooped
+          - sensor.home_uni_last_visit
+          - binary_sensor.uni_no_pee
+          - binary_sensor.uni_enters_no_pee
+          - binary_sensor.uni_weight_drop_large
+          - binary_sensor.uni_weight_drop
+          - binary_sensor.uni_no_poop
+          - binary_sensor.uni_pees_more
+          - binary_sensor.uni_poops_more
+          - binary_sensor.uni_litter_monitor_offline
+          - sensor.home_pirate_weather_alerts
+          - weather.home_pirate_weather
+          - todo.kitchen_mealie_grocery
+    variables:
+      who: >-
+        {% set ns = namespace(n=[]) %}
+        {% for p in ['person.alex_merenda', 'person.eirill'] if is_state(p, 'home') %}
+          {% set ns.n = ns.n + ['**' ~ (state_attr(p, 'friendly_name') or p).split(' ')[0] ~ '**'] %}
+        {% endfor %}
+        {% set g = namespace(n=0) %}
+        {% for x in state_attr('sensor.trusted_guests', 'guests') or [] if is_state(x.entity_id, 'home') %}{% set g.n = g.n + 1 %}{% endfor %}
+        {% set members = ns.n | join(' and ') ~ (' are home.' if ns.n | count > 1 else ' is home.') if ns.n else '' %}
+        {% set guests = '' if g.n == 0 else 'A guest is home.' if g.n == 1 else g.n ~ ' guests are home.' %}
+        {{ [members, guests] | select | join(' ') or 'No one is home.' }}
+      items: >-
+        {% set ns = namespace(l=[]) %}
+        {% for sev in ['critical', 'warning'] %}
+          {% for k in ['no_pee', 'enters_no_pee', 'weight_drop_large', 'weight_drop', 'no_poop', 'pees_more', 'poops_more', 'litter_monitor_offline'] %}
+            {% set e = 'binary_sensor.uni_' ~ k %}
+            {% if is_state(e, 'on') and is_state_attr(e, 'severity', sev) %}
+              {% set ns.l = ns.l + [{'key': k, 'md': state_attr(e, 'sentence') | trim}] %}
+            {% endif %}
+          {% endfor %}
+        {% endfor %}
+
+        {% set empty = states('sensor.uni_litter_log') | int(0) %}
+        {% if empty >= 2 and not is_state('binary_sensor.uni_enters_no_pee', 'on') %}
+          {% set ns.l = ns.l + [{'key': 'empty_visits', 'md': '[Uni has entered the litter and not used it ' ~ empty ~ ' times today](/uni-dashboard/uni).'}] %}
+        {% endif %}
+
+        {% set a = 'sensor.home_pirate_weather_alerts' %}
+        {% set n = states(a) | int(0) %}
+        {% if n > 0 %}
+          {% set k = '' if n == 1 else '_0' %}
+          {% set end = as_timestamp(state_attr(a, 'expires' ~ k), 0) %}
+          {% set until = '' if end == 0 else ' until ' ~ end | timestamp_custom('%H:%M' if end < (today_at('00:00') + timedelta(days=1)).timestamp() else '%a %H:%M') %}
+          {% set ns.l = ns.l + [{'key': 'weather_alert', 'md': '[' ~ (state_attr(a, 'title' ~ k) or 'Weather alert') ~ '](/dean-demo/weather)' ~ until ~ ('.' if n == 1 else ', and ' ~ (n - 1) ~ ' more.')}] %}
+        {% endif %}
+
+        {% set scoop = as_timestamp(states('sensor.living_room_living_room_last_scooped'), 0) %}
+        {% set used = as_timestamp(states('sensor.home_uni_last_visit'), 0) %}
+        {% if scoop > 0 and used > scoop and now().timestamp() - scoop >= 43200 %}
+          {% set h = ((now().timestamp() - used) / 3600) | round(0) | int %}
+          {% set ago = 'less than an hour' if h < 1 else '1 hour' if h == 1 else h ~ ' hours' %}
+          {% set ns.l = ns.l + [{'key': 'litter', 'md': "[Uni's litter needs to be scooped](/uni-dashboard/uni), last used " ~ ago ~ ' ago.'}] %}
+        {% endif %}
+
+        {% if is_state('person.alex_merenda', 'home') %}
+          {% set m = states.sensor.home_pirate_weather_minutely_summary %}
+          {% set text = m.state | lower if m is not none and m.state not in ['unknown', 'unavailable'] else '' %}
+          {% set wet = text is search('rain|drizzle|sleet|shower') %}
+          {% set start = text | regex_findall('(?:rain|drizzle|sleet|showers?)[a-z ]* starting in (\d+)') %}
+          {% set left = [(start[0] | int) - ((now() - m.last_reported).total_seconds() // 60) | int, 1] | max if start else none %}
+          {% set raining = states('weather.home_pirate_weather') in ['rainy', 'pouring', 'lightning-rainy', 'snowy-rainy', 'hail']
+                           or (wet and not start and text is search('stopping in|for the hour')) %}
+          {% if raining %}
+            {% set ns.l = ns.l + [{'key': 'umbrella', 'md': '[Bring an umbrella](/dean-demo/weather): it rains now.'}] %}
+          {% elif left is not none and left <= 30 %}
+            {% set ns.l = ns.l + [{'key': 'umbrella', 'md': '[Bring an umbrella](/dean-demo/weather): rain starts in ' ~ left ~ (' minute.' if left == 1 else ' minutes.')}] %}
+          {% endif %}
+        {% endif %}
+
+        {% set events = state_attr('sensor.dean_events_today', 'events') or [] %}
+        {% set timed = events | selectattr('start', 'search', 'T') | sort(attribute='start') | list %}
+        {% set day = events | rejectattr('start', 'search', 'T') | list %}
+        {% if timed %}
+          {% set s = as_local(as_datetime(timed[0].start)) %}
+          {% set name = timed[0].summary | trim | replace('[', '(') | replace(']', ')') %}
+          {% set ns.l = ns.l + [{'key': 'event', 'md': ('[' ~ name ~ '](/dean-demo/calendar) is now.') if s <= now()
+                                 else 'Your first event is [' ~ name ~ ' at ' ~ s.strftime('%H:%M') ~ '](/dean-demo/calendar).'}] %}
+        {% elif day %}
+          {% set ns.l = ns.l + [{'key': 'event', 'md': 'Today is [' ~ (day[0].summary | trim | replace('[', '(') | replace(']', ')')) ~ '](/dean-demo/calendar).'}] %}
+        {% endif %}
+
+        {% if states('sensor.home_pirate_weather_air_quality_index') | float(0) > 100 %}
+          {% set ns.l = ns.l + [{'key': 'air', 'md': '[The air is bad today](/dean-demo/weather).'}] %}
+        {% endif %}
+
+        {% set g = states('todo.kitchen_mealie_grocery') | int(0) %}
+        {% if g >= 4 %}
+          {% set ns.l = ns.l + [{'key': 'grocery', 'md': '[Go to the grocery store](/todo?entity_id=todo.kitchen_mealie_grocery): ' ~ g ~ ' items on the list.'}] %}
+        {% endif %}
+        {{ ns.l }}
+    sensor:
+      - name: Dean story
+        unique_id: dean_story
+        default_entity_id: sensor.dean_story
+        icon: mdi:text-long
+        state: "{{ items | count }}"
+        attributes:
+          who: "{{ who }}"
+          items: "{{ items[:4] }}"
+          # "Nothing needs you": only an event of today is not a task
+          story: >-
+            {% set todo = items[:4] | rejectattr('key', 'eq', 'event') | list %}
+            {{ ([who] + (items[:4] | map(attribute='md') | list) + ([] if todo else ['Nothing needs you right now.'])) | join(' ') }}
