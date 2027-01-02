@@ -1,0 +1,27 @@
+# WO-0673: one-time correction of the old statistics of Uni (scripts_shell/uni_fix_history.py): the weight
+# during the litter changes in October and November 2026, and the start of the counters. It runs 1 min after an
+# HA start or a git-sync reload until it succeeds once (/config/.uni_history_fixed). Result: HA log, logger
+# uni_fix_history. After the success this file and the script can go.
+shell_command:
+  uni_fix_history: 'python3 /config/git/current/scripts_shell/uni_fix_history.py'
+
+automation uni_fix_history:
+  - alias: "Uni: correct the old statistics (one time)"
+    id: uni_fix_history
+    mode: single
+    triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: automation_reloaded
+    actions:
+      - delay: "00:01:00"
+      - action: shell_command.uni_fix_history
+        response_variable: out
+      - condition: template
+        value_template: "{{ not (out.stdout | default('')).startswith('Already done') }}"
+      - action: system_log.write
+        data:
+          level: warning
+          logger: uni_fix_history
+          message: "{{ out.stdout | default('no output') }}"
