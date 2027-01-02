@@ -128,7 +128,6 @@ logger:
   default: warning
   logs:
     pychromecast.socket_client: critical
-    custom_components.gtfs_realtime.coordinator: critical
 
 rest_command:
   jellyfin_search:
