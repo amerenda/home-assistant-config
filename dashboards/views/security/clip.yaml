@@ -1,0 +1,10 @@
+# The player of the camera clips (WO-0618): ?source=<human|pet|favorites>&name=<name>. Without a name: the newest.
+# A subview with no back_path: the back key goes to the dashboard that opened it (Dean, Uni or Security).
+title: Clip
+path: clip
+subview: true
+type: panel
+theme: dean
+cards:
+  - type: custom:dean-clips
+    mode: player

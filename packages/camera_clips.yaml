@@ -1,0 +1,137 @@
+# WO-0618: a clip for each detection of the Reolink cameras, stored on HA (fast, also while the cameras are in
+# privacy mode): about 15 s before and 15 s after the detection, in full resolution (camera.<room>_clear).
+# - automations/alex_reolink_detection_snapshot.yaml takes the photo and calls script.camera_clip_<room>.
+# - Files: /camera_clips/<human|pet>/<room>_<YYYYmmdd_HHMMSS>.jpg and .mp4 (own volume, no backup). The newest
+#   20 human and 260 pet sets stay (scripts_shell/camera_clips.py). Favorites: /config/favorites, never cleaned,
+#   in the daily backup. All are media folders (configuration.yaml media_dirs): a login is necessary.
+# - "Before" needs a stream that runs already. HA keeps a stream open when preload_stream is on, but it starts
+#   it only at HA start. So automation camera_clips_stream starts the stream when a camera comes out of privacy
+#   mode, and turns preload_stream off when the camera goes into privacy mode. It never changes privacy mode.
+# - Dashboards: www/dean-clips.js (custom:dean-clips).
+shell_command:
+  camera_clips_setup: 'python3 /config/git/current/scripts_shell/camera_clips.py setup'
+  camera_clips_stream: 'python3 /config/git/current/scripts_shell/camera_clips.py stream {{ camera }} {{ state }}'
+  camera_clips_clean: 'python3 /config/git/current/scripts_shell/camera_clips.py clean'
+  camera_clips_save: 'python3 /config/git/current/scripts_shell/camera_clips.py save {{ source }} {{ name }}'
+  camera_clips_unsave: 'python3 /config/git/current/scripts_shell/camera_clips.py unsave {{ name }}'
+
+template:
+  # The time of the last pet clip of each room (at most one clip for each room every 30 minutes)
+  - triggers:
+      - trigger: event
+        event_type: camera_pet_clip
+    sensor:
+      - name: Camera pet clips
+        unique_id: camera_pet_clips
+        default_entity_id: sensor.camera_pet_clips
+        icon: mdi:paw
+        state: "{{ now().isoformat() }}"
+        attributes:
+          rooms: "{{ dict(this.attributes.get('rooms') or {}, **{trigger.event.data.room: now().isoformat()}) }}"
+
+automation camera_clips:
+  - alias: "Cameras: keep the clip stream open while a camera is on"
+    id: camera_clips_stream
+    mode: queued
+    max: 20
+    triggers:
+      - trigger: state
+        entity_id: &clip_cameras [camera.living_room_clear, camera.bedroom_clear, camera.kitchen_clear]
+        not_to: [unavailable, unknown]
+        for: "00:00:02"
+        id: "on"
+      - trigger: state
+        entity_id: *clip_cameras
+        to: unavailable
+        id: "off"
+    conditions:
+      # "on" is only the change from no state (new or unavailable camera), not idle <-> streaming
+      - condition: template
+        value_template: >-
+          {{ trigger.id == 'off' or trigger.from_state is none or trigger.from_state.state in ['unavailable', 'unknown'] }}
+    actions:
+      - action: shell_command.camera_clips_stream
+        data:
+          camera: "{{ trigger.entity_id }}"
+          state: "{{ trigger.id }}"
+
+  # The Reolink integration turns the full resolution camera off by default. Also: start each stream.
+  - alias: "Cameras: set up the clip cameras"
+    id: camera_clips_setup
+    mode: single
+    triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: automation_reloaded
+    actions:
+      - delay: "00:01:00"
+      - action: shell_command.camera_clips_setup
+
+script:
+  # One script for each room: a second detection in the same room waits for the first clip (HA records one
+  # clip for each camera at a time). The wait goes into the lookback, so that the detection stays in the clip.
+  camera_clip_living_room:
+    alias: "Camera clip: Living Room"
+    mode: queued
+    max: 5
+    fields: &clip_fields
+      kind: {description: human or pet, required: true, example: pet}
+      name: {description: File name without the extension, required: true, example: kitchen_20270101_191144}
+      at: {description: Time of the detection (timestamp), required: true, example: 1798848704}
+    variables: &clip_variables
+      camera: "{{ this.entity_id | replace('script.camera_clip_', 'camera.') }}_clear"
+    sequence: &clip_sequence
+      - variables:
+          waited: "{{ [now().timestamp() - (at | float), 0] | max }}"
+      - action: camera.record
+        continue_on_error: true
+        target:
+          entity_id: "{{ camera }}"
+        data:
+          filename: "/camera_clips/{{ kind }}/{{ name }}.mp4"
+          lookback: "{{ [15 + waited, 30] | min | round(0, 'ceil') | int }}"
+          duration: "{{ [15 - waited, 3] | max | round(0, 'ceil') | int }}"
+      - action: shell_command.camera_clips_clean
+  camera_clip_bedroom:
+    alias: "Camera clip: Bedroom"
+    mode: queued
+    max: 5
+    fields: *clip_fields
+    variables: *clip_variables
+    sequence: *clip_sequence
+  camera_clip_kitchen:
+    alias: "Camera clip: Kitchen"
+    mode: queued
+    max: 5
+    fields: *clip_fields
+    variables: *clip_variables
+    sequence: *clip_sequence
+
+  camera_clip_save:
+    alias: "Camera clip: save in Favorites"
+    icon: mdi:star
+    mode: queued
+    fields:
+      source: {description: "human, pet, or an old photo folder (pets, intruders)", required: true, example: pet}
+      name: {description: File name without the extension, required: true, example: kitchen_20270101_191144}
+    sequence:
+      - action: shell_command.camera_clips_save
+        data: {source: "{{ source }}", name: "{{ name }}"}
+        response_variable: out
+      - variables: {result: {text: "{{ out.stdout }}"}}
+      - stop: done
+        response_variable: result
+  camera_clip_unsave:
+    alias: "Camera clip: remove from Favorites"
+    icon: mdi:star-off
+    mode: queued
+    fields:
+      name: {description: File name without the extension, required: true, example: kitchen_20270101_191144}
+    sequence:
+      - action: shell_command.camera_clips_unsave
+        data: {name: "{{ name }}"}
+        response_variable: out
+      - variables: {result: {text: "{{ out.stdout }}"}}
+      - stop: done
+        response_variable: result

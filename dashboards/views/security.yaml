@@ -2,5 +2,8 @@
 title: Security
 views:
   - !include security/cameras.yaml
+  - !include security/clips.yaml
+  - !include security/clip.yaml
+  - !include security/live.yaml
   - !include security/guests.yaml
   - !include security/wifi_devices.yaml

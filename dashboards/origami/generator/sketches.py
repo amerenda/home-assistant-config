@@ -182,10 +182,7 @@ def cam(r, rows=None):
 
 
 def pet_snapshot():
-    return {'type': 'markdown', 'grid_options': {'columns': 'full'}, 'content':
-            "{% set loc = states('input_text.event_image_location') %}{% set ts = states('input_text.event_image_timestamp') %}"
-            "{% if loc not in ['', 'unknown', 'unavailable'] %}![Uni](/local/pets/{{ loc }}_{{ ts }}.jpg)\n\n"
-            "**Uni** - {{ loc | replace('_', ' ') | title }}{% else %}No pet picture yet.{% endif %}"}
+    return {'type': 'custom:dean-clips', 'mode': 'last', 'source': 'pet', 'grid_options': {'columns': 'full'}}
 
 
 def server_card():

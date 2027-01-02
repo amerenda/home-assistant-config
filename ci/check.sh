@@ -5,8 +5,8 @@ set -eu
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 CFG=$(mktemp -d)
 mkdir -p "$CFG/git"
-# media_dirs in configuration.yaml are absolute /config/www paths
-mkdir -p /config/www/pets /config/www/intruders
+# media_dirs in configuration.yaml are absolute paths
+mkdir -p /camera_clips /config/favorites /config/camera_photos/pets /config/camera_photos/intruders
 ln -s "$REPO" "$CFG/git/current"
 cp "$REPO/configuration.yaml" "$CFG/configuration.yaml"
 ln -s "$REPO/python_scripts" "$CFG/python_scripts"

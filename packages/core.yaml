@@ -150,7 +150,6 @@ rest_command:
       X-Emby-Token: !env_var JELLYFIN_API_KEY unset
 
 shell_command:
-  cleanup_old_photos: 'find /config/www/pets -name "*.jpg" -mtime +30 -delete && find /config/www/intruders -name "*.jpg" -mtime +30 -delete'
   subway_status_update: 'sh /config/git/current/scripts_shell/subway_status.sh'
   # WO-0554: the Dean dashboard room lists (streamline-card) load their templates
   # from /local/streamline-card/streamline_templates.yaml. HA serves /local only

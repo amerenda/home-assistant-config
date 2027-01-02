@@ -6,8 +6,13 @@ default_config:
 homeassistant:
   packages: !include_dir_named git/current/packages
   media_dirs:
-    pets: /config/www/pets
-    intruders: /config/www/intruders
+    # WO-0618: the camera clips and photos. A media folder needs a login, /config/www does not.
+    # HA does not start when a folder is missing: dean-tofu makes them (k3s/apps/prod/home-assistant).
+    camera_clips: /camera_clips
+    favorites: /config/favorites
+    # Photos from before 2027-01 (moved from /config/www)
+    pets: /config/camera_photos/pets
+    intruders: /config/camera_photos/intruders
 
 frontend:
   themes: !include_dir_merge_named git/current/themes
@@ -19,6 +24,8 @@ frontend:
     # installed by the dean-tofu init container but not registered as a resource). Keep ?v=
     # equal to CARD_MOD_VERSION in dean-tofu k3s/apps/prod/home-assistant/values.yaml.
     - /local/card-mod.js?v=4.2.1
+    # WO-0618: camera clips (www/dean-clips.js in this repo; the Origami generator copies it)
+    - /local/dean-clips.js?v=1
 
 # UI-managed files stay on the PVC (not in git)
 automation: !include automations.yaml

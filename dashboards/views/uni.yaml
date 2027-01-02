@@ -2,3 +2,5 @@
 title: Uni
 views:
   - !include uni/uni.yaml
+  - !include uni/favorites.yaml
+  - !include uni/clips.yaml

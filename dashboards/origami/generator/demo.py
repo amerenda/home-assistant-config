@@ -595,16 +595,10 @@ def calendar_view():
 def pet_or_media(plist):
     nobody = [{'condition': 'state', 'entity': 'zone.home', 'state': '0'}]
     somebody = [{'condition': 'state', 'entity': 'zone.home', 'state_not': '0'}]
-    loc, ts = 'input_text.event_image_location', 'input_text.event_image_timestamp'
-    where = f"(s => s ? s.split('_').map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') : '–')(states('{loc}'))"
-    when = ("(s => /^\\d{8}_\\d{6}$/.test(s) ? new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), +s.slice(9, 11), +s.slice(11, 13))"
-            ".toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '')"
-            f"(states('{ts}'))")
     pet = {'type': 'vertical-stack', 'cards': [
-        header('Last pet seen', [{'entity': loc, 'icon': 'mdi:paw', 'show_background': False, 'origami_header': {'name': js(f"{where} + ' · ' + {when}")}}]),
-        {'type': 'conditional', 'conditions': [{'condition': 'state', 'entity': loc, 'state_not': ''},
-                                               {'condition': 'state', 'entity': loc, 'state_not': 'unknown'}],
-         'card': {'type': 'markdown', 'content': f"{{% set loc = states('{loc}') %}}{{% set ts = states('{ts}') %}}![Pet](/local/pets/{{{{ loc }}}}_{{{{ ts }}}}.jpg)"}}]}
+        header('Last pet seen'),
+        # WO-0618: a tap plays the clip, Save keeps it in Favorites (www/dean-clips.js)
+        {'type': 'custom:dean-clips', 'mode': 'last', 'source': 'pet'}]}
     cards = [{'type': 'conditional', 'conditions': nobody, 'card': pet, 'grid_options': {'columns': 'full'}}]
     jelly = {}
     for p in plist:

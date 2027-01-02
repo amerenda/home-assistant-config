@@ -48,19 +48,11 @@ sections:
               strong { color: var(--primary-text-color); font-weight: 700; }
             .: |
               ha-card ha-markdown { padding-left: 2px !important; padding-right: 0 !important; }
-      - type: markdown
-        content: >-
-          {% set loc = states('input_text.event_image_location') %}{% set ts = states('input_text.event_image_timestamp') %}
-          {% if loc not in ['unknown', 'unavailable', ''] %}![Uni](/local/pets/{{ loc }}_{{ ts }}.jpg){% else %}No picture of Uni.{% endif %}
+      # A tap plays the clip, Save keeps it in Favorites (WO-0618, www/dean-clips.js)
+      - type: custom:dean-clips
+        mode: last
+        source: pet
         grid_options: {columns: full}
-        card_mod:
-          style:
-            ha-markdown$: |
-              p { margin: 0; }
-              img { display: block; width: 100%; border-radius: 22px; }
-            .: |
-              ha-card { overflow: hidden; }
-              ha-markdown { padding: 0 !important; }
       - type: custom:bubble-card
         card_type: separator
         name: Today

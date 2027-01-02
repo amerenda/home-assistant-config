@@ -1,0 +1,23 @@
+# Clips tab of the Uni dashboard (WO-0618). Included by dashboards/views/uni.yaml. Card: www/dean-clips.js.
+title: Clips
+path: clips
+icon: mdi:filmstrip
+type: sections
+max_columns: 3
+theme: Origami
+sections:
+  - type: grid
+    column_span: 3
+    cards:
+      - type: heading
+        heading: Clips
+        heading_style: title
+        icon: mdi:filmstrip
+      - type: markdown
+        text_only: true
+        content: The newest 260 clips. Tap Save in a clip to keep it.
+        grid_options: {columns: full}
+      - type: custom:dean-clips
+        mode: gallery
+        source: pet
+        grid_options: {columns: full}

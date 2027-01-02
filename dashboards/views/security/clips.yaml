@@ -1,0 +1,31 @@
+# Clips tab of the Security dashboard (WO-0618): the clips on Home Assistant, also while the cameras are in
+# privacy mode. Included by dashboards/views/security.yaml. Card: www/dean-clips.js.
+title: Clips
+path: clips
+icon: mdi:filmstrip
+type: sections
+max_columns: 3
+theme: dean
+sections:
+  - type: grid
+    column_span: 3
+    cards:
+      - type: heading
+        heading: Humans (the newest 20)
+        heading_style: title
+        icon: mdi:account-alert
+      - type: custom:dean-clips
+        mode: gallery
+        source: human
+        grid_options: {columns: full}
+  - type: grid
+    column_span: 3
+    cards:
+      - type: heading
+        heading: Pets (the newest 260)
+        heading_style: title
+        icon: mdi:paw
+      - type: custom:dean-clips
+        mode: gallery
+        source: pet
+        grid_options: {columns: full}
