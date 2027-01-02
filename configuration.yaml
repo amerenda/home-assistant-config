@@ -39,6 +39,25 @@ http:
     - 10.100.20.0/24
     - 127.0.0.1
 
+# WO-0676: login with Authentik. Only an existing HA user can be linked, no new users. Authentik sends
+# ha_username only for the people in dean-tofu k3s/apps/prod/home-assistant/main.tf. The password login stays.
+auth_oidc:
+  client_id: home-assistant
+  client_secret: !env_var HA_OIDC_CLIENT_SECRET not-set
+  discovery_url: https://authentik.amer.dev/application/o/home-assistant/.well-known/openid-configuration
+  display_name: Authentik
+  additional_scopes:
+    - ha
+  claims:
+    username: ha_username
+  roles:
+    admin: dean-admins
+  features:
+    automatic_user_linking: true
+    require_existing_user: true
+    automatic_person_creation: false
+    include_groups_scope: false
+
 lovelace:
   dashboards:
     subway-dashboard:
