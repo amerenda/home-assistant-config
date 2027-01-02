@@ -153,7 +153,4 @@ template:
         attributes:
           who: "{{ who }}"
           items: "{{ items[:4] }}"
-          # "Nothing needs you": only an event of today is not a task
-          story: >-
-            {% set todo = items[:4] | rejectattr('key', 'eq', 'event') | list %}
-            {{ ([who] + (items[:4] | map(attribute='md') | list) + ([] if todo else ['Nothing needs you right now.'])) | join(' ') }}
+          story: "{{ ([who] + (items[:4] | map(attribute='md') | list)) | join(' ') }}"
