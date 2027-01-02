@@ -301,7 +301,9 @@ camera_listen:
 
 camera_listen_on:
   alias: "Security: Cameras Listen"
-  description: Stop the other camera flows, then run camera_listen for every camera in parallel.
+  description: >
+    Stop the other camera flows, then run camera_listen for the cameras of
+    input_select.cat_listening_rooms, and camera_off (privacy) for the others.
   mode: single
   max_exceeded: silent
   sequence:
@@ -313,13 +315,13 @@ camera_listen_on:
           - script.camera_off
           - script.camera_on
     - parallel:
-        - action: script.camera_listen
+        - action: "script.{{ 'camera_listen' if states('input_select.cat_listening_rooms') in ['All', 'Bedroom'] else 'camera_off' }}"
           data:
             camera: bedroom
-        - action: script.camera_listen
+        - action: "script.{{ 'camera_listen' if states('input_select.cat_listening_rooms') in ['All', 'Living Room'] else 'camera_off' }}"
           data:
             camera: living_room
-        - action: script.camera_listen
+        - action: "script.{{ 'camera_listen' if states('input_select.cat_listening_rooms') in ['All', 'Kitchen'] else 'camera_off' }}"
           data:
             camera: kitchen
 

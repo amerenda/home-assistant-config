@@ -204,6 +204,11 @@ sections:
               icon: mdi:ear-hearing
               tap_action: {action: toggle}
               origami_tiles: {state: "${state === 'on' ? (states('binary_sensor.camera_listen_allowed') === 'on' ? 'On' : 'On, paused') : 'Off'}"}
+            - entity: input_select.cat_listening_rooms
+              name: Cameras that listen
+              icon: mdi:cctv
+              tap_action: {action: more-info}
+              origami_tiles: {state: "${state}"}
             - entity: camera.living_room_fluent
               name: Living Room
               icon: mdi:microphone

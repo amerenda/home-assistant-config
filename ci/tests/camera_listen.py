@@ -114,6 +114,10 @@ async def run(s):
         async with s.post(B + f"/api/services/input_boolean/turn_{'on' if on else 'off'}", headers=h, json={'entity_id': 'input_boolean.' + name}) as r:
             assert r.status == 200, await r.text()
 
+    async def rooms(option):
+        async with s.post(B + '/api/services/input_select/select_option', headers=h, json={'entity_id': 'input_select.cat_listening_rooms', 'option': option}) as r:
+            assert r.status == 200, await r.text()
+
     async def script(name):
         async with s.post(B + '/api/services/script/turn_on', headers=h, json={'entity_id': 'script.' + name}) as r:
             assert r.status == 200, await r.text()
@@ -149,6 +153,12 @@ async def run(s):
     await flip('sim_member', True)
     await expect('member home, switch off: private as before', 'private')
     await flip('cat_listening', True)
+    await expect('first start: only the kitchen listens', {'kitchen': 'listen', 'bedroom': 'private', 'living_room': 'private'})
+    await rooms('All')
+    await expect('all cameras: listen', 'listen')
+    await rooms('Kitchen')
+    await expect('back to the kitchen: the others are private', {'kitchen': 'listen', 'bedroom': 'private', 'living_room': 'private'})
+    await rooms('All')
     await expect('switch on: listen', 'listen')
     await flip('sim_guest', True)
     await expect('trusted guest arrives: private', 'private')

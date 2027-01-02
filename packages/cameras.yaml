@@ -11,6 +11,17 @@ input_boolean:
     name: "Listen for Uni"
     icon: mdi:ear-hearing
 
+input_select:
+  # The cameras that listen. The others stay in full privacy. First option = first start: one camera for the live test.
+  cat_listening_rooms:
+    name: "Listen for Uni: cameras"
+    icon: mdi:cctv
+    options:
+      - Kitchen
+      - Living Room
+      - Bedroom
+      - All
+
 template:
   - binary_sensor:
       # Alex or Eirill is home, no trusted guest is home, and the switch is on. No data = not allowed.
@@ -83,6 +94,10 @@ automation:
           - binary_sensor.trusted_guest_home
         from: ["on", "off", "unavailable", "unknown"]
         to: ["on", "off", "unavailable", "unknown"]
+      - trigger: state
+        entity_id: input_select.cat_listening_rooms
+        not_from: ["unavailable", "unknown"]
+        not_to: ["unavailable", "unknown"]
     conditions:
       - condition: state
         entity_id: binary_sensor.home_occupied
@@ -165,10 +180,13 @@ automation:
               - condition: template
                 value_template: >-
                   {% set ns = namespace(bad=false) %}
+                  {% set rooms = states('input_select.cat_listening_rooms') %}
                   {% for c in ['bedroom', 'living_room', 'kitchen'] %}
                     {% set on = ['switch.' ~ c ~ '_privacy_mode', 'switch.' ~ c ~ '_guard_return', 'switch.' ~ c ~ '_auto_tracking',
                                  'switch.' ~ c ~ '_record', 'switch.' ~ c ~ '_infrared_lights_in_night_mode', 'light.' ~ c ~ '_status_led'] %}
-                    {% if on | select('is_state', 'on') | list %}{% set ns.bad = true %}{% endif %}
+                    {% if rooms not in ['All', c | replace('_', ' ') | title] %}
+                      {% if is_state('switch.' ~ c ~ '_privacy_mode', 'off') %}{% set ns.bad = true %}{% endif %}
+                    {% elif on | select('is_state', 'on') | list %}{% set ns.bad = true %}{% endif %}
                   {% endfor %}
                   {{ ns.bad and now().minute % 5 == 0 }}
             sequence:
