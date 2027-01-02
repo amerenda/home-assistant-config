@@ -6,6 +6,23 @@ input_boolean:
   camera_manual_override:
     name: "Cameras: manual override"
     icon: mdi:hand-back-right
+  # WO-0675: off = full privacy when someone is home. HA restores it at a restart.
+  cat_listening:
+    name: "Listen for Uni"
+    icon: mdi:ear-hearing
+
+template:
+  - binary_sensor:
+      # Alex or Eirill is home, no trusted guest is home, and the switch is on. No data = not allowed.
+      - name: Camera listen allowed
+        unique_id: camera_listen_allowed
+        default_entity_id: binary_sensor.camera_listen_allowed
+        icon: mdi:ear-hearing
+        state: >-
+          {{ is_state('input_boolean.cat_listening', 'on')
+             and is_state('input_boolean.camera_manual_override', 'off')
+             and is_state('binary_sensor.anyone_home', 'on')
+             and is_state('binary_sensor.trusted_guest_home', 'off') }}
 
 script:
   cameras_manual_on:
@@ -53,6 +70,45 @@ automation:
         target:
           entity_id: input_boolean.camera_manual_override
 
+  - id: camera_listen_changed
+    alias: "Cameras: listen mode on or off"
+    description: The switch or a trusted guest changes the mode while someone is home. An arrival is for security_someone_home.
+    mode: queued
+    max: 3
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id:
+          - input_boolean.cat_listening
+          - binary_sensor.trusted_guest_home
+        from: ["on", "off", "unavailable", "unknown"]
+        to: ["on", "off", "unavailable", "unknown"]
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.home_occupied
+        state: "on"
+      - condition: state
+        entity_id: input_boolean.camera_manual_override
+        state: "off"
+      # The pause stops a start, not a stop
+      - condition: or
+        conditions:
+          - condition: state
+            entity_id: input_boolean.master_automation_pause
+            state: "off"
+          - condition: state
+            entity_id: input_boolean.cat_listening
+            state: "off"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: binary_sensor.trusted_guest_home
+                state: "off"
+    actions:
+      # The template sensor follows the trigger entity
+      - delay: "00:00:01"
+      - action: script.camera_home_mode
+
   - id: security_privacy_monitor_debounced
     alias: "Security: Privacy Monitor (debounced)"
     description: >
@@ -85,6 +141,9 @@ automation:
               - condition: state
                 entity_id: binary_sensor.home_occupied
                 state: "on"
+              - condition: state
+                entity_id: binary_sensor.camera_listen_allowed
+                state: "off"
               - condition: or
                 conditions:
                   - condition: state
@@ -98,6 +157,22 @@ automation:
                     state: "off"
             sequence:
               - action: script.camera_privacy_on
+          # Listen mode: each 5 min only, a camera limits the logins
+          - conditions:
+              - condition: state
+                entity_id: binary_sensor.camera_listen_allowed
+                state: "on"
+              - condition: template
+                value_template: >-
+                  {% set ns = namespace(bad=false) %}
+                  {% for c in ['bedroom', 'living_room', 'kitchen'] %}
+                    {% set on = ['switch.' ~ c ~ '_privacy_mode', 'switch.' ~ c ~ '_guard_return', 'switch.' ~ c ~ '_auto_tracking',
+                                 'switch.' ~ c ~ '_record', 'switch.' ~ c ~ '_infrared_lights_in_night_mode', 'light.' ~ c ~ '_status_led'] %}
+                    {% if on | select('is_state', 'on') | list %}{% set ns.bad = true %}{% endif %}
+                  {% endfor %}
+                  {{ ns.bad and now().minute % 5 == 0 }}
+            sequence:
+              - action: script.camera_listen_on
           - conditions:
               - condition: state
                 entity_id: binary_sensor.home_occupied
@@ -115,5 +190,16 @@ automation:
                   - condition: state
                     entity_id: switch.kitchen_privacy_mode
                     state: "on"
+                  # WO-0675: listen mode turns these off; an empty home needs them on
+                  - condition: state
+                    entity_id:
+                      - switch.bedroom_record
+                      - switch.living_room_record
+                      - switch.kitchen_record
+                      - switch.bedroom_auto_tracking
+                      - switch.living_room_auto_tracking
+                      - switch.kitchen_auto_tracking
+                    match: any
+                    state: "off"
             sequence:
               - action: script.camera_privacy_off

@@ -35,3 +35,5 @@ if grep -rnE '(action|service): *mqtt\.publish' "$REPO/scripts" "$REPO/packages"
 fi
 # WO-0673: the health checks of Uni and the story on Dean, on a real Home Assistant (about 1 min)
 python3 "$REPO/ci/tests/uni_story.py" "$(mktemp -d)"
+# WO-0675: the camera modes away, listen and private, with simulated cameras (about 3 min)
+python3 "$REPO/ci/tests/camera_listen.py" "$(mktemp -d)"

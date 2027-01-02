@@ -16,4 +16,4 @@ condition:
     entity_id: input_boolean.master_automation_pause
     state: "off"
 action:
-  - service: script.camera_privacy_on
+  - service: script.camera_home_mode
