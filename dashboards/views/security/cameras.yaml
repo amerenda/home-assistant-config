@@ -17,12 +17,16 @@ sections:
         square: false
         columns: 1
         cards:
+          # A tap opens the live video with the events on a timeline (live.yaml)
           - type: picture-entity
             entity: camera.living_room_fluent
+            tap_action: {action: navigate, navigation_path: '/security-dashboard/live?advanced-camera-card-action.camera_select=living_room'}
           - type: picture-entity
             entity: camera.bedroom_fluent
+            tap_action: {action: navigate, navigation_path: '/security-dashboard/live?advanced-camera-card-action.camera_select=bedroom'}
           - type: picture-entity
             entity: camera.kitchen_fluent
+            tap_action: {action: navigate, navigation_path: '/security-dashboard/live?advanced-camera-card-action.camera_select=kitchen'}
         grid_options: {columns: full}
   - type: grid
     cards:
@@ -30,16 +34,10 @@ sections:
         heading: Last Human Detected
         heading_style: title
         icon: mdi:account-alert
-      - type: markdown
-        content: |
-          {% set loc = states('input_text.intruder_image_location') %} {% set ts = states('input_text.intruder_image_timestamp') %} {% if loc and loc not in ['unknown', 'unavailable', ''] %}
-            ![Human](/local/intruders/{{ loc }}_{{ ts }}.jpg)
-
-            **{{ loc | replace('_', ' ') | title }}** —
-            {{ strptime(ts, '%Y%m%d_%H%M%S').strftime('%-I:%M %p, %b %-d') if ts and ts not in ['unknown', 'unavailable'] else 'Unknown time' }}
-          {% else %}
-            *No human detected while away.*
-          {% endif %}
+      # WO-0618: a tap plays the clip (www/dean-clips.js)
+      - type: custom:dean-clips
+        mode: last
+        source: human
         grid_options: {columns: 12}
   - type: grid
     cards:
@@ -47,16 +45,10 @@ sections:
         heading: Last Pet Detected
         heading_style: title
         icon: mdi:paw
-      - type: markdown
-        content: |
-          {% set loc = states('input_text.event_image_location') %} {% set ts = states('input_text.event_image_timestamp') %} {% if loc and loc not in ['unknown', 'unavailable', ''] %}
-            ![Pet](/local/pets/{{ loc }}_{{ ts }}.jpg)
-
-            **{{ loc | replace('_', ' ') | title }}** —
-            {{ strptime(ts, '%Y%m%d_%H%M%S').strftime('%-I:%M %p, %b %-d') if ts and ts not in ['unknown', 'unavailable'] else 'Unknown time' }}
-          {% else %}
-            *No pet detected while away.*
-          {% endif %}
+      # WO-0618: a tap plays the clip (www/dean-clips.js)
+      - type: custom:dean-clips
+        mode: last
+        source: pet
         grid_options: {columns: 12}
   - type: grid
     cards:

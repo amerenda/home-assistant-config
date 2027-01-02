@@ -2,7 +2,10 @@ alias: "Alex - Reolink Detection Snapshot (Away)"
 id: alex_reolink_detection_snapshot
 description: >
   Human or pet detected by a Reolink camera while Alex is away: snapshot,
-  update the last-human / last-pet helpers, push a notification.
+  update the last-human / last-pet helpers, push a notification, and record a
+  clip (WO-0618, packages/camera_clips.yaml). A pet gets at most one clip for
+  each room every 30 minutes; the other pet photos go only to the
+  notification, so the last-pet photo and its clip always belong together.
   To add a camera: add its two sensors to the trigger list below. The
   camera feed, room name and file slug come from the camera's device and
   its HA area (set the area on the device), so nothing else changes.
@@ -34,13 +37,11 @@ variables:
   kind: "{{ 'human' if trigger.entity_id.endswith('_person') else 'pet' }}"
   KINDS:
     human:
-      folder: intruders
       location_helper: input_text.intruder_image_location
       timestamp_helper: input_text.intruder_image_timestamp
       title: Human detected
       importance: high
     pet:
-      folder: pets
       location_helper: input_text.event_image_location
       timestamp_helper: input_text.event_image_timestamp
       title: Pet detected
@@ -55,8 +56,12 @@ variables:
   slug: "{{ area_id(trigger.entity_id) or (device_attr(device, 'name') | slugify) }}"
   room: "{{ area_name(trigger.entity_id) or device_attr(device, 'name') }}"
   timestamp: "{{ now().strftime('%Y%m%d_%H%M%S') }}"
-  path: "/config/www/{{ k.folder }}/{{ slug }}_{{ timestamp }}.jpg"
-  url: "/local/{{ k.folder }}/{{ slug }}_{{ timestamp }}.jpg"
+  # The time of the last pet clip in this room
+  last_pet: "{{ (state_attr('sensor.camera_pet_clips', 'rooms') or {}).get(slug) }}"
+  clip: "{{ kind == 'human' or last_pet is none or now().timestamp() - as_timestamp(last_pet, 0) >= 1800 }}"
+  name: "{{ slug }}_{{ timestamp }}"
+  # Media folder camera_clips: a login is necessary. The companion app signs in for a /media path.
+  file: "{{ kind ~ '/' ~ name if clip else 'notification/' ~ name }}.jpg"
 actions:
   - if:
       - condition: template
@@ -68,27 +73,51 @@ actions:
           logger: reolink_detection_snapshot
           message: "No camera entity found for {{ trigger.entity_id }}"
       - stop: "No camera entity for the triggering sensor"
+  - if:
+      - condition: template
+        value_template: "{{ clip }}"
+    then:
+      # Start the clip before the photo: the photo can take a second
+      - action: script.turn_on
+        target:
+          entity_id: "script.camera_clip_{{ slug }}"
+        data:
+          variables:
+            kind: "{{ kind }}"
+            name: "{{ name }}"
+            at: "{{ as_timestamp(trigger.to_state.last_changed) }}"
+      - if:
+          - condition: template
+            value_template: "{{ kind == 'pet' }}"
+        then:
+          - event: camera_pet_clip
+            event_data:
+              room: "{{ slug }}"
   - action: camera.snapshot
     target:
       entity_id: "{{ cam }}"
     data:
-      filename: "{{ path }}"
-  - action: input_text.set_value
-    target:
-      entity_id: "{{ k.location_helper }}"
-    data:
-      value: "{{ slug }}"
-  - action: input_text.set_value
-    target:
-      entity_id: "{{ k.timestamp_helper }}"
-    data:
-      value: "{{ timestamp }}"
+      filename: "/camera_clips/{{ file }}"
+  - if:
+      - condition: template
+        value_template: "{{ clip }}"
+    then:
+      - action: input_text.set_value
+        target:
+          entity_id: "{{ k.location_helper }}"
+        data:
+          value: "{{ slug }}"
+      - action: input_text.set_value
+        target:
+          entity_id: "{{ k.timestamp_helper }}"
+        data:
+          value: "{{ timestamp }}"
   - action: notify.mobile_app_pixel_9_pro_xl
     data:
       title: "{{ k.title }} - {{ room }}"
       message: "{{ now().strftime('%-I:%M %p on %b %-d') }}"
       data:
-        image: "{{ url }}"
+        image: "/media/camera_clips/{{ file }}"
         tag: "{{ kind }}-{{ slug }}"
         importance: "{{ k.importance }}"
         sticky: true

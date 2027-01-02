@@ -147,10 +147,7 @@ def lights_header(code, tap=None):
 def pet_card(code):
     return {'type': 'vertical-stack', 'grid_options': {'columns': 'full'}, 'cards': [
         header(f'{code} · Latest pet detection'),
-        {'type': 'conditional', 'conditions': [{'entity': 'input_text.event_image_location', 'state_not': ''},
-                                               {'entity': 'input_text.event_image_location', 'state_not': 'unknown'}],
-         'card': {'type': 'markdown', 'content': "{% set loc = states('input_text.event_image_location') %}"
-                  "{% set ts = states('input_text.event_image_timestamp') %}![Pet](/local/pets/{{ loc }}_{{ ts }}.jpg)"}}]}
+        {'type': 'custom:dean-clips', 'mode': 'last', 'source': 'pet'}]}
 
 
 # --- Room content (pop-up or subview) ---------------------------------------

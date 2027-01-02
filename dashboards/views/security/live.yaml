@@ -1,0 +1,21 @@
+# Live video with the events of the SD card on a timeline (WO-0618). Advanced Camera Card, installed by dean-tofu
+# k3s/apps/prod/home-assistant. In privacy mode the cameras are unavailable: then use the Clips tab.
+title: Live
+path: live
+subview: true
+type: panel
+theme: dean
+cards:
+  - type: custom:advanced-camera-card
+    cameras:
+      - {id: living_room, camera_entity: camera.living_room_fluent, title: Living Room, live_provider: ha}
+      - {id: bedroom, camera_entity: camera.bedroom_fluent, title: Bedroom, live_provider: ha}
+      - {id: kitchen, camera_entity: camera.kitchen_fluent, title: Kitchen, live_provider: ha}
+    view: {default: live}
+    menu: {style: outside, position: bottom}
+    live:
+      controls:
+        timeline: {mode: below, window_seconds: 14400}
+    media_viewer:
+      controls:
+        timeline: {mode: below, window_seconds: 14400}

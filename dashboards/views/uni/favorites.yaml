@@ -1,0 +1,23 @@
+# Favorites tab of the Uni dashboard (WO-0618). Included by dashboards/views/uni.yaml. Card: www/dean-clips.js.
+title: Favorites
+path: favorites
+icon: mdi:star
+type: sections
+max_columns: 3
+theme: Origami
+sections:
+  - type: grid
+    column_span: 3
+    cards:
+      - type: heading
+        heading: Favorites
+        heading_style: title
+        icon: mdi:star
+      - type: markdown
+        text_only: true
+        content: Saved pictures and clips. They stay until you remove them.
+        grid_options: {columns: full}
+      - type: custom:dean-clips
+        mode: gallery
+        source: favorites
+        grid_options: {columns: full}
