@@ -212,7 +212,7 @@ async def run(a):
 
     # --- Story
     await petivity(); await log()
-    t, k = await story(); ck('nothing to do', t == '**Eirill** is home. Nothing needs you right now.', t)
+    t, k = await story(); ck('nothing to do', t == '**Eirill** is home.', t)
     await petivity(scooped=ago(hours=13), last=ago(hours=3)); t, k = await story()
     ck('litter', "**Eirill** is home. [Uni's litter needs to be scooped](/uni-dashboard/uni), last used 3 hours ago." == t, t)
     await petivity(scooped=ago(hours=11), last=ago(hours=3)); ck('litter: scooped 11 h ago', (await story())[1] == [])
@@ -243,7 +243,7 @@ async def run(a):
     await event('Time Off', start_date=(today - dt.timedelta(days=2)).isoformat(), end_date=(today + dt.timedelta(days=1)).isoformat())
     t, k = await story(); ck('all-day event, not its first day', k == [], t)
     await event('Birthday', start_date=today.isoformat(), end_date=(today + dt.timedelta(days=3)).isoformat())
-    t, k = await story(); ck('all-day event is not a task', '[Birthday](/dean-demo/calendar) is on your calendar today. Nothing needs you right now.' in t, t)
+    t, k = await story(); ck('all-day event, its first day', t.endswith('[Birthday](/dean-demo/calendar) is on your calendar today.'), t)
     end = dt.datetime.combine(today + dt.timedelta(days=1), dt.time(0), loc.tzinfo)
     if (end - loc).total_seconds() > 7200:
         s2, s1 = loc + dt.timedelta(minutes=90), loc + dt.timedelta(minutes=45)
