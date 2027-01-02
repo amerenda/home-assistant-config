@@ -27,6 +27,10 @@ conditions:
       - condition: state
         entity_id: person.alex_merenda
         state: home
+  # WO-0675: in listen mode the cameras are live while Eirill is home
+  - condition: state
+    entity_id: binary_sensor.home_occupied
+    state: "off"
   - condition: state
     entity_id: input_boolean.master_automation_pause
     state: "off"

@@ -68,6 +68,14 @@ camera_off:
           data:
             option: "off"
         - delay: "00:00:25"
+        # WO-0675: these stay off in privacy, so a wake-up for listen mode moves and records nothing
+        - action: switch.turn_off
+          continue_on_error: true
+          target:
+            entity_id:
+              - "switch.{{ camera }}_auto_tracking"
+              - "switch.{{ camera }}_record"
+              - "switch.{{ camera }}_infrared_lights_in_night_mode"
         - action: light.turn_off
           continue_on_error: true
           target:
@@ -140,7 +148,12 @@ camera_on:
     - action: switch.turn_on
       continue_on_error: true
       target:
-        entity_id: "{{ guard_return }}"
+        entity_id:
+          - "{{ guard_return }}"
+          - "switch.{{ camera }}_auto_tracking"
+          - "switch.{{ camera }}_record"
+          - "switch.{{ camera }}_record_audio"
+          - "switch.{{ camera }}_infrared_lights_in_night_mode"
     - action: light.turn_on
       continue_on_error: true
       target:
@@ -160,6 +173,8 @@ camera_privacy_on:
         entity_id:
           - script.camera_privacy_off
           - script.camera_on
+          - script.camera_listen_on
+          - script.camera_listen
     - parallel:
         - action: script.camera_off
           data:
@@ -184,6 +199,8 @@ camera_privacy_off:
         entity_id:
           - script.camera_privacy_on
           - script.camera_off
+          - script.camera_listen_on
+          - script.camera_listen
     - parallel:
         - action: script.camera_on
           data:
@@ -194,3 +211,137 @@ camera_privacy_off:
         - action: script.camera_on
           data:
             camera: kitchen
+
+camera_listen:
+  alias: "Security: Camera Listen (one camera)"
+  description: >
+    WO-0675: audio only. Privacy off, the camera stays at PTZ preset "off" (it
+    faces away), no guard return, no tracking, no SD recording, no status LED,
+    no infrared. If one of these does not report off, the camera goes back to
+    privacy. An offline camera is skipped.
+  mode: parallel
+  max: 10
+  fields:
+    camera:
+      description: Camera slug
+      required: true
+      example: kitchen
+      selector:
+        select:
+          options:
+            - bedroom
+            - living_room
+            - kitchen
+  variables:
+    preset_map:
+      bedroom: select.bedroom_ptz_preset
+      living_room: select.living_room_living_room_ptz_preset
+      kitchen: select.kitchen_ptz_preset
+    preset: "{{ preset_map[camera] }}"
+    led: "light.{{ camera }}_status_led"
+    privacy: "switch.{{ camera }}_privacy_mode"
+    audio: "switch.{{ camera }}_record_audio"
+    quiet:
+      - "switch.{{ camera }}_guard_return"
+      - "switch.{{ camera }}_auto_tracking"
+      - "switch.{{ camera }}_record"
+      - "switch.{{ camera }}_infrared_lights_in_night_mode"
+  sequence:
+    - if:
+        - condition: template
+          value_template: "{{ not has_value(privacy) }}"
+      then:
+        - stop: The camera is offline
+    - action: switch.turn_off
+      continue_on_error: true
+      target:
+        entity_id: "{{ privacy }}"
+    - wait_template: >
+        {{ is_state(privacy, 'off') and has_value(led) and has_value(audio)
+           and states(preset) != 'unavailable'
+           and quiet | select('has_value') | list | count == quiet | count }}
+      timeout: "00:00:30"
+      continue_on_timeout: true
+    - action: switch.turn_off
+      continue_on_error: true
+      target:
+        entity_id: "{{ quiet }}"
+    - action: light.turn_off
+      continue_on_error: true
+      target:
+        entity_id: "{{ led }}"
+    - action: select.select_option
+      continue_on_error: true
+      target:
+        entity_id: "{{ preset }}"
+      data:
+        option: "off"
+    - action: switch.turn_on
+      continue_on_error: true
+      target:
+        entity_id: "{{ audio }}"
+    - wait_template: >
+        {{ is_state(led, 'off') and is_state(audio, 'on')
+           and quiet | select('is_state', 'off') | list | count == quiet | count }}
+      timeout: "00:00:15"
+      continue_on_timeout: true
+    - if:
+        - condition: template
+          value_template: "{{ not wait.completed or 'off' not in (state_attr(preset, 'options') or []) }}"
+      then:
+        - action: system_log.write
+          data:
+            level: warning
+            logger: camera_privacy
+            message: "{{ camera }}: listen mode not confirmed; back to privacy"
+        - action: switch.turn_on
+          continue_on_error: true
+          target:
+            entity_id: "{{ privacy }}"
+
+camera_listen_on:
+  alias: "Security: Cameras Listen"
+  description: Stop the other camera flows, then run camera_listen for every camera in parallel.
+  mode: single
+  max_exceeded: silent
+  sequence:
+    - action: script.turn_off
+      target:
+        entity_id:
+          - script.camera_privacy_on
+          - script.camera_privacy_off
+          - script.camera_off
+          - script.camera_on
+    - parallel:
+        - action: script.camera_listen
+          data:
+            camera: bedroom
+        - action: script.camera_listen
+          data:
+            camera: living_room
+        - action: script.camera_listen
+          data:
+            camera: kitchen
+
+camera_home_mode:
+  alias: "Security: Cameras when someone is home"
+  description: Listen mode if it is allowed now (binary_sensor.camera_listen_allowed), else full privacy.
+  mode: queued
+  max: 3
+  max_exceeded: silent
+  sequence:
+    - if:
+        - condition: state
+          entity_id: binary_sensor.camera_listen_allowed
+          state: "on"
+        # Checked here too: the sensor can be one step behind a script that just set it
+        - condition: state
+          entity_id: input_boolean.camera_manual_override
+          state: "off"
+        - condition: state
+          entity_id: input_boolean.cat_listening
+          state: "on"
+      then:
+        - action: script.camera_listen_on
+      else:
+        - action: script.camera_privacy_on
