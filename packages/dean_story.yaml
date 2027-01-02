@@ -3,7 +3,7 @@
 # of urgency. md is markdown: bold words are links to the related page.
 # Each sentence shows only when it is true; at most 4 after "who is home". The health checks of Uni come
 # from packages/uni_health.yaml. Umbrella in the next 30 minutes: Pirate Weather "Minutely Summary"
-# (sensor.home_pirate_weather_minutely_summary); without it only the present weather counts.
+# (sensor.home_current_location_pirate_weather_minutely_summary); without it only the present weather counts.
 template:
   # The rest of today from the calendar. Apart from the story: a trigger with actions drops each
   # trigger that comes while it runs, and the story must not miss a change.
@@ -61,6 +61,7 @@ template:
           - binary_sensor.uni_litter_monitor_offline
           - sensor.home_pirate_weather_alerts
           - weather.home_pirate_weather
+          - sensor.home_current_location_pirate_weather_minutely_summary
           - todo.kitchen_mealie_grocery
     variables:
       who: >-
@@ -107,7 +108,7 @@ template:
         {% endif %}
 
         {% if is_state('person.alex_merenda', 'home') %}
-          {% set m = states.sensor.home_pirate_weather_minutely_summary %}
+          {% set m = states.sensor.home_current_location_pirate_weather_minutely_summary %}
           {% set text = m.state | lower if m is not none and m.state not in ['unknown', 'unavailable'] else '' %}
           {% set wet = text is search('rain|drizzle|sleet|shower') %}
           {% set start = text | regex_findall('(?:rain|drizzle|sleet|showers?)[a-z ]* starting in (\d+)') %}
@@ -123,14 +124,15 @@ template:
 
         {% set events = state_attr('sensor.dean_events_today', 'events') or [] %}
         {% set timed = events | selectattr('start', 'search', 'T') | sort(attribute='start') | list %}
-        {% set day = events | rejectattr('start', 'search', 'T') | list %}
+        {# An all-day event shows only on its first day: a holiday of a week is not news each day #}
+        {% set day = events | selectattr('start', 'eq', now().date().isoformat()) | list %}
         {% if timed %}
           {% set s = as_local(as_datetime(timed[0].start)) %}
           {% set name = timed[0].summary | trim | replace('[', '(') | replace(']', ')') %}
           {% set ns.l = ns.l + [{'key': 'event', 'md': ('[' ~ name ~ '](/dean-demo/calendar) is now.') if s <= now()
                                  else 'Your first event is [' ~ name ~ ' at ' ~ s.strftime('%H:%M') ~ '](/dean-demo/calendar).'}] %}
         {% elif day %}
-          {% set ns.l = ns.l + [{'key': 'event', 'md': 'Today is [' ~ (day[0].summary | trim | replace('[', '(') | replace(']', ')')) ~ '](/dean-demo/calendar).'}] %}
+          {% set ns.l = ns.l + [{'key': 'event', 'md': '[' ~ (day[0].summary | trim | replace('[', '(') | replace(']', ')')) ~ '](/dean-demo/calendar) is on your calendar today.'}] %}
         {% endif %}
 
         {% if states('sensor.home_pirate_weather_air_quality_index') | float(0) > 100 %}

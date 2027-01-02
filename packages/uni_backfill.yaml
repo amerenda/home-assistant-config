@@ -1,0 +1,28 @@
+# WO-0673: the old visits of Uni from Petivity (up to 90 days) into the statistics, one time
+# (scripts_shell/uni_backfill.py). It runs 1 min after an HA start or a git-sync reload until it succeeds
+# once (/config/.uni_backfill_done). The result is in the HA log (logger uni_backfill). After the success
+# this file and the script can go.
+shell_command:
+  uni_backfill: 'python3 /config/git/current/scripts_shell/uni_backfill.py'
+
+automation uni_backfill:
+  - alias: "Uni: old visits from Petivity (one time)"
+    id: uni_backfill
+    mode: single
+    triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: automation_reloaded
+    actions:
+      # reload_all loads the shell_command and Petivity renews its login in this time
+      - delay: "00:01:00"
+      - action: shell_command.uni_backfill
+        response_variable: out
+      - condition: template
+        value_template: "{{ not (out.stdout | default('')).startswith('Already done') }}"
+      - action: system_log.write
+        data:
+          level: warning
+          logger: uni_backfill
+          message: "{{ out.stdout | default('no output') }}"
